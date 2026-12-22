@@ -2008,6 +2008,7 @@ button:focus-visible {
     background: #fff !important;
   }
   body::before,
+  #tip,
   #launch,
   .modal,
   .fade,
