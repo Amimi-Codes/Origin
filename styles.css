@@ -2092,6 +2092,21 @@ button:focus-visible {
   opacity: 1;
   visibility: visible;
 }
+/* message right above the button it belongs to */
+.abv {
+  position: relative;
+}
+.abv .say {
+  position: absolute;
+  top: auto;
+  bottom: calc(100% + 10px);
+  max-width: 100%;
+  border-color: #ff6b6b;
+}
+.in:invalid {
+  border-color: #ff6b6b;
+  box-shadow: 0 0 0 1px #ff6b6b;
+}
 .grp {
   grid-column: 1 / -1;
   margin: 4px 0 -2px;
