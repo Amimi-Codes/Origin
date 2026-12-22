@@ -1358,13 +1358,16 @@ button:focus-visible {
   }
   .tale .row {
     margin-top: 10px;
+    gap: 5px;
   }
   .tale .row > .k {
     height: auto;
+    letter-spacing: 0.06em;
     margin-right: auto;
   }
   .tale .row > .chip {
     height: 28px;
+    padding: 4px 7px;
   }
   /* summary */
   .fin .p p {
@@ -1469,4 +1472,14 @@ button:focus-visible {
     width: 24px;
     height: 24px;
   }
+}
+/* d20 icon on every "randomize" button */
+.die {
+  width: 18px;
+  height: 18px;
+  vertical-align: -4px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
 }

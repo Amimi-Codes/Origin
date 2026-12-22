@@ -537,6 +537,7 @@ const nameSet = () => {
     l = x.L[S.l[S.s] || 0];
   return NM[l && l.n == "Drow" ? "Drow" : x.n];
 };
+const DIE = `<svg class="die" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 21 6.8v10.4L12 22.5 3 17.2V6.8ZM12 6.5 17.2 15.5H6.8ZM12 1.5v5M21 6.8l-9-.3-9 .3M3 17.2l3.8-1.7L3 6.8M21 17.2l-3.8-1.7L21 6.8M12 22.5 6.8 15.5M12 22.5l5.200-7"/></svg>`;
 const pick = (a) => a[rnd(a.length)];
 function oneName() {
   const N = nameSet(),
@@ -594,15 +595,15 @@ function story() {
   const seg = (k, v, t, on) =>
     `<button class="chip ${on ? "on" : ""}" data-set="${k}:${v}">${t}</button>`;
   $("v").innerHTML =
-    `<div class="spw tale"><div class="col">${steps()}<div class="p" style="text-align:center"><div class="face">${ch(look(S.s, CL[S.c][5]), "40 30 220 220")}</div><h2 id="who">${esc(d.nm) || "Unnamed hero"}</h2><p>${spName()} ${CL[S.c][0]} · ${BG[S.b][0]}</p><button class="nav" id="rall">Randomize everything here</button></div></div>
+    `<div class="spw tale"><div class="col">${steps()}<div class="p" style="text-align:center"><div class="face">${ch(look(S.s, CL[S.c][5]), "40 30 220 220")}</div><h2 id="who">${esc(d.nm) || "Unnamed hero"}</h2><p>${spName()} ${CL[S.c][0]} · ${BG[S.b][0]}</p><button class="nav" id="rall">${DIE} Randomize everything here</button></div></div>
 <div class="p"><label class="k" for="nm">Character name</label><input class="in" id="nm" maxlength="60" value="${esc(d.nm)}" placeholder="Type one, or pick below" autocomplete="off">
 <div class="row"><span class="k">${nameSet() == NM.Drow ? "Drow" : SP[S.s].n} names</span>${[["", "Any"], ["f", "Feminine"], ["m", "Masculine"], ["n", "Neutral"]].map(([v, t]) => seg("st", v, t, (d.st || "") == v)).join("")}</div>
 <div class="names">${d.names.map((x, i) => `<div class="nc ${x.n == d.nm ? "on" : ""}"><button data-nm="${i}"><b>${x.n}</b><small>${x.p}</small><small>“${x.m}”</small></button><button class="lkb" data-lk="${i}" aria-pressed="${!!x.lock}" title="Keep this name when rolling new ones">${x.lock ? "Locked" : "Lock"}</button></div>`).join("")}</div>
-<button class="nav wide" id="rnm">Roll new names</button>
+<button class="nav wide" id="rnm">${DIE} New names</button>
 <div class="two"><div><div class="k">Pronouns</div><div class="chips">${Object.keys(PRON).map((k) => seg("pr", k, k, (d.pr || "They/them") == k)).join("")}</div></div>
 <div><label class="k" for="al">Alignment</label><select class="in" id="al"><option value="">Undecided</option>${ALIGN.map((a) => `<option ${a == d.al ? "selected" : ""}>${a}</option>`).join("")}</select></div></div></div>
-<div class="p">${PERS.map(([k, t]) => `<div class="fr"><label class="k" for="f-${k}">${t}</label><input class="in" id="f-${k}" data-f="${k}" maxlength="140" value="${esc(d[k])}"><button class="nav" data-rf="${k}" aria-label="Random ${t.toLowerCase()}">Roll</button></div>`).join("")}
-<div class="fr top"><label class="k" for="bs">Backstory · ${BG[S.b][0]}</label><button class="nav" id="rbs">Randomize backstory</button></div>
+<div class="p">${PERS.map(([k, t]) => `<div class="fr"><label class="k" for="f-${k}">${t}</label><input class="in" id="f-${k}" data-f="${k}" maxlength="140" value="${esc(d[k])}"><button class="nav" data-rf="${k}" aria-label="Random ${t.toLowerCase()}" title="Random ${t.toLowerCase()}">${DIE}</button></div>`).join("")}
+<div class="fr top"><label class="k" for="bs">Backstory · ${BG[S.b][0]}</label><button class="nav" id="rbs">${DIE} Randomize backstory</button></div>
 <textarea class="in" id="bs" maxlength="3000" placeholder="Write your own, or randomize one based on your ${BG[S.b][0]} background.">${esc(tale())}</textarea>
 <button class="cta" id="gos">See my character ▶</button></div></div>`;
   // typing only stores the text; redrawing would steal the cursor
@@ -669,7 +670,7 @@ function sheet() {
   $("v").innerHTML =
     `<div class="stage fin"><div class="col">${steps()}<div class="p id"><div class="idh"><div class="face">${ch(look(S.s, c[5]), "40 30 220 220")}</div><div><h2>${esc(d.nm) || "Unnamed hero"}</h2><p>Level ${S.lv} ${spName()} ${c[0]}<br>${BG[S.b][0]}${d.al ? " · " + d.al : ""}${d.pr ? " · " + d.pr : ""}</p></div></div>
 ${bs ? `<div class="k">Backstory</div><p class="bio">${esc(bs)}</p>` : ""}<ul class="tr">${PERS.filter(([k]) => d[k]).map(([k, t]) => `<li><b>${t}</b> · ${esc(d[k])}</li>`).join("")}</ul>
-<div class="row">${S.rand ? '<button class="nav" id="again">Roll another hero</button>' : ""}<button class="nav" data-st="8">${d.nm ? "Edit" : "Add"} name &amp; story</button></div></div></div>
+<div class="row">${S.rand ? '<button class="nav" id="again">' + DIE + ' Another hero</button>' : ""}<button class="nav" data-st="8">${d.nm ? "Edit" : "Add"} name &amp; story</button></div></div></div>
 <div class="col"><div class="p"><div class="k">Ability scores &amp; saves${q("Saving throws")}</div><div class="boxes six">${AB.map((a) => `<div class="bx ${cx[0].includes(a) ? "pro" : ""}"><b>${sg(md(a))}</b><span>${a} ${fin(a)}</span><span>${cx[0].includes(a) ? "★ " : ""}Save ${sv(a)}</span></div>`).join("")}</div>${ups.length ? `<div class="note">Includes +${ups.length * 2} from Ability Score Improvements at level ${ups.join(", ")}.</div>` : ""}</div>
 <div class="p"><div class="k">Combat</div><div class="boxes three">${box(hp, "Hit points", "#e58fb6")}${box(acOf(o), "Armor class", "#f3c26b")}${box(sg(md("DEX")), "Initiative", "#9fe0d0")}${box(((l && l.sp) || x.sp) + " ft", "Speed", "#e0793a")}${box(sg(PB), "Proficiency", "#f3c26b")}${box(10 + sk("Perception"), "Passive Perception", "#9fe0d0")}</div>
 ${o[3].length ? `<div class="k gap">Weapons</div><ul class="tr">${o[3].map(atk).join("")}</ul>` : ""}<div class="k gap">Equipment</div><p>${o[1]}${o[3].length ? ` · ${o[4]} GP` : ""}</p></div>
