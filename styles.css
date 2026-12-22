@@ -1793,6 +1793,15 @@ button:focus-visible {
   height: 1.05em;
   vertical-align: -0.17em;
 }
+.fst b {
+  display: block;
+  color: #2b1d16;
+  font-size: 16px;
+  line-height: 1.15;
+}
+.bag {
+  height: 170px;
+}
 .page .ln strong,
 .page p strong {
   display: inline;
@@ -1896,21 +1905,15 @@ button:focus-visible {
   border-radius: 5px;
   padding: 7px 9px;
 }
-.form hr {
-  border: 0;
-  border-bottom: 1px solid #d9bf91;
-  margin: 17px 0 0;
-}
 .fst {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 5px;
   margin: 5px 0;
 }
 .fst i {
   border: 1px solid #2b1d16;
   border-radius: 4px;
-  height: 34px;
   text-align: center;
   font-style: normal;
   font-size: 12px;
@@ -2025,6 +2028,7 @@ button:focus-visible {
   .modal,
   .fade,
   .sum,
+  .say,
   .noprint {
     display: none !important;
   }
@@ -2059,4 +2063,46 @@ button:focus-visible {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
+}
+/* ---- wild shape symbols, and "you still need to…" ---- */
+.mv {
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -0.2em;
+}
+.cta.wait {
+  background: #0004;
+  color: var(--mute);
+  border: 1.5px dashed var(--ln);
+  box-shadow: none;
+}
+.say {
+  position: fixed;
+  left: 50%;
+  top: 20px;
+  translate: -50% -16px;
+  z-index: 12;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(620px, calc(100% - 32px));
+  padding: 12px 18px;
+  border: 2px solid var(--g);
+  border-radius: 14px;
+  background: #2a1a2c;
+  color: #f4ead6;
+  font: 700 14px/1.4 Nunito;
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  transition: 0.2s;
+}
+.say.on {
+  translate: -50% 0;
+  opacity: 1;
+  visibility: visible;
 }

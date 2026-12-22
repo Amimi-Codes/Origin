@@ -70,6 +70,7 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
     eq: 0,
     bq: 0,
     o: {},
+    forms: [],
     ch: 0,
     ab: {
       s: { STR: 8, DEX: 8, CON: 8, INT: 8, WIS: 8, CHA: 8 },
@@ -96,6 +97,7 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
   at = (n) => ST.indexOf(n) + 1,
   to = (n) => {
     S.t = at(n);
+    S.wild = 0;
     rd();
     sm();
   };
@@ -156,11 +158,13 @@ const rg = (a, c) => {
 };
 const hasSp = () => srcs().length > 0;
 function steps() {
+  const r = reach();
   return `<div class="p"><div class="k">Character creation</div><div class="bar"><i style="width:${(S.t / ST.length) * 100}%"></i></div><div class="st">${ST.map(
     (n, i) => {
       const k = i + 1,
-        off = n == "Spells" && !hasSp();
-      return `<button class="s ${k == S.t ? "on" : k < S.t ? "dn" : ""} ${off ? "off" : ""}" data-st="${k}" ${off ? "disabled" : ""} title="${off ? "No spell choices for this combination" : n}"><b>${off ? "–" : k}</b>${n}</button>`;
+        off = n == "Spells" && !hasSp(),
+        shut = !off && k > r;
+      return `<button class="s ${k == S.t ? "on" : k < S.t ? "dn" : ""} ${off ? "off" : ""}" data-st="${k}" ${off || shut ? "disabled" : ""} title="${off ? "No spell choices for this combination" : shut ? `Finish ${ST[r - 1]} first` : n}"><b>${off ? "–" : k}</b>${n}</button>`;
     },
   ).join("")}</div></div>`;
 }
@@ -181,9 +185,9 @@ function bg() {
   );
   $("pk").onclick = () => {
     S.p.bg = b[0];
-    to("Skills");
+    goTo("Skills");
   };
-  $("pv").onclick = () => to("Class");
+  $("pv").onclick = () => (formN() ? toWild() : to("Class"));
   $("nx").onclick = $("pk").onclick;
 }
 function cl() {
@@ -234,7 +238,8 @@ function cl() {
   };
   $("pk").onclick = () => {
     S.p.cl = c[0];
-    to("Background");
+    // Druids pick their Wild Shape forms first
+    formN() ? toWild() : goTo("Background");
   };
   $("pv").onclick = () => to("Species");
   $("nx").onclick = $("pk").onclick;
@@ -272,16 +277,20 @@ function sm() {
     `Your hero: ${S.d.nm ? `<b>${esc(S.d.nm)}</b> · ` : ""}<b>${S.p.sp || "…"}</b> · <b>${S.p.cl || "…"}</b> · <b>${S.p.bg || "…"}</b>${((n) => (n ? ` · <b>${n} spells</b>` : ""))(known().length)}`;
 }
 function rd() {
-  [sp, cl, bg, skl, feat, spl, abl, eqp, story, sheet][S.t - 1]();
+  [sp, S.wild ? wild : cl, bg, skl, feat, spl, abl, eqp, story, sheet][S.t - 1]();
   document.body.classList.toggle("onsheet", S.t == ST.length);
   $("sum").hidden = S.t == ST.length;
+  $("say").classList.remove("on");
 }
 $("x2").onclick = () => $("m2").classList.remove("on");
 $("v").addEventListener("click", (e) => {
   const b = e.target.closest("[data-st]");
   if (b && !b.disabled) {
-    S.t = +b.dataset.st;
-    rd();
+    // keep the summary line in step with whatever was on screen
+    if (S.p.sp) S.p.sp = spName();
+    if (S.p.cl) S.p.cl = cls();
+    if (S.p.bg) S.p.bg = BG[S.b][0];
+    to(ST[b.dataset.st - 1]);
   }
 });
 $("x").onclick = () => $("m").classList.remove("on");
@@ -377,9 +386,15 @@ function abl() {
     S.p.ab = 0;
     abl();
   };
+  $("pk").classList.toggle("wait", spent() < 27);
   $("pk").onclick = () => {
-    S.p.ab = 1;
-    to("Gear");
+    // new scores can rule out a level-up increase picked earlier (nothing goes
+    // past 20): swap in one that fits instead of sending the player back
+    const open = spent() < 27 ? [] : chFix().filter((c) => O(c.id).length < c.n),
+      swap = open.length && open.every((c) => /^a\d+a$/.test(c.id));
+    if (swap) recChoices();
+    goTo("Gear");
+    if (swap) tell(`With these scores, ${open.map((c) => `${c.t.split(":")[0]} is now ${O(c.id)[0]}`).join(" and ")}. You can change that in Features.`);
   };
   scrollTo(0, y);
 }
@@ -466,7 +481,7 @@ function skl() {
     recSkills();
     skl();
   };
-  $("gok").onclick = () => to("Features");
+  next("gok", "Features");
   scrollTo(0, y);
 }
 // ---- Features: every other choice from species, background, class and feats ----
@@ -502,12 +517,15 @@ function feat() {
     recChoices();
     feat();
   };
+  const last = !L.some((x) => x.id != c.id && !done(x));
+  $("gof").classList.toggle("wait", !done(c));
   $("gof").onclick = () => {
+    if (!done(c)) return tell(`Choose ${many(c.n - sel.length, "option")} for ${c.t}.`);
+    if (last) return goTo(hasSp() ? "Spells" : "Abilities");
     const rest = chFix().filter((x) => !done(x)),
       i = L.findIndex((x) => x.id == c.id),
-      next = rest.find((x) => L.findIndex((z) => z.id == x.id) > i) || rest.find((x) => x.id != c.id);
-    if (!next) return to(hasSp() ? "Spells" : "Abilities");
-    S.ch = next.id;
+      then = rest.find((x) => L.findIndex((z) => z.id == x.id) > i) || rest.find((x) => x.id != c.id);
+    S.ch = then.id;
     feat();
   };
   scrollTo(0, y);
@@ -550,7 +568,7 @@ function eqp() {
         eqp();
       }),
   );
-  $("goe").onclick = () => to("Story");
+  next("goe", "Story");
   scrollTo(0, y);
 }
 // ---- Story: name, details and backstory ----
@@ -619,7 +637,7 @@ function story() {
     `<button class="chip ${on ? "on" : ""}" data-set="${k}:${v}">${t}</button>`;
   $("v").innerHTML =
     `<div class="spw tale"><div class="col">${steps()}<div class="p" style="text-align:center"><div class="face">${ch(look(S.s, CL[S.c][5]), "40 30 220 220")}</div><h2 id="who">${esc(d.nm) || "Unnamed hero"}</h2><p>${spName()} ${CL[S.c][0]} · ${BG[S.b][0]}</p><button class="nav" id="rall">${DIE} Randomize everything here</button></div></div>
-<div class="p"><label class="k" for="nm">Character name</label><input class="in" id="nm" maxlength="60" value="${esc(d.nm)}" placeholder="Type one, or pick below" autocomplete="off">
+<div class="p"><label class="k" for="nm">Character name <small>(needed)</small></label><input class="in" id="nm" maxlength="60" value="${esc(d.nm)}" placeholder="Type one, or pick below" autocomplete="off">
 <div class="row"><span class="k">${nameSet() == NM.Drow ? "Drow" : SP[S.s].n}</span>${[["", "Any"], ["f", "Feminine"], ["m", "Masculine"], ["n", "Neutral"]].map(([v, t]) => seg("st", v, t, (d.st || "") == v)).join("")}</div>
 <div class="names">${d.names.map((x, i) => `<div class="nc ${x.n == d.nm ? "on" : ""}"><button data-nm="${i}"><b>${x.n}</b><small>${x.p}</small><small>“${x.m}”</small></button><button class="lkb" data-lk="${i}" aria-pressed="${!!x.lock}" title="Keep this name when rolling new ones">${x.lock ? "Locked" : "Lock"}</button></div>`).join("")}</div>
 <button class="nav wide" id="rnm">${DIE} New names</button>
@@ -634,6 +652,7 @@ function story() {
   const showTale = () => d.bs == null && ($("bs").value = tale());
   $("nm").oninput = (e) => {
     d.nm = e.target.value;
+    $("gos").classList.toggle("wait", !d.nm.trim());
     $("who").textContent = d.nm || "Unnamed hero";
     showTale();
     sm();
@@ -654,7 +673,7 @@ function story() {
   each("#rnm", rollNames);
   each("#rbs", rollTale);
   each("#rall", rollStory);
-  $("gos").onclick = () => to("Summary");
+  next("gos", "Summary");
   scrollTo(0, y);
 }
 // ---- Ready-made characters ----
@@ -702,10 +721,12 @@ function build(si, li, bi, ci, lv = 1, rand = false) {
   recAb();
   recSkills(rand);
   recChoices(rand);
+  recForms(rand);
   recSpells(rand);
   S.p = { sp: spName(), bg: BG[bi][0], cl: CL[ci][0], ab: 1 };
   rollStory();
   S.t = ST.length;
+  S.wild = 0;
   $("m2").classList.remove("on");
   rd();
   sm();

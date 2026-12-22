@@ -208,6 +208,6 @@ function spl() {
     spl();
     sm();
   };
-  $("go5").onclick = () => to("Abilities");
+  next("go5", "Abilities");
   scrollTo(0, y);
 }

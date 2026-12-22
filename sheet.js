@@ -23,7 +23,7 @@ function uses() {
 }
 // Left off the sheet: already in the numbers, the spell list or the proficiencies
 const SKIP = new Set(
-  "Crafter|Hunter's Prey|Defensive Tactics|Spellcasting|Unarmored Defense|Weapon Mastery|Fast Movement|Expertise|Jack of All Trades|Magical Secrets|Divine Order|Druidic|Primal Order|Fighting Style|Two Extra Attacks|Unarmored Movement|Paladin's Smite|Faithful Steed|Favored Enemy|Deft Explorer|Thieves' Cant|Metamagic|Eldritch Invocations|Pact Magic|Contact Patron|Scholar|Memorize Spell|Blessed Strikes|Elemental Fury|Bonus Proficiencies|Martial Training|Magical Discoveries|Student of War|Additional Fighting Style|Improved Combat Superiority|Draconic Resilience|Iron Mind|Otherworldly Glamour|Archery|Defense|Dueling|Thrown Weapon Fighting|Blessed Warrior|Druidic Warrior|Ability Score Improvement|Magic Initiate|Skilled|Tough|Heavily Armored|Lightly Armored|Moderately Armored|Medium Armor Master|Martial Weapon Training|Weapon Master|Resilient|Skill Expert|Fey-Touched|Shadow-Touched|Ritual Caster|Light Bearer|Celestial Resistance|Damage Resistance|Dwarven Toughness|Keen Senses|Speed 35 ft|Otherworldly Presence|Skillful|Versatile".split("|"),
+  "Crafter|Hunter's Prey|Defensive Tactics|Spellcasting|Unarmored Defense|Weapon Mastery|Fast Movement|Expertise|Jack of All Trades|Magical Secrets|Divine Order|Druidic|Primal Order|Fighting Style|Two Extra Attacks|Unarmored Movement|Paladin's Smite|Faithful Steed|Favored Enemy|Deft Explorer|Thieves' Cant|Metamagic|Eldritch Invocations|Pact Magic|Contact Patron|Scholar|Memorize Spell|Blessed Strikes|Elemental Fury|Bonus Proficiencies|Martial Training|Magical Discoveries|Student of War|Additional Fighting Style|Improved Combat Superiority|Draconic Resilience|Iron Mind|Otherworldly Glamour|Archery|Defense|Dueling|Thrown Weapon Fighting|Blessed Warrior|Druidic Warrior|Ability Score Improvement|Magic Initiate|Skilled|Tough|Heavily Armored|Lightly Armored|Moderately Armored|Medium Armor Master|Martial Weapon Training|Weapon Master|Resilient|Skill Expert|Fey-Touched|Shadow-Touched|Ritual Caster|Light Bearer|Celestial Resistance|Damage Resistance|Dwarven Toughness|Keen Senses|Speed 35 ft|Potent Spellcasting|Empowered Evocation|Potent Cantrip|Disciple of Life|Circle Forms|Otherworldly Presence|Skillful|Versatile".split("|"),
 );
 // Part of these is in the numbers too: only the part you use at the table is kept
 const SAY = {
@@ -31,11 +31,9 @@ const SAY = {
   Roving: "Climb and swim at your full speed.",
   "Dazzling Footwork": "Unarmed strikes use your Inspiration die, and you get a free one when you inspire someone.",
   "Dread Ambusher": "+10 ft speed on your first turn. Once per turn, a weapon hit can deal an extra 2d6 psychic damage.",
-  "Combat Superiority": "Superiority dice to fuel your maneuvers, back on a short rest.",
   "Know Your Enemy": "Learn a creature's resistances and weaknesses.",
   "Hand of Healing and Hand of Harm": "Spend focus to heal or to add necrotic damage.",
   Alert: "Swap your initiative with a willing ally.",
-  Musician: "After a rest, your song gives Heroic Inspiration to allies equal to your proficiency bonus.",
   Chef: "Better short rests, and treats that give temporary HP.",
   Speedy: "Opportunity attacks against you have Disadvantage.",
   "Keen Mind": "Study as a bonus action.",
@@ -60,6 +58,145 @@ function subUses() {
     "Arcane Ward": 2 * S.lv + md("INT"), Portent: 2, "Illusory Self": 1,
   };
 }
+const NUM = ["No", "One", "Two", "Three", "Four", "Five", "Six"],
+  times = (n) => `${NUM[n] || n} use${n == 1 ? "" : "s"}`,
+  least1 = (a) => Math.max(1, md(a));
+// Fill a feature's text in with this character's own numbers
+const filled = (t) =>
+  t
+    .replace(/(STR|DEX|CON|INT|WIS|CHA) modifier times/g, (_, a) => (least1(a) == 1 ? "once" : least1(a) == 2 ? "twice" : least1(a) + " times"))
+    .replace(/ \+ (STR|DEX|CON|INT|WIS|CHA)\b/g, (_, a) => (md(a) ? ` ${md(a) < 0 ? "−" : "+"} ${Math.abs(md(a))}` : ""))
+    .replace("5 HP per level", `${5 * S.lv} HP`)
+    .replace("proficiency bonus d4s", `${pb()}d4`)
+    .replace("+ your proficiency bonus", `+ ${pb()}`);
+// Features that grow with level: only what applies right now
+function sayNow() {
+  const U = uses(),
+    L = S.lv,
+    u = (n) => times(U[n]) + ".",
+    plus = (n) => (n ? ` ${n < 0 ? "−" : "+"} ${Math.abs(n)}` : ""),
+    ma = upTo({ 1: 6, 5: 8, 11: 10 });
+  return {
+    "Bardic Inspiration": `Bonus action: give a creature within 60 ft a d${upTo({ 1: 6, 5: 8, 10: 10 })} to add to a failed d20 roll. ${u("Bardic Inspiration")}`,
+    "Channel Divinity": `${u("Channel Divinity")} Regain one on a short rest. ${cls() == "Paladin" ? "Divine Sense finds celestials, fiends and undead; your oath adds more." : `Divine Spark heals or harms with ${L >= 7 ? 2 : 1}d8${plus(md("WIS"))}; Turn Undead scares undead away.`}`,
+    "Sear Undead": `Undead that fail against Turn Undead also take ${least1("WIS")}d8 radiant damage.`,
+    "Wild Shape": `Bonus action: become one of your known forms for ${Math.floor(L / 2)} hour${L < 4 ? "" : "s"}. You keep your own HP and gain ${L * (moon() ? 3 : 1)} temporary HP. ${u("Wild Shape")} Regain one on a short rest.`,
+    "Improved Circle Forms": `Your attacks in beast form can deal radiant damage, and you add ${sg(least1("WIS"))} to CON saves while transformed.`,
+    "Second Wind": `Bonus action: regain 1d10 + ${L} HP. ${u("Second Wind")} Regain one on a short rest.`,
+    Indomitable: `Once per long rest, reroll a failed save and add ${L}.`,
+    "Relentless Rage": `If you drop to 0 HP while raging, a DC 10 CON save leaves you with ${2 * L} HP. The DC rises by 5 each time until you rest.`,
+    Rage: `${F.Barbarian.find((t) => t[2] == "Rage")[3].replace("deal extra damage", `deal +${L >= 9 ? 3 : 2} damage`)} ${u("Rage")} Regain one on a short rest.`,
+    "Martial Arts": `Use DEX for unarmed strikes and Monk weapons, roll a d${ma} for their damage, and make an unarmed strike as a bonus action.`,
+    "Monk's Focus": `${L} focus points, back on a short rest. Fuel Flurry of Blows, Patient Defense and Step of the Wind.`,
+    "Uncanny Metabolism": `Once per long rest when you roll initiative, regain all focus points and heal 1d${ma} + ${L}.`,
+    "Deflect Attacks": `Reaction: reduce a weapon hit by 1d10${plus(md("DEX") + L)}. At 0 damage, spend a focus point to throw it back.`,
+    "Slow Fall": `Reaction: reduce falling damage by ${5 * L}.`,
+    "Lay on Hands": `Bonus action: heal from a pool of ${5 * L} HP, or spend 5 HP to end Poisoned.`,
+    "Abjure Foes": `Channel Divinity: frighten up to ${least1("CHA")} creature${least1("CHA") == 1 ? "" : "s"} within 60 ft and limit what they can do.`,
+    Tireless: `Magic action for 1d8${plus(least1("WIS"))} temporary HP. ${u("Tireless")} A short rest removes a level of exhaustion.`,
+    "Sneak Attack": `Once per turn, ${Math.ceil(L / 2)}d6 extra damage with a finesse or ranged weapon if you have Advantage or an ally is next to the target.`,
+    "Font of Magic": `${L} sorcery points. Turn them into spell slots and back.`,
+    "Sorcerous Restoration": `Once per long rest, a short rest returns up to ${Math.floor(L / 2)} sorcery points.`,
+    "Arcane Recovery": `Once per day on a short rest, regain spell slots worth up to ${Math.ceil(L / 2)} level${L > 2 ? "s" : ""}.`,
+    // subclasses
+    Frenzy: `Rage and attack recklessly, and your first hit each turn deals ${L >= 9 ? 3 : 2}d6 extra damage.`,
+    "Divine Fury": `Your first hit each turn while raging deals 1d6 + ${Math.floor(L / 2)} extra damage.`,
+    "Warrior of the Gods": `A pool of ${U["Warrior of the Gods"]}d12 to heal yourself.`,
+    "Healing Light": `A pool of ${L + 1}d6 to heal as a bonus action.`,
+    "Dark One's Blessing": `${Math.max(1, md("CHA") + L)} temporary HP when an enemy near you drops.`,
+    "Combat Superiority": `${NUM[U["Combat Superiority"]]} d${L >= 10 ? 10 : 8} superiority dice to fuel your maneuvers, back on a short rest.`,
+    "Elemental Affinity": O("aff")[0] && `Resist ${O("aff")[0].toLowerCase()} damage.`,
+    "Radiant Soul": "Resist radiant damage.",
+    "Empowered Spell": `1 point. Reroll up to ${least1("CHA")} damage ${least1("CHA") == 1 ? "die" : "dice"}.`,
+    Graze: `Deal ${Math.max(0, md("STR"))} damage on a miss.`,
+    "Two-Weapon Fighting": `Add ${Math.max(0, md("STR"), md("DEX"))} to the extra attack's damage.`,
+    Lucky: `${pb()} luck points: give yourself Advantage, or an attacker Disadvantage. Back on a long rest.`,
+    Musician: `After a rest, your song gives Heroic Inspiration to ${pb()} allies.`,
+    // species
+    "Adrenaline Rush": `Dash as a bonus action and gain ${pb()} temporary HP. ${times(pb())} per short rest.`,
+  };
+}
+// ---- spells with everything already added in ----
+const BLASTS = ["Agonizing Blast", "Repelling Blast", "Eldritch Spear"],
+  hurts = (z) => !z[1] && z[5] && z[6] == "attack";
+// The cantrip those invocations change: Eldritch Blast, or another Warlock one
+const blast = () => {
+  const k = cls() == "Warlock" ? known().filter((x) => !x[2] && info(x[0]) && hurts(info(x[0]))) : [];
+  return (k.find((x) => x[0] == "Eldritch Blast") || k.find((x) => far(x[0])) || k[0] || [])[0];
+};
+// Eldritch Spear needs a cantrip that reaches at least 10 ft
+const far = (n) => parseInt(info(n)[3]) >= 10;
+// x is a row of known(). Returns its text, range, and what page 1 adds to the dice
+function tune(x, a0) {
+  const [n, a, from] = x,
+    z = info(n),
+    m = md(a || a0),
+    more = S.lv >= 11 ? 3 : S.lv >= 5 ? 2 : 1,
+    out = { add: 0, heal: 0, range: z[3] },
+    notes = [],
+    inv = (k) => n == blast() && O("inv").includes(k),
+    own = !from || from == sub() || from == `Magic Initiate · ${cls()}`;
+  let t = STXT[n] || `${z[11] || ""} The full text is in the Player's Handbook.`;
+  // cantrips grow with level: show today's dice, not the whole table
+  if (!z[1]) {
+    t = t.replace(/\n<b>Cantrip Upgrade\.<\/b>.*/, "");
+    if (n == "Shillelagh") t = t.replace(/\bd8\b/, `d${upTo({ 1: 8, 5: 10, 11: 12 })}`);
+    else if (n == "Spare the Dying") out.range = `${15 * [1, 2, 4][more - 1]} ft`;
+    else if (n == "Eldritch Blast") more > 1 && notes.push(`You fire ${more == 2 ? "two" : "three"} beams, at the same target or different ones, with a separate attack roll for each.`);
+    else if (n == "True Strike") more > 1 && notes.push(`The attack deals an extra ${more - 1}d6 Radiant damage.`);
+    else if (hurts(z)) t = t.replace(/\b1(d\d+)\b/, `${more}$1`);
+  }
+  t = t
+    .replace("5 feet plus a number of feet equal to five times your spellcasting ability modifier", `${5 + 5 * Math.max(0, m)} feet`)
+    .replace(/(plus|equals|equal to) your spellcasting ability modifier/g, (_, w) => (w == "plus" ? (m < 0 ? "minus " : "plus ") + Math.abs(m) : `${w} ${Math.max(n == "Animate Objects" ? 1 : 0, m)}`))
+    .replace(/(\d*d\d+) (plus|minus) (\d+)/g, (_, d, s, v) => (+v ? `${d} ${s == "plus" ? "+" : "−"} ${v}` : d));
+  if (sub() == "Life Domain" && z[1] && z[6] == "heal") {
+    // Disciple of Life: 2 + the slot's level
+    const e = 2 + z[1],
+      was = t;
+    t = t.replace(/(\d+d\d+) \+ (\d+)/, (_, d, v) => `${d} + ${+v + e}`).replace("restoring 70 Hit", `restoring ${70 + e} Hit`);
+    if (t != was) {
+      out.heal = e;
+      t = t.replace(/(The healing increases by \S+)/, "$1 + 1");
+    }
+  }
+  // add a modifier to the first dice of that damage type, or say so in words
+  // when only one of several rolls gets it
+  const put = (v, type, single, words) => {
+    if (v <= 0) return;
+    const re = new RegExp(`(\\d*d\\d+)( \\+ \\d+)?(?= ${type ? cap(type) : "\\w+"}\\b)`);
+    if (single && re.test(t)) {
+      t = t.replace(re, (_, d, p) => `${d} + ${+(p || "0").replace(/\D/g, "") + v}`);
+      out.add += v;
+    } else notes.push(words);
+  };
+  const once = z[10] == "Instant" && !["Scorching Ray", "Magic Missile"].includes(n),
+    typed = (k) => (z[4] == k ? k : z[4] != "varies" && new RegExp(`d\\d+ ${cap(k)} damage`).test(t) ? k : "");
+  if (hurts(z)) {
+    const L = { Cleric: "C", Druid: "D" }[cls()];
+    if (L && own && (z[2].includes(L) || from == sub()) && [...O("bstr"), ...O("fury")].includes("Potent Spellcasting")) put(md("WIS"), "", true, "");
+    if (inv("Agonizing Blast")) put(md("CHA"), "", true, "");
+    if (inv("Repelling Blast")) notes.push("On a hit, you can push a Large or smaller target up to 10 feet away from you.");
+    if (sub() == "Evoker" && own) notes.push(`${z[9] == "Attack roll" ? "On a miss" : "On a successful save"}, the target still takes half the damage.`);
+  }
+  if (inv("Eldritch Spear") && far(n)) out.range = `${parseInt(z[3]) + 30 * S.lv} ft`;
+  const roll = (v, w = "") => `${w}Add ${v} to one of this spell's damage rolls.`;
+  if (sub() == "Draconic Sorcery" && S.lv >= 6 && O("aff")[0]) {
+    const k = O("aff")[0].toLowerCase(),
+      v = md("CHA");
+    if (z[4] == "varies" && z[5] && new RegExp(cap(k)).test(t)) notes.push(`If you choose ${k}, add ${v} to one of this spell's damage rolls.`);
+    else if (typed(k)) put(v, k, once, roll(v));
+  }
+  if (sub() == "Evoker" && S.lv >= 10 && own && z[12] == "evo" && /d\d+( \+ \d+)? \w+ damage/.test(t)) put(md("INT"), "", once, roll(md("INT")));
+  if (sub() == "Celestial Patron" && S.lv >= 6) {
+    const k = typed("radiant") || typed("fire");
+    if (k) put(md("CHA"), k, once && z[9] == "Attack roll", `Once per turn, add ${md("CHA")} to the damage against one target.`);
+  }
+  // notes go before "with a bigger slot"
+  const [first, ...rest] = t.trim().split(/\n(?=<b>Using a Higher)/);
+  out.text = [[first, ...notes].join(notes.length && first.includes("\n") ? "\n" : " "), ...rest].join("\n");
+  return out;
+}
 // What the character can do, grouped: [heading, [[name, text]]]. Only what gets
 // used in a fight or while roleplaying: actions, resistances, things to track.
 function abilities() {
@@ -72,24 +209,24 @@ function abilities() {
     out = [],
     say = {
       ...SAY,
+      ...sayNow(),
       "Aura of Protection": `Allies within 10 ft add ${sg(Math.max(1, md("CHA")))} to their saving throws.`,
       "Breath Weapon": `Swap one attack for a 15-ft cone or 30-ft line: ${upTo({ 1: 1, 5: 2, 11: 3 })}d10 ${(l.r || "").toLowerCase()} damage, DC ${8 + pb() + md("CON")} DEX save for half.`,
     },
     add = (h, r) => {
       r = r
-        .filter(([n, t]) => t && !SKIP.has(n) && !/^Level \d|Savant$/.test(n) && !/^Attack twice when/.test(t))
-        .map(([n, t]) => [n, say[n] || t.replace(/ (You gain|You know|Extra (psionic|dragon)?\s?spells)[^.]*\./g, "")]);
+        .filter(([n, t]) => t && !SKIP.has(n) && !(BLASTS.includes(n) && blast() && (n != "Eldritch Spear" || far(blast()))) && !/^Level \d|Savant$/.test(n) && !/^Attack twice when/.test(t))
+        .map(([n, t]) => [n, say[n] || filled(t).replace(/ (You gain|You know|Extra (psionic|dragon)?\s?spells)[^.]*\./g, "")]);
       if (r.length) out.push([h, r]);
     };
   add(`${cls()} features`, [
-    ...F[cls()].filter((t) => t[0] <= S.lv).map((t) => [t[2], t[3] + (t[2] == "Sneak Attack" ? ` Yours is ${Math.ceil(S.lv / 2)}d6.` : t[2] == "Rage" ? ` Bonus damage +${S.lv >= 9 ? 3 : 2}.` : t[2] == "Martial Arts" ? ` Yours is a d${upTo({ 1: 6, 5: 8, 11: 10 })}.` : "")]),
+    ...F[cls()].filter((t) => t[0] <= S.lv).map((t) => [t[2], t[3]]),
     ...chosen("bstr"),
     ...chosen("fury"),
   ]);
   if (row && S.lv >= 3)
     add(row[0], [
       ...Object.keys(row[1]).filter((k) => +k <= S.lv).flatMap((k) => row[1][k].split(/(?<=\.) (?=[A-Z][\w' -]+: )/).map((t) => { const m = /^([^:]+): (.*)$/s.exec(t); return m ? [m[1], cap(m[2])] : [`Level ${k}`, t]; })),
-      ["Your element", O("aff")[0]],
       ["Your land", O("land")[0]],
       ...from("prey", [["Colossus Slayer", "Once per turn, +1d8 damage to a creature that's already hurt."], ["Horde Breaker", "Once per turn, attack a second creature next to the first."]]),
       ...from("dtac", [["Escape the Horde", "Opportunity attacks against you have Disadvantage."], ["Multiattack Defense", "After a creature hits you, its other attacks this turn have Disadvantage."]]),
@@ -111,15 +248,6 @@ function abilities() {
       .map(([n, t]) => [n.replace(/’/g, "'"), t && cap(t.replace(/^Level \d+: /, "")).replace(/([^.])$/, "$1.")]),
   ]);
   return out;
-}
-// What's still open, so nothing gets forgotten
-function gaps() {
-  const g = chFix().filter((c) => O(c.id).length < c.n).map((c) => [c.t, "Features", c.id]);
-  spFix().forEach((a) => (S.sel[a.k] || []).length < a.c + a.s && g.push([`${a.t}: spells`, "Spells"]));
-  skFix();
-  skSrc().forEach((a) => S.ks[a.k].length < a.n && g.push([a.t, "Skills"]));
-  if (spent() < 27) g.push([`${27 - spent()} ability points`, "Abilities"]);
-  return g;
 }
 const LETTER = [816, 1056];
 // Spell symbols: black outlines, drawn so they print the same everywhere.
@@ -174,12 +302,15 @@ function sheet() {
     pots = S.lv;
   const cap1 = (n) => (/^[a-z]/.test(n) ? cap(n) : n);
   // one line per spell: name, then the numbers you need
-  const line = ([n, a, , free]) => {
-    const z = info(n),
+  const line = (x) => {
+    const [n, a, , free] = x,
+      z = info(n),
+      tn = tune(x, a0),
+      plus = tn.add ? sg(tn.add) : "",
       bits = [
         z[9] == "Attack roll" ? hit(a || a0) : / save/.test(z[9]) ? `DC ${dc(a || a0)} ${z[9].replace(" save", "")}` : "",
-        z[0] == "Eldritch Blast" && more > 1 ? `${more} × 1d10 force` : `${z[6] == "heal" && z[5] ? "heal " + dice(z) + sg(md(a || a0)) : dice(z)} ${z[4] == "varies" ? "" : z[4]}`.trim(),
-        z[3],
+        z[0] == "Eldritch Blast" && more > 1 ? `${more} × 1d10${plus} force` : `${z[6] == "heal" && z[5] ? "heal " + dice(z) + sg(md(a || a0) + tn.heal) : dice(z) + plus} ${z[4] == "varies" ? "" : z[4]}`.trim(),
+        tn.range,
       ].filter(Boolean);
     return `<li><span><b>${n}</b>${z[7] ? " ★" : ""}${z[8] == "Bonus" ? " <i>(bonus action)</i>" : z[8] == "Reaction" ? " <i>(reaction)</i>" : ""}${/^free/.test(free) ? ` <i>(free${dots(+(/free (\d)/.exec(free) || [0, 1])[1])})</i>` : free ? ` <i>(${free})</i>` : ""}</span><em>${boldDice(bits.join(" · "))}</em></li>`;
   };
@@ -187,7 +318,7 @@ function sheet() {
   const names = (g) => `<p class="fe">${g.map((x) => { const z = info(x[0]); return "<span class=\"nb\">" + x[0] + (z[7] ? " ★" : "") + (/^free/.test(x[3]) ? dots(+(/free (\d)/.exec(x[3]) || [0, 1])[1]) : "") + "</span>"; }).join(", ")}</p>`;
   const spellBox = (short) =>
     list.length
-      ? `<section class="cbx sp1"><h3>${ca ? `Spellcasting (${AN2[a0][0]})` : "Magic"}</h3><p class="two2"><span>Save DC <b>${dc(a0)}</b></span><span>Spell attack <b>${hit(a0)}</b></span></p>${slots ? `<p>${cls() == "Warlock" ? "Pact slots (short rest)" : "Slots"}: ${slots}</p>` : ""}${[0, 1, 2, 3, 4, 5, 6].map((L) => [L, list.filter((x) => info(x[0])[1] == L)]).filter((g) => g[1].length).map(([L, g]) => `<h4>${L ? ord(L) : "Cantrips"}</h4>${short && L ? names(g) : `<ul class="ln">${g.map(line).join("")}</ul>`}`).join("")}</section>`
+      ? `<section class="cbx sp1"><h3>${ca ? `Spellcasting (${AN2[a0][0]})` : "Magic"}</h3><p class="two2"><span>Save DC <b>${dc(a0)}</b></span><span>Spell attack <b>${hit(a0)}</b></span></p>${slots ? `<p>${cls() == "Warlock" ? "Pact slots (short rest)" : "Slots"}: ${slots}</p>` : ""}${[0, 1, 2, 3, 4, 5, 6].map((L) => [L, list.filter((x) => info(x[0])[1] == L)]).filter((g) => g[1].length).map(([L, g]) => `<h4>${L ? ord(L) : "Cantrips"}</h4>${short ? names(g) : `<ul class="ln">${g.map(line).join("")}</ul>`}`).join("")}</section>`
       : "";
   const groups = abilities(),
     brief = groups.map(([h, r]) => `<p class="fe"><b>${h}.</b> ${r.map((x) => x[0] + dots(U[x[0]] || 0)).join(", ")}</p>`).join(""),
@@ -201,20 +332,15 @@ function sheet() {
 <section class="cbx"><h3>Hit points</h3><p>Max <b>${maxHP()}</b> &nbsp; Temporary: ______</p><div class="cur">Current</div><p>Hit dice (d${c[4].slice(1, 3).trim()})${dots(S.lv) || ""}${S.lv > 8 ? "" : ""}</p></section>
 <section class="cbx"><h3>Death saves</h3><p>Successes <span class="dot">○○○</span><br>Failures &nbsp;<span class="dot">○○○</span></p></section>
 <section class="cbx"><p>Proficiency bonus <b>${sg(PB)}</b><br>Passive Perception <b>${10 + skillMod("Perception")}</b><br>Heroic Inspiration <span class="dot">☐</span><br>Potions of Healing <span class="dot">○○○</span></p></section>
-<section class="cbx"><h3>Weapons</h3>${attacks(kit).map((w) => `<p class="wp"><b>${w.n}</b> ${sg(w.hit)} · <strong>${w.dmg} ${w.type}</strong>${w.rng ? ` (${w.rng})` : ""}${w.mas ? ` · <i>${w.mas}</i>` : ""}</p>`).join("") || "<p>________________</p>"}${attacksPer() > 1 ? `<p class="key">${attacksPer()} attacks per Attack action</p>` : ""}</section>
-<section class="cbx grow"><h3>Equipment</h3><p>${gearList() || "________________"}.</p><p><b>Tools:</b> ${tools().join(", ")}.</p><p><b>Languages:</b> ${languages().join(", ")}.</p><p>Gold: <b>${gold()}</b> + ______</p></section></div>
+<section class="cbx grow"><h3>Weapons</h3>${attacks(kit).map((w) => `<p class="wp"><b>${w.n}</b> ${sg(w.hit)} · <strong>${w.dmg} ${w.type}</strong>${w.rng ? ` (${w.rng})` : ""}${w.mas ? ` · <i>${w.mas}</i>` : ""}</p>`).join("") || "<p>________________</p>"}${attacksPer() > 1 ? `<p class="key">${attacksPer()} attacks per Attack action</p>` : ""}</section></div>
 <section class="cbx mid"><h3>Saving throws</h3><ul class="ln">${AB.map((a) => `<li><span><u>${saveProfs().includes(a) ? "●" : "○"}</u> ${a}</span><b>${sg(saveMod(a))}</b></li>`).join("")}</ul><h3>Skills</h3><ul class="ln">${SKL.map(([n]) => `<li><span><u>${experts().has(n) ? "◆" : allSkills().includes(n) ? "●" : "○"}</u> ${n}</span><b>${sg(skillMod(n))}</b></li>`).join("")}</ul><p class="key">○ Untrained: ability modifier only.<br>● Proficient: you're trained, so ${sg(PB)} is added.${experts().size ? `<br>◆ Expertise: ${sg(PB * 2)} is added.` : ""}<br>Bonuses are already in the numbers.</p></section>
 <div class="rt">${spellBox()}<section class="cbx grow ft1"><h3>Class &amp; species features</h3><div class="fbody">${longer}</div></section></div></div></div>`;
   $("v").innerHTML =
     `<div class="spw shw"><div class="col noprint">${steps()}<div class="p acts"><h2>${esc(d.nm) || "Unnamed hero"}</h2><p>Level ${S.lv} ${who}</p>
 <button class="cta" id="prt">Print or save as PDF</button>
 <div class="k gap">Portrait</div><div class="row"><button class="nav" id="upl">Upload an image</button><button class="chip ${!S.img && !S.blank ? "on" : ""}" data-pic="art">Origin art</button><button class="chip ${!S.img && S.blank ? "on" : ""}" data-pic="blank">Leave blank to draw</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div><p class="note" id="pmsg" role="status">${S.img ? "Using your image. It stays on your device." : ""}</p>
-<div id="gaps"></div><div class="row end">${S.rand ? `<button class="nav" id="again">${DIE} Another hero</button>` : ""}<button class="nav" id="edit">Edit name &amp; story</button><button class="nav" id="tav">◀ Back to the tavern</button></div></div></div>
+${unmet().length ? `<p class="note">Check with your DM: ${unmet().join("; ")}.</p>` : ""}<div class="row end">${S.rand ? `<button class="nav" id="again">${DIE} Another hero</button>` : ""}<button class="nav" id="edit">Edit name &amp; story</button><button class="nav" id="tav">◀ Back to the tavern</button></div></div></div>
 <div class="view"><div class="tools noprint" id="pbar"></div><div class="pages" id="pages"></div></div></div>`;
-  const G = gaps(),
-    warn = unmet();
-  $("gaps").innerHTML =
-    (G.length ? `<div class="k gap">Still to choose</div><div class="chips">${G.slice(0, 5).map((g, i) => `<button class="chip" data-gap="${i}">${g[0]}</button>`).join("")}${G.length > 5 ? `<span class="note">and ${G.length - 5} more</span>` : ""}</div>` : "") + (warn.length ? `<p class="note">Check with your DM: ${warn.join("; ")}.</p>` : "");
   // ---- lay out the pages ----
   const box1 = $("pages");
   box1.innerHTML = "";
@@ -272,23 +398,30 @@ function sheet() {
   if (ft.dataset.short) put(groups.filter((g) => !mine(g[0])));
   const bio = [tale() ? `<p class="fe">${esc(tale())}</p>` : "", `<div class="bio">${PERS.filter(([k]) => d[k]).map(([k, t]) => `<p class="fe"><b>${t}.</b> ${esc(d[k])}</p>`).join("")}${[["Alignment", d.al], ["Pronouns", d.pr]].filter((x) => x[1]).map(([t, v]) => `<p class="fe"><b>${t}.</b> ${v}</p>`).join("")}</div>`].filter((t) => t.includes("<p"));
   if (bio.length) flow.push(["Who you are", bio]);
+  flow.push(
+    ["Equipment", [[gearList() || "________________", ""], [tools().join(", "), "Tools"], [languages().join(", "), "Languages"]].filter((x) => x[0]).map(([v, t]) => `<p class="fe">${t && `<b>${t}.</b> `}${v}.</p>`).concat(`<p class="fe"><b>Gold.</b> ${gold()} + ______</p>`)],
+    ["Bag", ['<div class="bag"></div>']],
+  );
   put(groups.filter((g) => mine(g[0])), true);
-  if (cls() == "Druid" && S.lv >= 2) {
-    const f = (i) => `<div class="form"><p class="two2"><span>Form ${i}: ________________</span><span>CR ____</span></p><div class="fst">${["STR", "DEX", "CON", "AC", "Speed"].map((t) => `<i>${t}</i>`).join("")}</div><p class="key">Attacks and abilities</p><hr><hr><hr></div>`;
-    flow.push([`Known forms (up to CR ${sub() == "Circle of the Moon" ? Math.max(1, Math.floor(S.lv / 3)) : S.lv >= 8 ? 1 : S.lv >= 4 ? "1/2" : "1/4"})`, Array.from({ length: upTo({ 2: 4, 4: 6, 8: 8 }) / 2 }, (_, i) => `<div class="forms">${f(2 * i + 1) + f(2 * i + 2)}</div>`)]);
+  if (formN()) {
+    const mine = forms().map(beast),
+      f = (b) => `<div class="form"><p class="two2"><b>${b[0]} ${moves(b)}</b><span>CR ${crText(b[1])} · ${b[2]}</span></p><div class="fst">${[["STR", sg(b[4])], ["DEX", sg(b[5])], ["CON", sg(b[6])], ["AC", formAC(b)]].map(([t, v]) => `<i>${t}<b>${v}</b></i>`).join("")}</div><p><b>Speed.</b> ${b[7]}${b[8] ? `. <b>Senses.</b> ${b[8]}` : ""}</p>${b[9].split(/ (?=<b>)/).map((t) => `<p>${boldDice(t)}</p>`).join("")}</div>`,
+      key = [[flies, FLY, "Flies"], [swims, SWIM, "Swims"]].filter(([t]) => mine.some(t)).map(([, i, t]) => ` &nbsp; ${i} ${t}`).join("");
+    flow.push(["Known forms", [`<p class="fe">You keep your own HP, INT, WIS and CHA in every form, and gain <b>${S.lv * (moon() ? 3 : 1)}</b> temporary HP.${key}</p>`, ...mine.flatMap((b, i) => (i % 2 ? [] : [`<div class="forms">${f(b) + (mine[i + 1] ? f(mine[i + 1]) : "")}</div>`]))]]);
   }
-  const block = ([n], i) => {
-    const z = info(n),
-      t = (STXT[n] || `${z[11] || ""} The full text is in the Player's Handbook.`)
+  const block = (x, i) => {
+    const n = x[0],
+      z = info(n),
+      tn = tune(x, a0),
+      t = tn.text
         .trim()
         .replace("<b>Using a Higher-Level Spell Slot.</b>", '<b class="up">With a bigger slot:</b>')
-        .replace("<b>Cantrip Upgrade.</b>", '<b class="up">As you level:</b>')
         .split("\n")
         .map((p) => (/^<b>/.test(p) && !/class="up"/.test(p) ? "• " + p : p))
         .map((p) => `<p class="${p[0] == "•" ? "opt" : / \| /.test(p) ? "opt tb" : ""}">${boldDice(p.replace(" | ", ": "))}</p>`)
         .join(""),
       time = { Action: "action", Bonus: "bonus action", Reaction: "reaction" }[z[8]] || z[8] + " to cast",
-      m = [z[1] ? "level " + z[1] : "cantrip", time + (z[13] ? " (or ritual)" : ""), z[3].toLowerCase(), (z[7] ? "concentration, " : "") + (z[10] == "Instant" ? "instant" : "lasts " + z[10].toLowerCase())].join(" · ");
+      m = [z[1] ? "level " + z[1] : "cantrip", time + (z[13] ? " (or ritual)" : ""), tn.range.toLowerCase(), (z[7] ? "concentration, " : "") + (z[10] == "Instant" ? "instant" : "lasts " + z[10].toLowerCase())].join(" · ");
     // a heading and a line start each new spell level
     return `${!i || info(list[i - 1][0])[1] != z[1] ? `<h4 class="lvh">${z[1] ? ord(z[1]) + " spells" : "Cantrips"}</h4>` : ""}<div class="spd"><p>${sym(z[6])} <b>${n}</b>${z[7] ? " ★" : ""} <i>(${m})</i></p>${t}</div>`;
   };
@@ -368,7 +501,6 @@ function sheet() {
   $("upl").onclick = () => $("file").click();
   $("file").onchange = (e) => e.target.files[0] && portrait(e.target.files[0]);
   document.querySelectorAll("[data-pic]").forEach((b) => (b.onclick = () => ((S.img = null), (S.blank = b.dataset.pic == "blank"), sheet())));
-  document.querySelectorAll("[data-gap]").forEach((b) => (b.onclick = () => { const g = G[b.dataset.gap]; if (g[2]) S.ch = g[2]; to(g[1]); }));
   $("edit").onclick = () => to("Story");
   $("tav").onclick = () => confirm("Go back to the tavern? This hero isn't saved, so print it first if you want to keep it.") && location.reload();
   if (S.rand) $("again").onclick = randomHero;
