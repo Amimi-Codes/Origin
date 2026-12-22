@@ -184,11 +184,13 @@ function need(n) {
 // The first step that isn't finished: nothing after it opens
 const reach = () => (ST.findIndex((n) => need(n).length) + 1 || ST.length);
 let quiet;
-function tell(t) {
-  $("say").textContent = t;
-  $("say").classList.add("on");
+const hush = () => document.querySelectorAll(".say").forEach((e) => e.classList.remove("on"));
+function tell(t, id = "say") {
+  hush();
+  $(id).textContent = t;
+  $(id).classList.add("on");
   clearTimeout(quiet);
-  quiet = setTimeout(() => $("say").classList.remove("on"), 5000);
+  quiet = setTimeout(hush, 5000);
 }
 // a Druid's circle is part of the class step, from level 3
 const needCircle = () => cls() == "Druid" && S.lv >= 3 && !subRow();
@@ -196,9 +198,11 @@ const needCircle = () => cls() == "Druid" && S.lv >= 3 && !subRow();
 function goTo(n) {
   const r = reach();
   if (r >= at(n)) return to(n);
-  const miss = need(ST[r - 1]);
+  const miss = need(ST[r - 1]),
+    // in Story the message sits above the button, clear of the name boxes
+    near = S.t == r && ST[r - 1] == "Story";
   if (S.t != r) ST[r - 1] == "Class" && S.p.cl && !needCircle() ? toWild() : to(ST[r - 1]);
-  tell(`Still needed before you continue: ${miss.slice(0, 3).join(", ")}${miss.length > 3 ? ` and ${miss.length - 3} more` : ""}.`);
+  tell(`Still needed before you continue: ${miss.slice(0, 3).join(", ")}${miss.length > 3 ? ` and ${miss.length - 3} more` : ""}.`, near ? "say2" : "say");
 }
 function next(id, n) {
   $(id).classList.toggle("wait", reach() < at(n));
