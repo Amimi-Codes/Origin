@@ -12,6 +12,7 @@ function enter(mode) {
   scrollTo(0, 0);
   if (mode == "ready") exm();
   if (mode == "quick") quiz();
+  if (mode == "random") randomHero();
   // Back button returns to the tavern instead of leaving the site
   // (browsers refuse history changes on file:// pages; that's fine)
   try {
@@ -21,7 +22,7 @@ function enter(mode) {
 }
 addEventListener("popstate", () => launch.hidden && location.reload());
 // old links like builder.html#quick land here with the hash: skip the tavern
-const m = { "#build": "build", "#ready": "ready", "#quick": "quick" }[location.hash];
+const m = { "#build": "build", "#ready": "ready", "#quick": "quick", "#random": "random" }[location.hash];
 if (m) {
   try {
     history.replaceState(null, "", "./");

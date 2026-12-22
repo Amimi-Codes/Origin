@@ -130,6 +130,22 @@
         font: inherit;
         cursor: pointer;
       }
+      #launch .p1 {
+        --x: 33;
+        --y: 138;
+      }
+      #launch .p2 {
+        --x: 91;
+        --y: 132;
+      }
+      #launch .p3 {
+        --x: 149;
+        --y: 132;
+      }
+      #launch .p4 {
+        --x: 207;
+        --y: 138;
+      }
       #launch .portal .gate {
         width: 100%;
         image-rendering: pixelated;
@@ -142,6 +158,9 @@
       }
       #launch .portal:nth-of-type(3) .gate {
         animation-delay: -1.7s;
+      }
+      #launch .p4 .gate {
+        animation-delay: -2.2s;
       }
       #launch .portal:hover .gate,
       #launch .portal:focus-visible .gate {
@@ -158,8 +177,8 @@
         top: calc(100% + 2 * var(--u));
         left: 50%;
         translate: -50% 0;
-        width: calc(60 * var(--u));
-        aspect-ratio: 60 / 13;
+        width: calc(56 * var(--u));
+        aspect-ratio: 56 / 13;
         display: grid;
         place-content: center;
         text-align: center;
@@ -186,26 +205,32 @@
         outline-offset: 4px;
       }
       @media (max-aspect-ratio: 4/5) {
-        /* phones only see the middle table, so the portals line up across it */
-        #launch .portal {
-          top: calc(132 * var(--u));
+        /* phones only see the middle of the room: two rows of two portals */
+        #launch .p1,
+        #launch .p3 {
+          --x: 98;
         }
-        #launch .portal.l {
-          left: calc(92 * var(--u));
+        #launch .p2,
+        #launch .p4 {
+          --x: 142;
         }
-        #launch .portal.r {
-          left: calc(148 * var(--u));
+        #launch .p1,
+        #launch .p2 {
+          --y: 76;
         }
-        /* two lines per label so the text can be bigger */
+        #launch .p3,
+        #launch .p4 {
+          --y: 123;
+        }
         #launch .label {
-          width: min(31vw, 130px);
+          width: min(42vw, 42 * var(--u));
           aspect-ratio: auto;
-          padding: 9px 10px 12px;
+          padding: 7px 10px 10px;
           text-wrap: balance;
         }
         #launch .label b {
-          font-size: min(5.6vw, 22px);
-          line-height: 1.1;
+          font-size: min(5.4vw, 4.6 * var(--u));
+          line-height: 1.05;
         }
         #launch .label small {
           display: none;
@@ -311,17 +336,21 @@
           <img class="art" src="assets/tavern-back.svg" alt="" />
           <img class="art" src="assets/tavern-front.svg" alt="" />
 
-          <button type="button" class="portal l" data-mode="build" style="--x: 33; --y: 138; --glow: #e6ecf8">
+          <button type="button" class="portal p1" data-mode="build" style="--glow: #e6ecf8">
             <img class="gate" src="assets/portal-white.svg" alt="" />
             <span class="label"><b>Start from scratch</b><small>Build every choice</small></span>
           </button>
-          <button type="button" class="portal" data-mode="ready" style="--x: 120; --y: 132; --glow: #8a5ae0">
+          <button type="button" class="portal p2" data-mode="ready" style="--glow: #8a5ae0">
             <img class="gate" src="assets/portal-purple.svg" alt="" />
             <span class="label"><b>Use <span class="nw">ready-made</span></b><small>Pick a hero &amp; tweak</small></span>
           </button>
-          <button type="button" class="portal r" data-mode="quick" style="--x: 207; --y: 138; --glow: #e0404e">
+          <button type="button" class="portal p3" data-mode="quick" style="--glow: #e0404e">
             <img class="gate" src="assets/portal-red.svg" alt="" />
             <span class="label"><b>Bardic Inspiration</b><small>A few quick questions</small></span>
+          </button>
+          <button type="button" class="portal p4" data-mode="random" style="--glow: #8c8ca8">
+            <img class="gate" src="assets/portal-black.svg" alt="" />
+            <span class="label"><b>Randomized Character</b><small>I'm feeling adventurous</small></span>
           </button>
 
           <div class="soul" id="soul"><img src="assets/soul.svg" alt="" /></div>
@@ -373,6 +402,7 @@
     </div>
     <div class="fade" id="fade"></div>
     <script src="data.js"></script>
+    <script src="storyData.js"></script>
     <script src="spellsData.js"></script>
     <script src="spellManager.js"></script>
     <script src="script.js"></script>

@@ -402,7 +402,8 @@ const ST = [
     "Skills",
     "Spells",
     "Abilities",
-    "Equipment",
+    "Gear",
+    "Story",
     "Summary",
   ],
   CAS = [
