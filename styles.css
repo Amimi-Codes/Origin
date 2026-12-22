@@ -2103,7 +2103,7 @@ button:focus-visible {
   max-width: 100%;
   border-color: #ff6b6b;
 }
-.in:invalid {
+.tried .in:invalid {
   border-color: #ff6b6b;
   box-shadow: 0 0 0 1px #ff6b6b;
 }
