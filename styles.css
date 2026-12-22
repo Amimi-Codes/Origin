@@ -854,7 +854,7 @@ h2 {
   border-color: var(--ln);
   box-shadow: none;
 }
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 499px) {
   .spw {
     grid-template-columns: 1fr;
   }
@@ -862,7 +862,7 @@ h2 {
     grid-column: auto;
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 499px) {
   .stage {
     grid-template-columns: 1fr;
   }
@@ -908,8 +908,565 @@ a.nav.back {
   font-size: 9px;
   color: var(--g);
 }
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 499px) {
   .lvls {
     grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* ---- story step ---- */
+.in {
+  width: 100%;
+  border: 1.5px solid var(--ln);
+  border-radius: 12px;
+  background: #0003;
+  color: var(--ink);
+  font: 600 14px Nunito;
+  padding: 9px 12px;
+}
+select.in {
+  background: #2a1a2c;
+}
+textarea.in {
+  min-height: 150px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.in:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--g);
+  outline-offset: 2px;
+}
+.face {
+  width: 170px;
+  margin: 0 auto;
+}
+.face svg {
+  display: block;
+  width: 100%;
+}
+#nm {
+  margin-top: 6px;
+  font: 800 20px Cinzel;
+}
+.names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0;
+}
+.nc {
+  display: flex;
+  flex-direction: column;
+  border: 1.5px solid var(--ln);
+  border-radius: 12px;
+  background: #0003;
+}
+.nc.on {
+  border-color: var(--g);
+  background: #f3c26b22;
+}
+.nc button {
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: 600 12px Nunito;
+}
+.nc button:first-child {
+  flex: 1;
+  text-align: left;
+  padding: 9px 11px 2px;
+}
+.nc b {
+  display: block;
+  font: 800 14px/1.2 Cinzel;
+}
+.nc small {
+  display: block;
+  color: var(--mute);
+}
+.nc .lkb {
+  align-self: flex-end;
+  padding: 3px 11px 7px;
+  font: 800 11px Nunito;
+  color: var(--mute);
+}
+.nc .lkb[aria-pressed="true"] {
+  color: var(--g);
+}
+.wide {
+  width: 100%;
+}
+.two:not(ul) {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+.fr {
+  display: grid;
+  grid-template-columns: 92px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.fr.top {
+  grid-template-columns: 1fr auto;
+  margin-top: 12px;
+}
+/* ---- summary ---- */
+.fin .tr {
+  max-height: none;
+}
+.gap {
+  margin-top: 12px;
+}
+.idh {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.idh .face {
+  width: 96px;
+}
+.idh h2 {
+  font-size: 24px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.boxes.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+.boxes.six {
+  grid-template-columns: repeat(3, 1fr);
+}
+.bx.pro {
+  background: #f3c26b22;
+}
+.fts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.fts .fi {
+  width: auto;
+  height: auto;
+  padding: 5px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--ln);
+  background: #ffffff14;
+  font: 700 12px Nunito;
+}
+.fts .tip,
+.fts .fi:hover .tip,
+.fts .fi:nth-child(even) .tip {
+  width: 190px;
+  height: auto;
+  border-radius: 12px;
+  background: #1b1020;
+  border: 1.5px solid var(--g);
+  transform: translateX(-50%);
+  font-size: 12px;
+  text-align: left;
+}
+.fts .fi:not(:hover, :focus) .tip {
+  display: none;
+}
+.spells span {
+  display: block;
+  font-size: 11.5px;
+}
+.det {
+  display: none;
+}
+
+/* ---- desktop: every step fits one screen ----
+   The page is laid out in a 1280 x 680 box and script.js sets --z so that box
+   fills the window, whatever its size. Nothing needs the page to scroll; the
+   overflow is only a safety net for very long text. */
+@media (min-width: 901px) and (min-height: 500px) {
+  body {
+    overflow: hidden;
+  }
+  .app {
+    zoom: var(--z, 1);
+    display: flex;
+    flex-direction: column;
+    max-width: 1500px;
+    height: calc(100vh / var(--z, 1));
+    height: calc(100dvh / var(--z, 1));
+    padding: 12px 16px 8px;
+    overflow: hidden auto;
+  }
+  .modal .sheet {
+    zoom: var(--z, 1);
+    width: 1060px;
+    max-width: 100%;
+    max-height: calc(94vh / var(--z, 1));
+  }
+  #v {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .stage,
+  .spw {
+    flex: 1;
+    margin-top: 0;
+    gap: 14px;
+    min-height: 0;
+    align-items: stretch;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .col {
+    gap: 12px;
+    min-height: 0;
+  }
+  .p {
+    padding: 14px 16px;
+    border-radius: 18px;
+  }
+  .p p {
+    font-size: 13px;
+    line-height: 1.45;
+    margin-bottom: 8px;
+  }
+  h2 {
+    font-size: 28px;
+    margin-bottom: 6px;
+  }
+  .sum {
+    margin-top: 6px;
+  }
+  .hero {
+    min-height: 0;
+  }
+  .hero svg {
+    height: 100%;
+    max-height: 430px;
+  }
+  .rail {
+    margin-top: 8px;
+  }
+  .strip {
+    padding: 4px;
+    align-items: center;
+  }
+  .th {
+    width: 58px;
+    height: 58px;
+  }
+  .th.on {
+    width: 70px;
+    height: 70px;
+  }
+  .chip {
+    padding: 5px 9px;
+    font-size: 11.5px;
+    border-radius: 10px;
+  }
+  .chips {
+    gap: 6px;
+    margin: 7px 0;
+  }
+  .cta {
+    padding: 11px;
+  }
+  .stage .tr {
+    max-height: none;
+  }
+  /* species, class, background */
+  .cl {
+    gap: 8px;
+    padding: 2px 8px;
+  }
+  .ci {
+    width: 54px;
+    height: 54px;
+    font-size: 26px;
+  }
+  .rings {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+  .ring::before {
+    inset: 5px;
+  }
+  .ring small {
+    position: absolute;
+    top: calc(100% + 21px);
+    left: 50%;
+    translate: -50% 0;
+  }
+  .ft {
+    gap: 9px;
+    margin: 8px 0 12px;
+  }
+  .ft .fi {
+    width: 40px;
+    height: 40px;
+  }
+  /* skills, spells, gear */
+  .spw > .p {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+  }
+  .row > *,
+  .rail > .nav {
+    height: 34px;
+  }
+  .nav {
+    padding: 7px 12px;
+    font-size: 12.5px;
+  }
+  .sheet .sg,
+  .spw .sg {
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .spw .sg {
+    flex: 1;
+    align-content: start;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .spw .sg:has([data-e]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .spw .cta {
+    flex: none;
+    margin-top: 8px;
+  }
+  .sc {
+    padding: 8px 10px;
+    border-radius: 12px;
+  }
+  .sc p {
+    font-size: 11.5px;
+    line-height: 1.35;
+    margin-bottom: 4px;
+  }
+  .sh b {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .sh em {
+    font-size: 8.5px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .face,
+  .spw .col > .p > div[style*="170px"] {
+    width: 120px !important;
+  }
+  .idh .face {
+    width: 84px !important;
+  }
+  .idh {
+    grid-template-columns: 84px 1fr;
+  }
+  [data-k] .gf b {
+    display: none;
+  }
+  [data-n] .ds,
+  [data-n] .inf {
+    display: none;
+  }
+  [data-n] .gf {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .ics {
+    gap: 4px;
+    margin: 5px 0;
+  }
+  .ic {
+    min-width: 24px;
+    height: 22px;
+    padding: 0 5px;
+    font-size: 11px;
+    border-radius: 7px;
+  }
+  .det {
+    display: block;
+  }
+  /* abilities */
+  .bx {
+    height: 50px;
+  }
+  .ar {
+    padding: 4px;
+  }
+  .ar em {
+    display: block;
+  }
+  .ar > div:first-child {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 8px;
+    align-items: baseline;
+  }
+  .ar small {
+    grid-row: 2;
+    grid-column: span 2;
+  }
+  .ar .fv small {
+    display: inline;
+    margin-left: 4px;
+  }
+  .ar .fv b {
+    display: inline;
+    font-size: 18px;
+  }
+  .pips {
+    margin: 8px 4px;
+  }
+  /* story: name on the left, personality and backstory on the right */
+  .spw.tale > :last-child {
+    grid-column: auto;
+  }
+  .spw.tale {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1.2fr);
+  }
+  .tale .in {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .tale #nm {
+    font-size: 18px;
+  }
+  .tale textarea.in {
+    flex: 1;
+    min-height: 90px;
+    resize: none;
+    font-size: 12.5px;
+  }
+  .tale .row {
+    margin-top: 10px;
+  }
+  .tale .row > .k {
+    height: auto;
+    margin-right: auto;
+  }
+  .tale .row > .chip {
+    height: 28px;
+  }
+  /* summary */
+  .fin .p p {
+    font-size: 12px;
+  }
+  .fin .tr {
+    margin-top: 5px;
+    font-size: 12px;
+  }
+  .fin .tr li {
+    padding: 2.5px 0;
+  }
+  .fin .gap {
+    margin-top: 8px;
+  }
+  .fin .boxes {
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .fin .bx {
+    height: 44px;
+  }
+  .fin .six {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .fin .six .bx {
+    height: 54px;
+  }
+  .fin .six span {
+    font-size: 9px;
+    white-space: nowrap;
+  }
+  .fin .id {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .fin .bio {
+    overflow: auto;
+    min-height: 60px;
+  }
+  .fin .id .row {
+    margin-top: auto;
+    padding-top: 6px;
+  }
+  .fin .fts .fi {
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+  .spells {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 14px;
+  }
+  .spells li {
+    line-height: 1.25;
+  }
+  .spells span {
+    font-size: 10.5px;
+  }
+  /* pop-ups */
+  .sheet .grid {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .sheet .tile svg {
+    aspect-ratio: 1.2;
+  }
+  #m .grid {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .lrs {
+    columns: 3;
+  }
+  .lrs .lr {
+    break-inside: avoid;
+  }
+}
+/* phones: nine steps have to share the row, and long answers need the width */
+@media (max-width: 900px), (max-height: 499px) {
+  .stage,
+  .spw {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fr:not(.top) {
+    grid-template-columns: 1fr auto;
+  }
+  .fr:not(.top) label {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 480px) {
+  .st {
+    gap: 2px;
+  }
+  .st .s {
+    font-size: 8.3px;
+  }
+  .st .s b {
+    width: 24px;
+    height: 24px;
   }
 }
