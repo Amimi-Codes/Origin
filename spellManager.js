@@ -1,120 +1,213 @@
-// spellManager.js: spell selection page logic
+// spellManager.js: where a character's spells come from, and the Spells step
+const slotStr = () => (cast() ? SLOTS[cast().s][S.lv - 1] : "");
+const maxSlot = () => slotStr().length;
+// Every place spells are picked from:
+// k key, t title, w list used for recommendations, f which spells qualify,
+// c cantrips to pick, s levelled spells to pick, lab label, a casting ability
 function srcs() {
-  const c = CL[S.c][0],
-    a = [],
-    m = /Magic Initiate \((\w+)\)/.exec(BG[S.b][4]);
-  if (SC[c])
-    a.push({ k: c, t: c + " spells", w: SC[c][0], c: SC[c][1], s: SC[c][2] });
-  if (m)
-    a.push({
-      k: "MI",
-      t: "Magic Initiate · " + m[1],
-      w: { Cleric: "C", Druid: "D", Wizard: "W" }[m[1]],
-      c: 2,
-      s: 1,
-    });
-  if ((SP[S.s].L[S.l[S.s] || 0] || {}).n === "High Elf")
-    a.push({ k: "HE", t: "High Elf cantrip", w: "W", c: 1, s: 0 });
-  return a;
+  const out = [],
+    c = cast(),
+    has = new Set(always().map((x) => x.n)),
+    top = maxSlot(),
+    push = (k, t, w, f, c0, s0, lab, a, note) => (c0 || s0) && out.push({ k, t, w, c: c0, s: s0, lab, a, note, f: (x) => (x[1] ? s0 > 0 : c0 > 0) && f(x) });
+  if (c) {
+    const list = cls() == "Bard" && S.lv >= 10 ? "BCDW" : c.w,
+      on = (x) => [...list].some((l) => x[2].includes(l)) && !has.has(x[0]),
+      extra = O("order")[0] == "Thaumaturge" || O("porder")[0] == "Magician";
+    const nc = upTo(c.c) + (extra ? 1 : 0),
+      np = c.p[S.lv - 1];
+    if (cls() == "Wizard") {
+      push("book", "Spellbook", "W", (x) => on(x) && x[1] <= top, nc, 6 + 2 * (S.lv - 1), "Spellbook spells", "INT", "Your book holds every spell you know. You prepare some of them each day.");
+      const sch = SAVANT[sub()];
+      if (sch && S.lv >= 3) push("sav", `${sub()} spells`, "W", (x) => x[1] && x[2].includes("W") && x[12] == sch && x[1] <= top && !(S.sel.book || []).includes(x[0]), 0, 2 + (S.lv >= 5) + (S.lv >= 7) + (S.lv >= 9) + (S.lv >= 11), "Free spellbook spells", "INT", "Extra spells from your school, added to your book for free.");
+      push("prep", "Prepared today", "W", (x) => x[1] && [...(S.sel.book || []), ...(S.sel.sav || [])].includes(x[0]), 0, np, "Prepared spells", "INT", "Pick from your spellbook. You can change these after every long rest.");
+    } else push("cls", `${THIRDS[sub()] ? sub() : cls()} spells`, c.w, (x) => on(x) && x[1] <= top, nc, np, "Prepared spells", c.a);
+    if (sub() == "College of Lore" && S.lv >= 6) push("disc", "Magical Discoveries", "C", (x) => /[CDW]/.test(x[2]) && x[1] <= top, 0, 2, "Spells", "CHA", "Two spells from the Cleric, Druid or Wizard lists.");
+    if (cls() == "Warlock" && S.lv >= 11) push("arc", "Mystic Arcanum", "L", (x) => x[1] == 6 && x[2].includes("L"), 0, 1, "Level 6 spell", "CHA", "Cast it once per long rest without a slot.");
+  }
+  if (O("fs").includes("Blessed Warrior")) push("bw", "Blessed Warrior", "C", (x) => !x[1] && x[2].includes("C"), 2, 0, "", "CHA");
+  if (O("fs").includes("Druidic Warrior")) push("dw", "Druidic Warrior", "D", (x) => !x[1] && x[2].includes("D"), 2, 0, "", "WIS");
+  if (O("inv").includes("Pact of the Tome")) push("tome", "Book of Shadows", "W", (x) => (!x[1] || (x[1] == 1 && x[13])) && !has.has(x[0]), 3, 2, "Rituals", "CHA", "Three cantrips and two level 1 rituals from any class.");
+  for (const [k, f] of originFeats())
+    if (f == "Magic Initiate") {
+      const L = k == "bg" ? /\((\w+)\)/.exec(BG[S.b][4])[1] : O(k + "l")[0] || "Wizard",
+        w = L[0];
+      push("mi" + k, `Magic Initiate · ${L}`, w, (x) => x[1] <= 1 && x[2].includes(w), 2, 1, "Level 1 spells", O(k + "a")[0] || "WIS", "Cast the level 1 spell free once per long rest.");
+    }
+  if (lin() == "High Elf") push("he", "High Elf cantrip", "W", (x) => !x[1] && x[2].includes("W"), 1, 0, "", O("kin")[0] || "INT", "You start with Prestidigitation, and can swap it for another Wizard cantrip after a long rest.");
+  for (const [id, f] of genFeats()) {
+    const a = (O(id + "a")[0] || "").slice(3);
+    if (f == "Fey-Touched") push(id, f, "B", (x) => x[1] == 1 && ["div", "enc"].includes(x[12]), 0, 1, "Level 1 spells", a);
+    if (f == "Shadow-Touched") push(id, f, "W", (x) => x[1] == 1 && ["ill", "nec"].includes(x[12]), 0, 1, "Level 1 spells", a);
+    if (f == "Ritual Caster") push(id, f, "W", (x) => x[1] == 1 && x[13], 0, pb(), "Ritual spells", a);
+  }
+  return out;
 }
+// Spells you simply have: species, subclass, class features and feats
+function always() {
+  const out = [],
+    add = (list, from, a, free) => (list || []).forEach((n) => out.some((x) => x.n == n) || out.push({ n, from, a, free })),
+    kin = KIN[lin()] || KIN[SP[S.s].n] || {},
+    ca = (cast() || {}).a;
+  for (const l in kin) if (+l <= S.lv) add(kin[l], lin() || SP[S.s].n, SP[S.s].n == "Aasimar" ? "CHA" : O("kin")[0], +l > 1 ? "free once per long rest" : "");
+  const row = subRow();
+  if (row && S.lv >= 3) {
+    const m = sub() == "Circle of the Land" ? LAND[O("land")[0]] : row[2];
+    for (const l in m || {}) if (+l <= S.lv) add(m[l], sub(), ca);
+    if (sub() == "Warrior of the Elements") add(["Elementalism"], sub(), "WIS");
+    if (sub() == "Warrior of Shadow") add(["Minor Illusion"], sub(), "WIS");
+  }
+  if (cls() == "Druid") add(["Speak with Animals"], "Druidic", "WIS");
+  if (cls() == "Ranger") add(["Hunter's Mark"], "Favored Enemy", "WIS", `free ${upTo({ 1: 2, 5: 3, 9: 4 })} times per long rest`);
+  if (cls() == "Paladin" && S.lv >= 2) add(["Divine Smite"], "Paladin's Smite", "CHA", "free once per long rest");
+  if (cls() == "Paladin" && S.lv >= 5) add(["Find Steed"], "Faithful Steed", "CHA", "free once per long rest");
+  if (cls() == "Warlock" && S.lv >= 9) add(["Contact Other Plane"], "Contact Patron", "CHA", "free once per long rest");
+  for (const n of O("inv")) add([(INVO.find((i) => i[0] == n) || [])[4]].filter(Boolean), n, "CHA", n == "Gift of the Depths" ? "free once per long rest" : "at will");
+  for (const [id, f] of genFeats()) {
+    const g = { "Fey-Touched": "Misty Step", "Shadow-Touched": "Invisibility", Telekinetic: "Mage Hand", Telepathic: "Detect Thoughts" }[f];
+    if (g) add([g], f, (O(id + "a")[0] || "").slice(3), g == "Mage Hand" ? "" : "free once per long rest");
+  }
+  return out;
+}
+const lv = (n) => (spell(n) || [0, 0])[1];
+// Drop picks that no longer fit their source
+function spFix() {
+  const list = srcs(),
+    now = {};
+  for (const a of list) {
+    const ok = (S.sel[a.k] || []).filter((n) => spell(n) && a.f(spell(n)));
+    now[a.k] = [...ok.filter((n) => !lv(n)).slice(0, a.c), ...ok.filter((n) => lv(n)).slice(0, a.s)];
+  }
+  S.sel = now;
+  return list;
+}
+// Top-ups take one spell from each level in turn, not a stack of the biggest
+const spread = (pool) => {
+  const seen = {};
+  return pool
+    .map((x) => [(seen[x[1]] = (seen[x[1]] || 0) + 1), x])
+    .sort((a, b) => a[0] - b[0])
+    .map((x) => x[1]);
+};
 // Fill each spell source with the recommended picks, topped up from its list
 // (or with random picks from it)
 function recSpells(rand) {
+  S.sel = {};
   const got = [];
-  for (const a of srcs()) {
-    const lim = [a.c, a.s],
-      pool = SPL.filter((x) => x[2].includes(a.w)),
+  // later sources (prepared spells) depend on earlier ones, so look each up fresh
+  for (const { k } of srcs()) step(k);
+  srcs().forEach((a) => S.sel[a.k] || step(a.k));
+  function step(k) {
+    const a = srcs().find((x) => x.k == k);
+    if (!a) return;
+    const pool = SPL.filter(a.f),
+      fits = (k == "he" ? ["Prestidigitation"] : []).concat(REC[a.w] || []).map((n) => pool.find((x) => x[0] == n)).filter(Boolean),
+      // more favourites than room: take some from every level, so the big ones get in
+      best = fits.filter((x) => x[1]).length > a.s ? [...fits.filter((x) => !x[1]), ...spread(fits.filter((x) => x[1]))] : fits,
       order = rand
         ? shuffle(pool)
-        : [
-            ...(REC[a.w] || []).map((n) => pool.find((x) => x[0] == n)),
-            ...pool,
-          ];
-    S.sel[a.k] = [];
+        : [...best, ...spread(pool)];
+    S.sel[k] = [];
     for (const x of order)
-      if (
-        !got.includes(x[0]) &&
-        S.sel[a.k].filter((n) => lv(n) == x[1]).length < lim[x[1]]
-      )
-        S.sel[a.k].push(x[0]), got.push(x[0]);
+      if ((k == "prep" || !got.includes(x[0])) && !S.sel[k].includes(x[0]) && S.sel[k].filter((n) => !lv(n) == !x[1]).length < (x[1] ? a.s : a.c)) {
+        S.sel[k].push(x[0]);
+        got.push(x[0]);
+      }
+    // a high-level Cleric can already know every cantrip: repeats are allowed then
+    for (const x of order)
+      if (!S.sel[k].includes(x[0]) && S.sel[k].filter((n) => !lv(n) == !x[1]).length < (x[1] ? a.s : a.c)) S.sel[k].push(x[0]);
   }
 }
-const lv = (n) => SPL.find((x) => x[0] == n)[1];
+// Everything the character can cast: [name, casting ability, where it's from, free uses]
+function known() {
+  const m = new Map();
+  for (const x of always()) m.set(x.n, [x.n, x.a, x.from, x.free]);
+  for (const a of srcs())
+    if (a.k != "book" || a.c)
+      if (a.k != "sav")
+        for (const n of S.sel[a.k] || [])
+          if (!(a.k == "book" && lv(n)) && !m.has(n)) m.set(n, [n, a.a, ["cls", "book", "prep"].includes(a.k) ? "" : a.t, a.k.startsWith("mi") && lv(n) ? "free once per long rest" : ""]);
+  return [...m.values()].sort((x, y) => lv(x[0]) - lv(y[0]) || x[0].localeCompare(y[0]));
+}
+const ord = (n) => ["Cantrip", "Level 1", "Level 2", "Level 3", "Level 4", "Level 5", "Level 6"][n];
+// Pages for long lists, so desktop never has to scroll
+function paged(key, list, per) {
+  const n = Math.max(1, Math.ceil(list.length / per)),
+    p = Math.min((S.pg[key] = S.pg[key] || 0), n - 1);
+  S.pg[key] = p;
+  return {
+    items: list.slice(p * per, p * per + per),
+    bar: n > 1 ? `<div class="pgr"><button class="nav" data-pg="${key}:${p - 1}" ${p ? "" : "disabled"} aria-label="Previous page">◀</button><span>Page ${p + 1}/${n}</span><button class="nav" data-pg="${key}:${p + 1}" ${p < n - 1 ? "" : "disabled"} aria-label="Next page">▶</button></div>` : "",
+  };
+}
+const pagerOn = (draw) =>
+  document.querySelectorAll("[data-pg]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const [k, p] = b.dataset.pg.split(":");
+        S.pg[k] = +p;
+        draw();
+      }),
+  );
 function spl() {
-  const A = srcs(),
-    a = A[Math.min(S.sk, A.length - 1)],
+  const A = spFix(),
     y = scrollY,
-    lim = [a.c, a.s],
-    sel = (S.sel[a.k] || []).filter((n) =>
-      SPL.some((x) => x[0] == n && x[2].includes(a.w)),
-    );
-  S.sel[a.k] = sel;
-  const rec = REC[a.w] || [],
-    cnt = (l) => sel.filter((n) => lv(n) == l).length,
-    ic = (i, t, c = "") => `<span class="ic ${c}" data-t="${t}">${i}</span>`;
-  const list = SPL.filter(
-    (x) =>
-      x[2].includes(a.w) && lim[x[1]] > 0 && (S.sf == "all" || x[6] == S.sf),
-  ).sort((x, y) => rec.includes(y[0]) - rec.includes(x[0]));
+    a = A[Math.min(S.sk, A.length - 1)],
+    sel = S.sel[a.k],
+    rec = REC[a.w] || [],
+    cnt = (cantrip) => sel.filter((n) => !lv(n) == cantrip).length,
+    full = (x) => (x[1] ? cnt(false) >= a.s : cnt(true) >= a.c),
+    ic = (i, t, c = "") => `<span class="ic ${c}" data-t="${t}">${i}</span>`,
+    pool = SPL.filter(a.f),
+    lvls = [...new Set(pool.map((x) => x[1]))];
+  if (S.sl != "all" && !lvls.includes(S.sl)) S.sl = "all";
+  const list = pool
+      .filter((x) => (S.sl == "all" || x[1] == S.sl) && (S.sf == "all" || x[6] == S.sf))
+      .sort((x, y) => rec.includes(y[0]) - rec.includes(x[0]) || x[1] - y[1]),
+    pg = paged("sp" + a.k, list, 16),
+    fixed = always();
   const card = (x) => {
     const on = sel.includes(x[0]),
-      r =
-        x[3] == "Self"
-          ? ["🧍", "Self"]
-          : x[3] == "Touch"
-            ? ["🤜", "Melee · Touch"]
-            : ["🏹", "Ranged · " + x[3]];
-    return `<div class="sc ${on ? "on" : ""} ${!on && cnt(x[1]) >= lim[x[1]] ? "full" : ""}" data-n="${x[0]}"><div class="sh"><b>${x[0]}</b><em>${rec.includes(x[0]) ? "★ " : ""}${x[1] ? "Level 1" : "Cantrip"}</em></div><div class="ics">${ic(r[0], r[1])}${x[4] ? ic(EL[x[4]], cap(x[4]) + " element") : ""}${x[5] ? ic("🎲 " + x[5], x[6] == "heal" ? "Healing dice" : "Damage / effect dice", "d") : ""}${ic(TY[x[6]], cap(x[6]))}${x[7] ? ic("🌀", "Concentration") : ""}</div><p class="ds">${x[11]}</p><p class="gf"><b>Good for:</b> ${GF[x[0]]}</p><div class="inf">⏱ ${x[8]} · 🎯 ${x[9]} · ⌛ ${x[10]}</div></div>`;
+      r = x[3] == "Self" ? ["🧍", "Self"] : x[3] == "Touch" ? ["🤜", "Touch"] : ["🏹", "Ranged · " + x[3]];
+    return `<div class="sc ${on ? "on" : ""} ${!on && full(x) ? "full" : ""}" data-n="${x[0]}" tabindex="0" role="button" aria-pressed="${on}"><div class="sh"><b>${x[0]}</b><em>${rec.includes(x[0]) ? "★ " : ""}${ord(x[1])}</em></div><div class="ics">${ic(r[0], r[1])}${x[4] ? ic(EL[x[4]] || "💢", cap(x[4])) : ""}${x[5] ? ic("🎲 " + x[5], x[6] == "heal" ? "Healing dice" : "Damage / effect dice", "d") : ""}${ic(TY[x[6]], cap(x[6]))}${x[7] ? ic("🌀", "Concentration") : ""}${x[13] ? ic("🕯️", "Ritual") : ""}</div><p class="ds">${x[11]}</p><p class="gf"><b>Good for:</b> ${GF[x[0]] || x[11]}</p><div class="inf">⏱ ${x[8]} · 🎯 ${x[9]} · ⌛ ${x[10]}</div></div>`;
   };
+  const chip = (on, d, t) => `<button class="chip ${on ? "on" : ""}" ${d}>${t}</button>`;
   $("v").innerHTML =
-    `<div class="spw"><div class="col">${steps()}<div class="p" style="text-align:center"><div style="width:170px;margin:0 auto">${ch(look(S.s, CL[S.c][5]), "40 30 220 220")}</div><div class="k">${a.t}</div><p style="margin-top:8px">${sel.length ? sel.join(" · ") : "Pick your spells →"}</p></div><div class="p det" id="det"><p class="note">Point at a spell to read what it does.</p></div></div>
-<div class="p"><div class="tools"><div class="chips">${A.map((q, i) => `<button class="chip ${q === a ? "on" : ""}" data-sk="${i}">${q.t}</button>`).join("")}</div><div class="row" style="margin:0"><span class="pill">Cantrips ${cnt(0)}/${a.c}${q("Cantrips")}</span><span class="pill">Level 1 spells ${cnt(1)}/${a.s}${q("Level 1 spells")}</span><button class="nav" id="rcs">★ Use recommended spells</button></div></div>
-<div class="chips">${["all", "attack", "heal", "support", "defense", "control", "utility"].map((t) => `<button class="chip ${S.sf == t ? "on" : ""}" data-sf="${t}">${t == "all" ? "All" : TY[t] + " " + cap(t)}</button>`).join("")}</div><div class="sg">${list.map(card).join("")}</div><button class="cta" id="go5">Continue to ability scores ▶</button></div></div>`;
+    `<div class="spw"><div class="col">${steps()}<div class="p"><div class="k">${a.t}</div><p class="pk">${sel.length ? sel.join(" · ") : "Pick your spells →"}</p>${a.note ? `<div class="note">${a.note}</div>` : ""}${fixed.length ? `<div class="k gap">Always ready</div><p class="pk">${fixed.map((x) => `${x.n} <i>(${x.from})</i>`).join(" · ")}</p>` : ""}</div><div class="p det" id="det"><p class="note">Point at a spell to read what it does.</p></div></div>
+<div class="p"><div class="tools"><div class="chips">${A.map((q, i) => chip(q === a, `data-sk="${i}"`, `${q.t} ${(S.sel[q.k] || []).length}/${q.c + q.s}`)).join("")}</div><div class="row" style="margin:0">${a.c ? `<span class="pill">Cantrips ${cnt(true)}/${a.c}${q("Cantrips")}</span>` : ""}${a.s ? `<span class="pill">${a.lab} ${cnt(false)}/${a.s}${q("Prepared spells")}</span>` : ""}<button class="nav" id="rcs">★ Recommended</button></div></div>
+<div class="tools"><div class="chips">${lvls.length > 1 ? chip(S.sl == "all", 'data-sl="all"', "All") + lvls.map((l) => chip(S.sl === l, `data-sl="${l}"`, l ? "Lv " + l : "Cantrips")).join("") : ""}</div><div class="chips">${["all", "attack", "heal", "support", "defense", "control", "utility"].map((t) => chip(S.sf == t, `data-sf="${t}"`, t == "all" ? "Any type" : cap(t))).join("")}</div></div>
+<div class="sg">${pg.items.map(card).join("") || '<p class="note">Nothing here with these filters.</p>'}</div><div class="foot">${pg.bar}<button class="cta" id="go5">Continue to ability scores ▶</button></div></div></div>`;
   // desktop cards are short, so the full text shows in the side panel
   const detail = (n) => {
-    const x = SPL.find((z) => z[0] == n);
+    const x = spell(n);
     S.sd = n;
     $("det").innerHTML =
-      `<div class="k">${n}</div><p>${x[11]}</p><p class="gf"><b>Good for:</b> ${GF[n]}</p><div class="inf">⏱ ${x[8]} · 🎯 ${x[9]} · ⌛ ${x[10]} · ${x[3]}</div>`;
+      `<div class="k">${n}</div><p>${x[11]}</p><p class="gf"><b>Good for:</b> ${GF[n] || ""}</p><div class="inf">⏱ ${x[8]} · 🎯 ${x[9]} · ⌛ ${x[10]} · ${x[3]}</div>`;
   };
   if (list.some((x) => x[0] == S.sd)) detail(S.sd);
   document.querySelectorAll(".sc").forEach((e) => {
-    e.onmouseenter = () => detail(e.dataset.n);
+    e.onmouseenter = e.onfocus = () => detail(e.dataset.n);
+    e.onclick = () => {
+      const n = e.dataset.n,
+        i = sel.indexOf(n);
+      S.sd = n;
+      if (i >= 0) sel.splice(i, 1);
+      else if (!full(spell(n))) sel.push(n);
+      spl();
+      sm();
+    };
+    e.onkeydown = (k) => (k.key == "Enter" || k.key == " ") && (k.preventDefault(), e.onclick());
   });
-  document.querySelectorAll(".sc").forEach(
-    (e) =>
-      (e.onclick = () => {
-        const n = e.dataset.n,
-          i = sel.indexOf(n);
-        S.sd = n;
-        if (i >= 0) sel.splice(i, 1);
-        else if (cnt(lv(n)) < lim[lv(n)]) sel.push(n);
-        spl();
-        sm();
-      }),
-  );
-  document.querySelectorAll("[data-sk]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        S.sk = +b.dataset.sk;
-        spl();
-      }),
-  );
-  document.querySelectorAll("[data-sf]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        S.sf = b.dataset.sf;
-        spl();
-      }),
-  );
+  const each = (s, f) => document.querySelectorAll(s).forEach((b) => (b.onclick = () => (f(b), spl())));
+  each("[data-sk]", (b) => ((S.sk = +b.dataset.sk), (S.sl = "all")));
+  each("[data-sl]", (b) => ((S.sl = b.dataset.sl == "all" ? "all" : +b.dataset.sl), (S.pg = {})));
+  each("[data-sf]", (b) => ((S.sf = b.dataset.sf), (S.pg = {})));
+  pagerOn(spl);
   $("rcs").onclick = () => {
     recSpells();
     spl();
     sm();
   };
-  $("go5").onclick = () => {
-    S.t = 6;
-    rd();
-  };
+  next("go5", "Abilities");
   scrollTo(0, y);
 }

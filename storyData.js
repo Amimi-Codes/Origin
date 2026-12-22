@@ -4,6 +4,13 @@
 // endings begin with a vowel so any pair reads cleanly.
 // f / m / n = feminine, masculine and neutral endings; l = family names.
 const NM = {
+  Aasimar: {
+    s: "Aur/or/golden Cel/sel/heavenly Ser/sehr/serene Lum/loom/glowing Ev/ev/hopeful Mir/meer/wondrous Sol/sol/sunlit Ar/ar/lofty Tir/teer/faithful Hal/hal/blessed",
+    f: "iel/ee-EL/grace ina/EE-nah/promise ea/AY-ah/light",
+    m: "ion/EE-on/guardian ael/ah-EL/messenger us/uss/shield",
+    n: "is/iss/dawn en/en/feather or/or/bell",
+    l: "Dawnbringer Lightward Halcyon Brightmantle Sunhallow Starward Gracewing Morningvale Clearbell Everlight Goldfeather Truevow",
+  },
   Elf: {
     s: "Syl/sil/silver Ael/ayl/dawn Lor/lor/forest Nyr/neer/night Vael/vayl/quiet Fin/fin/bright Cael/kayl/sky Ith/ith/moonlit Thal/thal/ancient Mir/meer/river Eir/air/gentle Sor/sor/autumn",
     f: "ara/AH-rah/song iel/ee-EL/star enna/EN-nah/blossom ithra/ITH-rah/dancer",

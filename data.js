@@ -13,11 +13,11 @@ const AN = {
 };
 const GI = {
   Cloud: ["#9fc4e8", "Cloud’s Jaunt", "Bonus-action teleport 30 ft"],
-  Fire: ["#e0793a", "Fire’s Burn", "Extra fire damage on hit"],
-  Frost: ["#9fe0f0", "Frost’s Chill", "Cold damage + slow"],
-  Hill: ["#8ab05a", "Hill’s Tumble", "Knock a Large foe prone"],
-  Stone: ["#a0a0a8", "Stone’s Endurance", "Reaction to reduce damage"],
-  Storm: ["#8a7ae0", "Storm’s Thunder", "Reaction thunder damage"],
+  Fire: ["#e0793a", "Fire’s Burn", "1d10 extra fire damage on a hit"],
+  Frost: ["#9fe0f0", "Frost’s Chill", "1d6 cold damage and -10 ft speed on a hit"],
+  Hill: ["#8ab05a", "Hill’s Tumble", "Knock a Large or smaller foe prone when you hit"],
+  Stone: ["#a0a0a8", "Stone’s Endurance", "Reaction: reduce damage by 1d12 + CON"],
+  Storm: ["#8a7ae0", "Storm’s Thunder", "Reaction: 1d8 thunder damage to an attacker within 60 ft"],
 };
 const dr = Object.entries(AN).map(([n, [c, d]]) => ({
   n: n + " · " + d,
@@ -26,6 +26,22 @@ const dr = Object.entries(AN).map(([n, [c, d]]) => ({
   d: `Your ancestry is ${n.toLowerCase()}: your Breath Weapon and damage resistance are ${d.toLowerCase()}.`,
 }));
 const SP = [
+  {
+    n: "Aasimar",
+    s: "Mortals with a spark of the Upper Planes, who can let their inner light shine through.",
+    z: "Medium or Small",
+    sp: 30,
+    dv: 60,
+    r: "Necrotic, Radiant",
+    v: { hs: 1, skin: "#f2d8b8", hair: "#d9a441", eye: "#b8791f", robe: "#8a7ab8", halo: 1 },
+    tr: [
+      ["Celestial Resistance", "Resist necrotic and radiant damage"],
+      ["Healing Hands", "Once per long rest, touch a creature to heal it for proficiency bonus d4s"],
+      ["Light Bearer", "You know the Light cantrip"],
+      ["Celestial Revelation", "Level 3: once per long rest, transform for a minute with wings, inner radiance or a frightening shroud, and deal extra damage"],
+    ],
+    L: [],
+  },
   {
     n: "Dragonborn",
     s: "Proud, scaled kin of dragons who carry a sliver of draconic power in their breath and blood.",
@@ -36,7 +52,7 @@ const SP = [
     tr: [
       [
         "Breath Weapon",
-        "Exhale a 15-ft cone or 30-ft line of your ancestry’s damage",
+        "Swap one attack for a 15-ft cone or 30-ft line of your ancestry’s damage: 1d10, 2d10 at level 5, 3d10 at level 11. DEX save for half",
       ],
       ["Damage Resistance", "Resist your ancestry’s damage type"],
       ["Darkvision", "60 ft"],
@@ -85,7 +101,7 @@ const SP = [
         v: { hair: "#e8dcb0", eye: "#4a8ae0", robe: "#4a6ab0" },
         d: "Arcane schooling in your blood.",
         x: [
-          ["Prestidigitation", "Cantrip (swappable on long rest)"],
+          ["Prestidigitation", "Cantrip, swappable for another Wizard cantrip after a long rest"],
           ["Detect Magic", "Level 3"],
           ["Misty Step", "Level 5"],
         ],
@@ -150,7 +166,7 @@ const SP = [
         d: "Friend to small creatures.",
         x: [
           ["Minor Illusion", "Cantrip"],
-          ["Speak with Animals", "Cast freely (prof. bonus/day)"],
+          ["Speak with Animals", "Always prepared, free proficiency bonus times per long rest"],
         ],
       },
       {
@@ -179,7 +195,7 @@ const SP = [
       mark: "#3a4a5a",
     },
     tr: [
-      ["Powerful Build", "Count as larger for carrying"],
+      ["Powerful Build", "Advantage to escape a grapple, and you count as larger for carrying"],
       ["Large Form", "Level 5: grow to Large for 10 min"],
     ],
     lh: "Giant Ancestry",
@@ -240,7 +256,7 @@ const SP = [
       eye: "#d0a02a",
     },
     tr: [
-      ["Adrenaline Rush", "Dash as a bonus action, gain temp HP"],
+      ["Adrenaline Rush", "Dash as a bonus action and gain temporary HP equal to your proficiency bonus, that many times per short rest"],
       ["Relentless Endurance", "Drop to 1 HP instead of 0, once per long rest"],
     ],
     L: [],
@@ -400,21 +416,12 @@ const ST = [
     "Class",
     "Background",
     "Skills",
+    "Features",
     "Spells",
     "Abilities",
     "Gear",
     "Story",
     "Summary",
-  ],
-  CAS = [
-    "Bard",
-    "Cleric",
-    "Druid",
-    "Paladin",
-    "Ranger",
-    "Sorcerer",
-    "Warlock",
-    "Wizard",
   ];
 const BG = [
   [
@@ -562,271 +569,6 @@ const BG = [
     "Thieves’ Tools",
   ],
 ];
-const F = {
-  Barbarian: [
-    [1, "😡", "Rage", "Resist weapon damage and hit harder in melee."],
-    [1, "🛡️", "Unarmored Defense", "AC is 10 + DEX + CON without armor."],
-    [
-      2,
-      "💢",
-      "Reckless Attack",
-      "Advantage on your STR attacks; foes gain it too.",
-    ],
-    [3, "🌟", "Subclass", "Choose a Primal Path."],
-    [5, "⚡", "Extra Attack", "Attack twice per Attack action."],
-  ],
-  Bard: [
-    [1, "🎶", "Bardic Inspiration", "Give an ally a d6 to add to a roll."],
-    [1, "✨", "Spellcasting", "Cast bard spells using Charisma."],
-    [
-      2,
-      "🃏",
-      "Jack of All Trades",
-      "Add half proficiency to unproficient checks.",
-    ],
-    [3, "🌟", "Subclass", "Choose a Bard College."],
-    [
-      5,
-      "🎵",
-      "Font of Inspiration",
-      "Regain Inspiration on a short rest; die becomes d8.",
-    ],
-  ],
-  Cleric: [
-    [1, "✨", "Spellcasting", "Prepare and cast cleric spells with Wisdom."],
-    [1, "⚖️", "Divine Order", "Choose Protector or Thaumaturge."],
-    [2, "☀️", "Channel Divinity", "Divine Spark or Turn Undead."],
-    [3, "🌟", "Subclass", "Choose a Divine Domain."],
-    [5, "🔥", "Sear Undead", "Turning undead also deals radiant damage."],
-  ],
-  Druid: [
-    [1, "🌿", "Spellcasting", "Cast druid spells using Wisdom."],
-    [1, "🌲", "Primal Order", "Choose Magician or Warden."],
-    [2, "🐻", "Wild Shape", "Transform into a beast you have seen."],
-    [2, "🐾", "Wild Companion", "Spend Wild Shape to summon a fey familiar."],
-    [3, "🌟", "Subclass", "Choose a Druid Circle."],
-    [5, "🌱", "Wild Resurgence", "Trade spell slots and Wild Shape uses."],
-  ],
-  Fighter: [
-    [1, "🥊", "Fighting Style", "Gain a fighting-style feat."],
-    [1, "💚", "Second Wind", "Bonus action: regain d10 + level HP."],
-    [2, "⏱️", "Action Surge", "Take one extra action on your turn."],
-    [3, "🌟", "Subclass", "Choose a Martial Archetype."],
-    [5, "⚡", "Extra Attack", "Attack twice per Attack action."],
-  ],
-  Monk: [
-    [
-      1,
-      "👊",
-      "Martial Arts",
-      "Fight with DEX, d6 unarmed strikes and a bonus strike.",
-    ],
-    [
-      2,
-      "☯️",
-      "Monk’s Focus",
-      "Spend Focus Points on Flurry, Patient Defense and Step of the Wind.",
-    ],
-    [3, "🌀", "Deflect Attacks", "Reaction to reduce weapon damage."],
-    [3, "🌟", "Subclass", "Choose a Monk Subclass."],
-    [5, "💫", "Stunning Strike", "Spend Focus to stun a creature you hit."],
-  ],
-  Paladin: [
-    [1, "🙌", "Lay On Hands", "Healing pool equal to 5 × level."],
-    [1, "✨", "Spellcasting", "Prepare paladin spells with Charisma."],
-    [2, "💥", "Paladin’s Smite", "Cast Divine Smite free once per long rest."],
-    [3, "☀️", "Channel Divinity", "Divine Sense and subclass options."],
-    [5, "🐎", "Faithful Steed", "Summon a steed once per long rest."],
-  ],
-  Ranger: [
-    [1, "🎯", "Favored Enemy", "Cast Hunter’s Mark free, twice per rest."],
-    [1, "✨", "Spellcasting", "Cast ranger spells using Wisdom."],
-    [2, "🧭", "Deft Explorer", "Gain Expertise and extra languages."],
-    [3, "🌟", "Subclass", "Choose a Ranger Conclave."],
-    [5, "⚡", "Extra Attack", "Attack twice per Attack action."],
-  ],
-  Rogue: [
-    [
-      1,
-      "🗡️",
-      "Sneak Attack",
-      "Extra 1d6 damage with advantage or an ally nearby.",
-    ],
-    [1, "🔓", "Thieves’ Cant", "Secret rogue language and signs."],
-    [2, "💨", "Cunning Action", "Bonus action to Dash, Disengage or Hide."],
-    [3, "🌟", "Subclass", "Choose a Roguish Archetype."],
-    [5, "🌫️", "Uncanny Dodge", "Reaction to halve an attack’s damage."],
-  ],
-  Sorcerer: [
-    [
-      1,
-      "🔮",
-      "Innate Sorcery",
-      "Bonus action: boost spell DCs and gain advantage.",
-    ],
-    [1, "✨", "Spellcasting", "Cast sorcerer spells using Charisma."],
-    [2, "🪙", "Font of Magic", "Trade Sorcery Points for spell slots."],
-    [2, "🌀", "Metamagic", "Twist your spells in unusual ways."],
-    [3, "🌟", "Subclass", "Choose a Sorcerous Origin."],
-  ],
-  Warlock: [
-    [1, "📜", "Eldritch Invocations", "Customize with a magical invocation."],
-    [1, "🌙", "Pact Magic", "Few slots that refresh on short rests."],
-    [2, "🎩", "Magical Cunning", "Regain slots by performing a ritual."],
-    [3, "🌟", "Subclass", "Choose your Otherworldly Patron."],
-  ],
-  Wizard: [
-    [1, "📖", "Spellcasting", "Keep a spellbook of wizard spells."],
-    [1, "🔁", "Arcane Recovery", "Regain spell slots on a short rest."],
-    [2, "🎓", "Scholar", "Expertise in a knowledge skill."],
-    [3, "🌟", "Subclass", "Choose a Wizard School."],
-    [5, "🧠", "Memorize Spell", "Swap a prepared spell on a short rest."],
-  ],
-};
-const SF = (n) => [
-    n,
-    "🌟",
-    "Subclass Feature",
-    "A new feature from your subclass.",
-  ],
-  MORE = {
-    Barbarian: [
-      SF(6),
-      [
-        7,
-        "🐺",
-        "Feral Instinct",
-        "Advantage on initiative; act while surprised if you Rage.",
-      ],
-      [
-        9,
-        "💪",
-        "Brutal Strike",
-        "Forgo advantage for +1d10 damage and a rider effect.",
-      ],
-      SF(10),
-      [
-        11,
-        "🔥",
-        "Relentless Rage",
-        "Stay up with a CON-based HP total instead of dropping.",
-      ],
-    ],
-    Bard: [
-      SF(6),
-      [7, "🔇", "Countercharm", "Inspire allies to resist fear and charm."],
-      [9, "🎓", "Expertise", "Two more Expertise skills."],
-      [10, "📚", "Magical Secrets", "Learn spells from any class list."],
-    ],
-    Cleric: [
-      SF(6),
-      [
-        7,
-        "🙏",
-        "Blessed Strikes",
-        "Add 1d8 radiant damage to weapon hits or cantrips.",
-      ],
-      [
-        10,
-        "🕊️",
-        "Divine Intervention",
-        "Call on your god to cast a cleric spell for free.",
-      ],
-    ],
-    Druid: [
-      SF(6),
-      [
-        7,
-        "🌪️",
-        "Elemental Fury",
-        "Add elemental damage to attacks or cantrips.",
-      ],
-    ],
-    Fighter: [
-      [6, "📈", "Extra Feat", "A bonus Ability Score Improvement."],
-      SF(7),
-      [9, "🛡️", "Indomitable", "Reroll a failed saving throw."],
-      [9, "🧠", "Tactical Master", "Swap a weapon’s mastery property."],
-      [11, "⚡", "Two Extra Attacks", "Attack three times per Attack action."],
-    ],
-    Monk: [
-      SF(6),
-      [6, "💥", "Empowered Strikes", "Unarmed strikes can deal force damage."],
-      [7, "💨", "Evasion", "No damage on a successful DEX save."],
-      [9, "🧗", "Acrobatic Movement", "Run along walls and across water."],
-      [
-        10,
-        "🧘",
-        "Heightened Focus",
-        "Boost Flurry, Patient Defense and Step of the Wind.",
-      ],
-      SF(11),
-    ],
-    Paladin: [
-      [
-        6,
-        "🔰",
-        "Aura of Protection",
-        "You and nearby allies add CHA to saves.",
-      ],
-      SF(7),
-      [9, "🚫", "Abjure Foes", "Frighten foes with Channel Divinity."],
-      [
-        10,
-        "🦁",
-        "Aura of Courage",
-        "You and nearby allies can’t be frightened.",
-      ],
-      [
-        11,
-        "☀️",
-        "Radiant Strikes",
-        "Melee hits deal an extra 1d8 radiant damage.",
-      ],
-    ],
-    Ranger: [
-      [6, "🏃", "Roving", "+10 speed plus climb and swim speeds."],
-      SF(7),
-      [9, "🎓", "Expertise", "Two more Expertise skills."],
-      [10, "🌄", "Tireless", "Temp HP and relief from exhaustion."],
-      SF(11),
-    ],
-    Rogue: [
-      [6, "🎓", "Expertise", "Two more Expertise skills."],
-      [7, "🤸", "Evasion", "No damage on a successful DEX save."],
-      [
-        7,
-        "🎲",
-        "Reliable Talent",
-        "Treat a 9 or lower as 10 on proficient checks.",
-      ],
-      SF(9),
-      [
-        11,
-        "🎯",
-        "Improved Cunning Strike",
-        "Apply two Cunning Strike effects.",
-      ],
-    ],
-    Sorcerer: [
-      SF(6),
-      [
-        7,
-        "🔥",
-        "Sorcery Incarnate",
-        "Boost Innate Sorcery with extra Metamagic.",
-      ],
-    ],
-    Warlock: [
-      SF(6),
-      [9, "🤝", "Contact Patron", "Cast Contact Other Plane freely."],
-      SF(10),
-      [11, "🔮", "Mystic Arcanum", "A 6th-level spell once per long rest."],
-    ],
-    Wizard: [SF(6), SF(10)],
-  };
-for (const k in MORE) F[k].push(...MORE[k]);
-Object.values(F).forEach((a) => a.sort((x, y) => x[0] - y[0]));
 // Skills: [name, ability, used when…]
 const SKL = [
   ["Acrobatics", "DEX", "Keeping your balance, tumbling, slipping free of a grab."],
@@ -880,20 +622,20 @@ const CX = {
 };
 // Starting equipment: kits [label, items, armor, weapons, gold]; g = gold-only option.
 // armor: [base AC, DEX cap, shield bonus] or "UB" (10+DEX+CON) / "UM" (10+DEX+WIS)
-// weapon: [name, damage, type, ability: S / D / F (finesse, best of STR or DEX)]
+// weapons are names from WPN in rules.js
 const EQ = {
-  Barbarian: { g: 75, k: [["Standard kit", "Greataxe, 4 Handaxes, Explorer's Pack", "UB", [["Greataxe", "1d12", "slashing", "S"], ["Handaxe (thrown 20 ft)", "1d6", "slashing", "S"]], 15]] },
-  Bard: { g: 90, k: [["Standard kit", "Leather Armor, 2 Daggers, Musical Instrument, Entertainer's Pack", [11, 99, 0], [["Dagger", "1d4", "piercing", "F"]], 19]] },
-  Cleric: { g: 110, k: [["Standard kit", "Chain Shirt, Shield, Mace, Holy Symbol, Priest's Pack", [13, 2, 2], [["Mace", "1d6", "bludgeoning", "S"]], 7]] },
-  Druid: { g: 50, k: [["Standard kit", "Leather Armor, Shield, Sickle, Quarterstaff (druidic focus), Explorer's Pack, Herbalism Kit", [11, 99, 2], [["Sickle", "1d4", "slashing", "S"], ["Quarterstaff", "1d6", "bludgeoning", "S"]], 9]] },
-  Fighter: { g: 155, k: [["Heavy kit (melee)", "Chain Mail, Greatsword, Flail, 8 Javelins, Dungeoneer's Pack", [16, 0, 0], [["Greatsword", "2d6", "slashing", "S"], ["Javelin (thrown 30 ft)", "1d6", "piercing", "S"]], 4], ["Light kit (archer)", "Studded Leather, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Dungeoneer's Pack", [12, 99, 0], [["Longbow (150 ft)", "1d8", "piercing", "D"], ["Scimitar", "1d6", "slashing", "F"]], 11]] },
-  Monk: { g: 50, k: [["Standard kit", "Spear, 5 Daggers, Artisan's Tools, Explorer's Pack", "UM", [["Unarmed Strike", "1d6", "bludgeoning", "F"], ["Spear", "1d6", "piercing", "F"]], 11]] },
-  Paladin: { g: 150, k: [["Standard kit", "Chain Mail, Shield, Longsword, 6 Javelins, Holy Symbol, Priest's Pack", [16, 0, 2], [["Longsword", "1d8", "slashing", "S"], ["Javelin (thrown 30 ft)", "1d6", "piercing", "S"]], 9]] },
-  Ranger: { g: 150, k: [["Standard kit", "Studded Leather, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Druidic Focus, Explorer's Pack", [12, 99, 0], [["Longbow (150 ft)", "1d8", "piercing", "D"], ["Scimitar", "1d6", "slashing", "F"]], 7]] },
-  Rogue: { g: 100, k: [["Standard kit", "Leather Armor, 2 Daggers, Shortsword, Shortbow, 20 Arrows, Quiver, Thieves' Tools, Burglar's Pack", [11, 99, 0], [["Shortsword", "1d6", "piercing", "F"], ["Shortbow (80 ft)", "1d6", "piercing", "D"]], 8]] },
-  Sorcerer: { g: 50, k: [["Standard kit", "Spear, 2 Daggers, Arcane Focus (crystal), Dungeoneer's Pack", [10, 99, 0], [["Dagger", "1d4", "piercing", "F"]], 28]] },
-  Warlock: { g: 100, k: [["Standard kit", "Leather Armor, Sickle, 2 Daggers, Arcane Focus (orb), Book, Scholar's Pack", [11, 99, 0], [["Dagger", "1d4", "piercing", "F"]], 15]] },
-  Wizard: { g: 55, k: [["Standard kit", "2 Daggers, Quarterstaff (arcane focus), Robe, Spellbook, Scholar's Pack", [10, 99, 0], [["Quarterstaff", "1d6", "bludgeoning", "S"]], 5]] },
+  Barbarian: { g: 75, k: [["Standard kit", "Greataxe, 4 Handaxes, Explorer's Pack", "UB", ["Greataxe", "Handaxe"], 15]] },
+  Bard: { g: 90, k: [["Standard kit", "Leather Armor, 2 Daggers, Musical Instrument, Entertainer's Pack", [11, 99, 0], ["Dagger"], 19]] },
+  Cleric: { g: 110, k: [["Standard kit", "Chain Shirt, Shield, Mace, Holy Symbol, Priest's Pack", [13, 2, 2], ["Mace"], 7]] },
+  Druid: { g: 50, k: [["Standard kit", "Leather Armor, Shield, Sickle, Quarterstaff (druidic focus), Explorer's Pack, Herbalism Kit", [11, 99, 2], ["Sickle", "Quarterstaff"], 9]] },
+  Fighter: { g: 155, k: [["Heavy kit (melee)", "Chain Mail, Greatsword, Flail, 8 Javelins, Dungeoneer's Pack", [16, 0, 0], ["Greatsword", "Flail", "Javelin"], 4], ["Light kit (archer)", "Studded Leather, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Dungeoneer's Pack", [12, 99, 0], ["Longbow", "Scimitar", "Shortsword"], 11]] },
+  Monk: { g: 50, k: [["Standard kit", "Spear, 5 Daggers, Artisan's Tools or instrument, Explorer's Pack", "UM", ["Spear", "Dagger"], 11]] },
+  Paladin: { g: 150, k: [["Standard kit", "Chain Mail, Shield, Longsword, 6 Javelins, Holy Symbol, Priest's Pack", [16, 0, 2], ["Longsword", "Javelin"], 9]] },
+  Ranger: { g: 150, k: [["Standard kit", "Studded Leather, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Druidic Focus, Explorer's Pack", [12, 99, 0], ["Longbow", "Scimitar", "Shortsword"], 7]] },
+  Rogue: { g: 100, k: [["Standard kit", "Leather Armor, 2 Daggers, Shortsword, Shortbow, 20 Arrows, Quiver, Thieves' Tools, Burglar's Pack", [11, 99, 0], ["Shortsword", "Shortbow", "Dagger"], 8]] },
+  Sorcerer: { g: 50, k: [["Standard kit", "Spear, 2 Daggers, Arcane Focus (crystal), Dungeoneer's Pack", [10, 99, 0], ["Spear", "Dagger"], 28]] },
+  Warlock: { g: 100, k: [["Standard kit", "Leather Armor, Sickle, 2 Daggers, Arcane Focus (orb), Book (occult lore), Scholar's Pack", [11, 99, 0], ["Dagger", "Sickle"], 15]] },
+  Wizard: { g: 55, k: [["Standard kit", "2 Daggers, Quarterstaff (arcane focus), Robe, Spellbook, Scholar's Pack", [10, 99, 0], ["Dagger", "Quarterstaff"], 5]] },
 };
 // Plain-language help for rules terms (shown behind a "?")
 const GL = {
@@ -905,8 +647,9 @@ const GL = {
   "Hit points": "How much damage you can take. At 0 you fall unconscious and start making death saves.",
   "Armor class": "How hard you are to hit. An attack hits if its roll equals or beats your AC.",
   Initiative: "Added to your d20 roll at the start of a fight to decide who goes first.",
-  Proficiency: "You're trained in it: add your proficiency bonus (+2 at level 1) to the roll.",
+  Proficiency: "You're trained in it: add your proficiency bonus (+2 at level 1, more later) to the roll.",
   Cantrips: "Spells you can cast as often as you like, without using up a spell slot.",
+  "Prepared spells": "The levelled spells you have ready. Casting one uses a spell slot, and slots come back after a long rest (a short rest for Warlocks).",
   "Level 1 spells": "Stronger spells that use a spell slot. You get your slots back after a long rest.",
   "Saving throws": "Rolls to resist something bad, like a spell or poison. Proficient saves get your proficiency bonus.",
   "Spell save DC": "The number an enemy must roll to resist your spells.",
@@ -1005,6 +748,7 @@ const QZ = [
     { t: "Small and clever", h: "A gnome or a halfling.", s: ["Gnome", "Halfling"] },
     { t: "Dragon-blooded", h: "Scales, pride and a breath weapon.", s: ["Dragonborn"] },
     { t: "Touched by the fiends", h: "A tiefling with horns and a tail.", s: ["Tiefling"] },
+    { t: "Touched by the heavens", h: "An aasimar with a glow about them.", s: ["Aasimar"] },
     { t: "Down to earth", h: "A human, adaptable and ambitious.", s: ["Human"] },
     { t: "Surprise me", h: "Let fate decide.", s: [] },
   ]],
