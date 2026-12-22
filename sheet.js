@@ -1,7 +1,6 @@
 // sheet.js: the Summary step, a printable character sheet (US Letter pages)
 // based on Amy's "DnD Easy Character Sheet" design: big modifiers, sums done,
 // plain-language features and bubbles to fill in.
-const SRDNOTE = 'Includes material from the System Reference Document 5.2 ("SRD 5.2") by Wizards of the Coast LLC, dndbeyond.com/srd, licensed under CC-BY-4.0.';
 const dots = (n) => (n > 0 ? (n <= 8 ? ` <span class="dot">${"○".repeat(n)}</span>` : ` ___ / ${n}`) : "");
 // Things that run out: feature name -> uses
 function uses() {
@@ -24,7 +23,7 @@ function uses() {
 }
 // Left off the sheet: already in the numbers, the spell list or the proficiencies
 const SKIP = new Set(
-  "Crafter|Hunter's Prey|Defensive Tactics|Spellcasting|Unarmored Defense|Weapon Mastery|Fast Movement|Expertise|Jack of All Trades|Magical Secrets|Divine Order|Druidic|Primal Order|Fighting Style|Two Extra Attacks|Unarmored Movement|Paladin's Smite|Faithful Steed|Favored Enemy|Deft Explorer|Thieves' Cant|Metamagic|Eldritch Invocations|Pact Magic|Contact Patron|Scholar|Memorize Spell|Blessed Strikes|Elemental Fury|Bonus Proficiencies|Martial Training|Magical Discoveries|Student of War|Additional Fighting Style|Improved Combat Superiority|Draconic Resilience|Iron Mind|Otherworldly Glamour|Archery|Defense|Dueling|Thrown Weapon Fighting|Blessed Warrior|Druidic Warrior|Pact of the Tome|Lessons of the First Ones|Ability Score Improvement|Magic Initiate|Skilled|Tough|Heavily Armored|Lightly Armored|Moderately Armored|Medium Armor Master|Martial Weapon Training|Weapon Master|Resilient|Skill Expert|Fey-Touched|Shadow-Touched|Ritual Caster|Light Bearer|Celestial Resistance|Damage Resistance|Dwarven Toughness|Keen Senses|Speed 35 ft|Otherworldly Presence|Skillful|Versatile".split("|"),
+  "Crafter|Hunter's Prey|Defensive Tactics|Spellcasting|Unarmored Defense|Weapon Mastery|Fast Movement|Expertise|Jack of All Trades|Magical Secrets|Divine Order|Druidic|Primal Order|Fighting Style|Two Extra Attacks|Unarmored Movement|Paladin's Smite|Faithful Steed|Favored Enemy|Deft Explorer|Thieves' Cant|Metamagic|Eldritch Invocations|Pact Magic|Contact Patron|Scholar|Memorize Spell|Blessed Strikes|Elemental Fury|Bonus Proficiencies|Martial Training|Magical Discoveries|Student of War|Additional Fighting Style|Improved Combat Superiority|Draconic Resilience|Iron Mind|Otherworldly Glamour|Archery|Defense|Dueling|Thrown Weapon Fighting|Blessed Warrior|Druidic Warrior|Ability Score Improvement|Magic Initiate|Skilled|Tough|Heavily Armored|Lightly Armored|Moderately Armored|Medium Armor Master|Martial Weapon Training|Weapon Master|Resilient|Skill Expert|Fey-Touched|Shadow-Touched|Ritual Caster|Light Bearer|Celestial Resistance|Damage Resistance|Dwarven Toughness|Keen Senses|Speed 35 ft|Otherworldly Presence|Skillful|Versatile".split("|"),
 );
 // Part of these is in the numbers too: only the part you use at the table is kept
 const SAY = {
@@ -97,8 +96,7 @@ function abilities() {
     ]);
   add("Fighting style", from("fs", STYLES));
   add("Metamagic", from("meta", META));
-  // invocations that only cast a spell are in the spell list already
-  add("Eldritch invocations", from("inv", INVO).filter(([n]) => ["Pact of the Chain", "Gift of the Depths"].includes(n) || !INVO.find((i) => i[0] == n)[4]));
+  add("Eldritch invocations", from("inv", INVO));
   add("Maneuvers", from("man", MANEUVERS));
   const mas = [...new Set(attacks().map((w) => w.mas).filter(Boolean))];
   add("Weapon mastery", mas.map((m) => [m, cap(MAST[m]) + "."]));
@@ -124,16 +122,17 @@ function gaps() {
   return g;
 }
 const LETTER = [816, 1056];
-// Spell symbols, drawn so they print the same everywhere: [label, colour, shapes]
+// Spell symbols: black outlines, drawn so they print the same everywhere.
+// The order is also the order of spells within a level.
 const SYM = {
-  attack: ["Damage", "#b23a16", '<path fill="currentColor" d="M4 7.500 14.500 1.500 11.800 5 15 4.700 9.500 12z"/><circle cx="5.700" cy="10.300" r="4.500" fill="currentColor"/><circle cx="5.200" cy="10.800" r="2" fill="#f7c65a"/>'],
-  heal: ["Healing", "#2f7a3a", '<path fill="currentColor" d="M5.700 1.500h4.600v4.200h4.200v4.600h-4.200v4.200H5.700v-4.200H1.500V5.700h4.200z"/>'],
-  support: ["Enhancement", "#8a6410", '<path fill="currentColor" d="M14.800 1.200 14.200 4.600 7.400 11.400 4.600 8.600 11.400 1.800z"/><path stroke="currentColor" stroke-width="1.700" d="M2.900 8.300 7.700 13.100M4.900 11.100 1.500 14.500"/>'],
-  defense: ["Defense", "#2b5a8c", '<path fill="currentColor" d="M8 .8 14.300 2.900V8c0 3.600-2.600 6-6.300 7.400C4.300 14 1.700 11.600 1.700 8V2.900z"/><path fill="#fff" opacity=".35" d="M8 2.600v11C5.200 12.400 3.300 10.600 3.300 8V4.100z"/>'],
-  control: ["Control", "#6a3a8a", '<rect x="2.500" y="7" width="11" height="8" rx="1.500" fill="currentColor"/><path stroke="currentColor" stroke-width="2" d="M5 7.500V5a3 3 0 0 1 6 0v2.500" fill="none"/>'],
-  utility: ["Utility", "#5e4a3a", '<circle cx="8" cy="8" r="6.200" stroke="currentColor" stroke-width="2.600" stroke-dasharray="2.430 2.430" fill="none"/><circle cx="8" cy="8" r="3.700" stroke="currentColor" stroke-width="2.600" fill="none"/>'],
+  attack: ["Damage", '<circle cx="5.500" cy="10.500" r="3.800"/><path d="M7 4.800 10.500 1.500M9.500 7 14.500 2M11.200 9 14.500 6"/>'],
+  heal: ["Healing", '<path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4z"/>'],
+  support: ["Enhancement", '<path d="M14 2 5.800 10.200M3.300 8 8 12.700M5.200 10.800 2 14"/>'],
+  defense: ["Defense", '<path d="M8 1.500 13.500 3.500V8c0 3.200-2.200 5.300-5.500 6.500C4.700 13.300 2.500 11.200 2.500 8V3.500z"/>'],
+  control: ["Control", '<rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5.200 7V4.800a2.800 2.800 0 0 1 5.600 0V7"/>'],
+  utility: ["Utility", '<circle cx="8" cy="8" r="3.600"/><path d="M8 1.300v3.100M8 11.600v3.100M1.300 8h3.100M11.600 8h3.100M3.300 3.300l2.200 2.200M10.500 10.500l2.200 2.200M12.700 3.300l-2.200 2.200M5.500 10.500l-2.200 2.200"/>'],
 };
-const sym = (t) => (SYM[t] ? `<svg class="sy" viewBox="0 0 16 16" fill="none" style="color:${SYM[t][1]}" role="img" aria-label="${SYM[t][0]}">${SYM[t][2]}</svg>` : "");
+const sym = (t) => `<svg class="sy" viewBox="0 0 16 16" role="img" aria-label="${SYM[t][0]}">${SYM[t][1]}</svg>`;
 // Spells outside the free rules: same columns as SPL, facts only
 const PHB = Object.fromEntries(
   [
@@ -151,6 +150,8 @@ const PHB = Object.fromEntries(
   ].map((z) => [z[0], z]),
 );
 const info = (n) => spell(n) || PHB[n];
+// by level, then type, then the ones without concentration first
+const rank = ([n]) => info(n)[1] * 100 + Object.keys(SYM).indexOf(info(n)[6]) * 10 + info(n)[7];
 // Dice stand out in bold, with the damage type when there is one
 const boldDice = (t) => t.replace(/\b\d*d\d+(?: ?[+−-] ?\d+)?(?: (?:acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)\b)?/gi, "<strong>$&</strong>");
 function sheet() {
@@ -162,7 +163,7 @@ function sheet() {
     PB = pb(),
     U = uses(),
     who = `${spName().replace(/ · \w+/, "")} ${c[0]}`,
-    list = known().filter((x) => info(x[0])).sort((x, y) => info(x[0])[1] - info(y[0])[1] || x[0].localeCompare(y[0])),
+    list = known().filter((x) => info(x[0])).sort((x, y) => rank(x) - rank(y) || x[0].localeCompare(y[0])),
     ca = cast(),
     a0 = (ca && ca.a) || (list[0] && list[0][1]) || "INT",
     dc = (a) => 8 + PB + md(a),
@@ -180,16 +181,18 @@ function sheet() {
         z[0] == "Eldritch Blast" && more > 1 ? `${more} × 1d10 force` : `${z[6] == "heal" && z[5] ? "heal " + dice(z) + sg(md(a || a0)) : dice(z)} ${z[4] == "varies" ? "" : z[4]}`.trim(),
         z[3],
       ].filter(Boolean);
-    return `<li><span>${sym(z[6])} <b>${n}</b>${z[7] ? " ★" : ""}${z[8] == "Bonus" ? " <i>(bonus action)</i>" : z[8] == "Reaction" ? " <i>(reaction)</i>" : ""}${/^free/.test(free) ? ` <i>(free${dots(+(/free (\d)/.exec(free) || [0, 1])[1])})</i>` : free ? ` <i>(${free})</i>` : ""}</span><em>${boldDice(bits.join(" · "))}</em></li>`;
+    return `<li><span><b>${n}</b>${z[7] ? " ★" : ""}${z[8] == "Bonus" ? " <i>(bonus action)</i>" : z[8] == "Reaction" ? " <i>(reaction)</i>" : ""}${/^free/.test(free) ? ` <i>(free${dots(+(/free (\d)/.exec(free) || [0, 1])[1])})</i>` : free ? ` <i>(${free})</i>` : ""}</span><em>${boldDice(bits.join(" · "))}</em></li>`;
   };
   const slots = [...slotStr()].map((n, i) => (+n ? `${["1st", "2nd", "3rd", "4th", "5th", "6th"][i]}${dots(+n)}` : "")).filter(Boolean).join(" &nbsp; ");
-  const names = (g) => `<p class="fe">${g.map((x) => { const z = info(x[0]); return "<span class=\"nb\">" + sym(z[6]) + " " + x[0] + (z[7] ? " ★" : "") + (/^free/.test(x[3]) ? dots(+(/free (\d)/.exec(x[3]) || [0, 1])[1]) : "") + "</span>"; }).join(", &nbsp;")}</p>`;
+  const names = (g) => `<p class="fe">${g.map((x) => { const z = info(x[0]); return "<span class=\"nb\">" + x[0] + (z[7] ? " ★" : "") + (/^free/.test(x[3]) ? dots(+(/free (\d)/.exec(x[3]) || [0, 1])[1]) : "") + "</span>"; }).join(", ")}</p>`;
   const spellBox = (short) =>
     list.length
-      ? `<section class="cbx sp1"><h3>${ca ? `Spellcasting (${AN2[a0][0]})` : "Magic"}</h3><p class="two2"><span>Save DC <b>${dc(a0)}</b></span><span>Spell attack <b>${hit(a0)}</b></span></p>${slots ? `<p>${cls() == "Warlock" ? "Pact slots (short rest)" : "Slots"}: ${slots}</p>` : ""}${[0, 1, 2, 3, 4, 5, 6].map((L) => [L, list.filter((x) => info(x[0])[1] == L)]).filter((g) => g[1].length).map(([L, g]) => `<h4>${L ? ord(L) : "Cantrips"}</h4>${short && L ? names(g) : `<ul class="ln">${g.map(line).join("")}</ul>`}`).join("")}<p class="key">★ = concentration. Symbols and details are on the spell pages.</p></section>`
+      ? `<section class="cbx sp1"><h3>${ca ? `Spellcasting (${AN2[a0][0]})` : "Magic"}</h3><p class="two2"><span>Save DC <b>${dc(a0)}</b></span><span>Spell attack <b>${hit(a0)}</b></span></p>${slots ? `<p>${cls() == "Warlock" ? "Pact slots (short rest)" : "Slots"}: ${slots}</p>` : ""}${[0, 1, 2, 3, 4, 5, 6].map((L) => [L, list.filter((x) => info(x[0])[1] == L)]).filter((g) => g[1].length).map(([L, g]) => `<h4>${L ? ord(L) : "Cantrips"}</h4>${short && L ? names(g) : `<ul class="ln">${g.map(line).join("")}</ul>`}`).join("")}</section>`
       : "";
   const groups = abilities(),
     brief = groups.map(([h, r]) => `<p class="fe"><b>${h}.</b> ${r.map((x) => x[0] + dots(U[x[0]] || 0)).join(", ")}</p>`).join(""),
+    // classes with their own list of picks get a page for them
+    picks = (cls() == "Druid" && S.lv >= 2) || ["inv", "meta", "man"].some((id) => O(id).length),
     longer = groups.flatMap(([, r]) => r).map(([n, t]) => `<p class="fe"><b>${n}${dots(U[n] || 0)}.</b> ${boldDice(t)}</p>`).join("");
   const picture = S.img ? `<img src="${S.img}" alt="Portrait of ${esc(d.nm) || "your hero"}">` : S.blank ? "<i>Draw your hero</i>" : ch(look(S.s, c[5]), "30 -10 240 262");
   const p1 = `<div class="in1"><header class="top"><div><p class="kick1">Origin · 2024 rules</p><h1>${who}</h1><p class="sub1">Level ${S.lv} · ${BG[S.b][0]} background${sub() ? " · " + sub() : ""}</p><p class="nm1">Hero name: <b>${esc(d.nm) || "________________"}</b> &nbsp; Player: <b>${esc(d.pl) || "____________"}</b></p></div><div class="pic">${picture}</div></header>
@@ -247,9 +250,9 @@ function sheet() {
   };
   squeeze(left, 0.66);
   squeeze(mid, 0.8);
-  if (!squeeze(rt, 0.94)) {
+  if (picks || !squeeze(rt, 0.94)) {
     ft.dataset.short = 1;
-    ft.innerHTML = brief + '<p class="key">Details on the next page.</p>';
+    ft.innerHTML = brief + '<p class="key">Details on the next pages.</p>';
     // a very long spell list: levelled spells become names only (the spell
     // pages have the details), and as a last resort the features move over too
     if (!squeeze(rt, 0.86)) {
@@ -264,12 +267,15 @@ function sheet() {
   const flow = [];
   const para = ([n, t]) => `<p class="fe"><b>${n}${dots(U[n] || 0)}.</b> ${boldDice(t)}</p>`;
   // no need to repeat what page 1 already has in full
-  if (ft.dataset.short) groups.forEach(([h, r]) => r.length && flow.push([h, r.map(para)]));
-  const bio = [tale() ? `<p class="fe">${esc(tale())}</p>` : "", `<div class="bio">${PERS.filter(([k]) => d[k]).map(([k, t]) => `<p class="fe"><b>${t}.</b> ${esc(d[k])}</p>`).join("")}${d.al || d.pr ? `<p class="fe">${[d.al, d.pr].filter(Boolean).join(" · ")}</p>` : ""}</div>`].filter((t) => t.includes("<p"));
+  const mine = (h) => picks && !/^(Weapon mastery|Feats)$| traits$/.test(h),
+    put = (g, fresh) => g.forEach(([h, r], i) => flow.push([h, r.map(para), fresh && !i]));
+  if (ft.dataset.short) put(groups.filter((g) => !mine(g[0])));
+  const bio = [tale() ? `<p class="fe">${esc(tale())}</p>` : "", `<div class="bio">${PERS.filter(([k]) => d[k]).map(([k, t]) => `<p class="fe"><b>${t}.</b> ${esc(d[k])}</p>`).join("")}${[["Alignment", d.al], ["Pronouns", d.pr]].filter((x) => x[1]).map(([t, v]) => `<p class="fe"><b>${t}.</b> ${v}</p>`).join("")}</div>`].filter((t) => t.includes("<p"));
   if (bio.length) flow.push(["Who you are", bio]);
+  put(groups.filter((g) => mine(g[0])), true);
   if (cls() == "Druid" && S.lv >= 2) {
     const f = (i) => `<div class="form"><p class="two2"><span>Form ${i}: ________________</span><span>CR ____</span></p><div class="fst">${["STR", "DEX", "CON", "AC", "Speed"].map((t) => `<i>${t}</i>`).join("")}</div><p class="key">Attacks and abilities</p><hr><hr><hr></div>`;
-    flow.push([`Known forms (up to CR ${sub() == "Circle of the Moon" ? Math.max(1, Math.floor(S.lv / 3)) : S.lv >= 8 ? 1 : S.lv >= 4 ? "1/2" : "1/4"})`, [`<div class="forms">${f(1) + f(2)}</div>`, `<div class="forms">${f(3) + f(4)}</div>`]]);
+    flow.push([`Known forms (up to CR ${sub() == "Circle of the Moon" ? Math.max(1, Math.floor(S.lv / 3)) : S.lv >= 8 ? 1 : S.lv >= 4 ? "1/2" : "1/4"})`, Array.from({ length: upTo({ 2: 4, 4: 6, 8: 8 }) / 2 }, (_, i) => `<div class="forms">${f(2 * i + 1) + f(2 * i + 2)}</div>`)]);
   }
   const block = ([n], i) => {
     const z = info(n),
@@ -278,7 +284,8 @@ function sheet() {
         .replace("<b>Using a Higher-Level Spell Slot.</b>", '<b class="up">With a bigger slot:</b>')
         .replace("<b>Cantrip Upgrade.</b>", '<b class="up">As you level:</b>')
         .split("\n")
-        .map((p) => `<p class="${p[0] == "•" || / \| /.test(p) ? "opt" : ""}">${boldDice(p.replace(" | ", ": "))}</p>`)
+        .map((p) => (/^<b>/.test(p) && !/class="up"/.test(p) ? "• " + p : p))
+        .map((p) => `<p class="${p[0] == "•" ? "opt" : / \| /.test(p) ? "opt tb" : ""}">${boldDice(p.replace(" | ", ": "))}</p>`)
         .join(""),
       time = { Action: "action", Bonus: "bonus action", Reaction: "reaction" }[z[8]] || z[8] + " to cast",
       m = [z[1] ? "level " + z[1] : "cantrip", time + (z[13] ? " (or ritual)" : ""), z[3].toLowerCase(), (z[7] ? "concentration, " : "") + (z[10] == "Instant" ? "instant" : "lasts " + z[10].toLowerCase())].join(" · ");
@@ -325,10 +332,6 @@ function sheet() {
       sec.append(w);
     }
   }
-  const last = document.createElement("p");
-  last.className = "srd";
-  last.textContent = SRDNOTE;
-  cur.append(last);
   // ---- preview: whole pages on desktop, a column of pages on phones ----
   const all = [...box1.children];
   const show = () => {
