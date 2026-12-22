@@ -71,6 +71,7 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
     bq: 0,
     o: {},
     forms: [],
+    done: {},
     fh: {},
     ch: 0,
     ab: {
@@ -97,6 +98,9 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
   // step number by name, and jumping to a step
   at = (n) => ST.indexOf(n) + 1,
   to = (n) => {
+    // moving forward finishes the step you were on; the summary has nothing to finish
+    if (at(n) > S.t) S.done[S.t] = 1;
+    if (at(n) == ST.length) S.done[ST.length] = 1;
     S.t = at(n);
     S.wild = 0;
     rd();
@@ -129,7 +133,7 @@ function sp() {
 <div class="hero">${ch(look())}</div>
 <div class="col"><div class="p"><div class="k">At a glance</div><div class="boxes">${box(spd + " ft", "Speed", "#f3c26b")}${box(x.z.replace(" or ", " / "), "Size", "#e0793a")}${box(dv ? dv + " ft" : "—", "Darkvision", "#9fe0d0")}${box(res, "Resist", "#e58fb6")}</div></div>
 <div class="p" style="flex:1">${x.L.length ? `<div class="k">${x.lh}</div><div class="chips">${x.L.map((q, i) => `<button class="chip ${i == li ? "on" : ""}" data-l="${i}">${q.n}</button>`).join("")}</div>` : ""}<div class="k">Traits</div><ul class="tr">${tr.map((t) => `<li><b>${t[0]}</b>${t[1] ? " · " + t[1] : ""}</li>`).join("")}</ul><button class="cta" id="pk">Choose ${l ? l.n.replace(/ Giant$/, "") : x.n}</button></div></div></div>
-<div class="rail"><div class="strip">${SP.map((q, i) => `<div class="th ${i == S.s ? "on" : ""}" data-i="${i}">${ch(look(i), "40 30 220 220")}<em>${q.n}</em></div>`).join("")}</div><button class="nav" id="nx">Next ▶</button><button class="nav" id="al">▦ View all</button></div>`;
+<div class="rail"><div class="strip">${SP.map((q, i) => `<div class="th ${i == S.s ? "on" : ""}" data-i="${i}">${ch(look(i), "40 30 220 220")}<em>${q.n}</em></div>`).join("")}</div><button class="nav" id="al">▦ View all</button></div>`;
   document.querySelectorAll("[data-l]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -149,7 +153,6 @@ function sp() {
     S.p.sp = spName();
     to("Class");
   };
-  $("nx").onclick = $("pk").onclick;
   const o = document.querySelector(".th.on");
   o && o.scrollIntoView({ inline: "center", block: "nearest" });
 }
@@ -159,13 +162,18 @@ const rg = (a, c) => {
 };
 const hasSp = () => srcs().length > 0;
 function steps() {
-  const r = reach();
-  return `<div class="p"><div class="k">Character creation</div><div class="bar"><i style="width:${(S.t / ST.length) * 100}%"></i></div><div class="st">${ST.map(
+  // a finished step stays lit, and only finished steps can be opened
+  const r = reach(),
+    ready = !need(ST[r - 1]).length,
+    fin = (k) => !!S.done[k] && (k < r || ready),
+    far = Math.max(S.t, ...ST.map((_, i) => (fin(i + 1) ? i + 1 : 0)));
+  return `<div class="p"><div class="k">Character creation</div><div class="bar"><i style="width:${(far / ST.length) * 100}%"></i></div><div class="st">${ST.map(
     (n, i) => {
       const k = i + 1,
         off = n == "Spells" && !hasSp(),
-        shut = !off && k > r;
-      return `<button class="s ${k == S.t ? "on" : k < S.t ? "dn" : ""} ${off ? "off" : ""}" data-st="${k}" ${off || shut ? "disabled" : ""} title="${off ? "No spell choices for this combination" : shut ? `Finish ${ST[r - 1]} first` : n}"><b>${off ? "–" : k}</b>${n}</button>`;
+        ok = !off && fin(k),
+        shut = !off && !ok && k != S.t;
+      return `<button class="s ${k == S.t ? "on" : ""} ${ok ? "dn" : ""} ${off ? "off" : ""}" data-st="${k}" ${off || shut ? "disabled" : ""} title="${off ? "No spell choices for this combination" : shut ? "Not finished yet" : n}"><b>${off ? "–" : k}</b>${n}</button>`;
     },
   ).join("")}</div></div>`;
 }
@@ -175,8 +183,7 @@ function bg() {
     `<div class="stage"><div class="col" style="align-items:center">${steps()}<div class="cl">${BG.map((q, i) => `<div class="ci ${i == S.b ? "on" : ""}" data-i="${i}" title="${q[0]}">${q[1]}</div>`).join("")}</div></div>
 <div class="hero">${ch(look())}<div class="badge">${b[1]}</div></div>
 <div class="col"><div class="p"><div class="k">Background</div><h2>${b[0]}</h2><p>${b[2]}</p><div class="k">Ability scores · +2/+1 or +1/+1/+1</div><div class="boxes" style="grid-template-columns:repeat(3,1fr)">${b[3].map((a) => box(a, "Ability", "#f3c26b")).join("")}</div>
-<ul class="tr" style="max-height:none"><li><b>Origin Feat</b>${q("Origin Feat")} · ${b[4]}</li><li><b>Skills</b> · ${b[5].join(", ")}</li><li><b>Tool</b> · ${b[6]}</li></ul><button class="cta" id="pk">Choose ${b[0]}</button></div></div></div>
-<div class="rail"><button class="nav" id="pv">◀ Prev</button><button class="nav" id="nx">Next ▶</button></div>`;
+<ul class="tr" style="max-height:none"><li><b>Origin Feat</b>${q("Origin Feat")} · ${b[4]}</li><li><b>Skills</b> · ${b[5].join(", ")}</li><li><b>Tool</b> · ${b[6]}</li></ul><button class="cta" id="pk">Choose ${b[0]}</button></div></div></div>`;
   document.querySelectorAll(".ci").forEach(
     (q) =>
       (q.onclick = () => {
@@ -188,8 +195,6 @@ function bg() {
     S.p.bg = b[0];
     goTo("Skills");
   };
-  $("pv").onclick = () => (formN() ? toWild() : to("Class"));
-  $("nx").onclick = $("pk").onclick;
 }
 function cl() {
   const c = CL[S.c],
@@ -202,8 +207,7 @@ function cl() {
 <div class="k">Class features</div><div class="ft">${f.map((t) => `<div class="fi ${t[0] > S.lv ? "lk" : ""}" tabindex="0"><span>${t[1]}</span><div class="tip"><b>${t[2]}</b><em>Level ${t[0]}</em>${t[3]}</div></div>`).join("")}</div>
 <div class="k">Recommended stat distribution</div><div class="rings">${AB.map((a) => rg(a, c)).join("")}</div>
 <div class="row"><div class="lvl"><button id="lm">−</button><span>Level ${S.lv}</span><button id="lp">+</button></div><button class="nav" id="lu">View level up traits</button></div>
-<button class="cta" id="pk">Choose ${c[0]}</button></div></div></div>
-<div class="rail"><button class="nav" id="pv">◀ Prev</button><button class="nav" id="nx">Next ▶</button></div>`;
+<button class="cta" id="pk">Choose ${c[0]}</button></div></div></div>`;
   document.querySelectorAll(".ci").forEach(
     (q) =>
       (q.onclick = () => {
@@ -242,8 +246,6 @@ function cl() {
     // Druids pick their Wild Shape forms first
     formN() ? toWild() : goTo("Background");
   };
-  $("pv").onclick = () => to("Species");
-  $("nx").onclick = $("pk").onclick;
 }
 function go(d) {
   if (S.t > 3) return;
@@ -728,6 +730,7 @@ function build(si, li, bi, ci, lv = 1, rand = false) {
   rollStory();
   S.t = ST.length;
   S.wild = 0;
+  S.done = Object.fromEntries(ST.map((_, i) => [i + 1, 1]));
   $("m2").classList.remove("on");
   rd();
   sm();
@@ -791,3 +794,25 @@ addEventListener("keydown", (e) => {
   if (e.key == "ArrowLeft") go(-1);
 });
 rd();
+
+// ---- help pop-ups ----
+// One shared bubble that opens below whatever you point at. It lives outside the
+// panels, so nothing can cut it off, and it stays inside the window.
+function help(e) {
+  const o = e.target.closest && e.target.closest(".q, .fi, .ic[data-t]"),
+    tip = $("tip");
+  tip.classList.toggle("on", !!o);
+  if (!o) return;
+  const t = o.querySelector(".tip");
+  if (t) tip.innerHTML = t.innerHTML;
+  else tip.textContent = o.dataset.t;
+  const r = o.getBoundingClientRect(),
+    w = tip.offsetWidth,
+    h = tip.offsetHeight,
+    under = r.bottom + 8,
+    over = r.top - h - 8;
+  tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
+  tip.style.top = (under + h > innerHeight - 8 && over >= 8 ? over : under) + "px";
+}
+["pointerover", "focusin", "click"].forEach((n) => document.addEventListener(n, help));
+document.addEventListener("scroll", () => $("tip").classList.remove("on"), true);

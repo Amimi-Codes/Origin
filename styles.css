@@ -373,6 +373,7 @@ h2 {
 }
 .ring small {
   display: block;
+  margin-top: 4px;
   font: 700 9.5px Nunito;
   color: var(--mute);
 }
@@ -478,7 +479,11 @@ h2 {
   color: #2b1408;
   border-color: var(--g);
 }
-.st .s.dn b {
+.st .s.dn {
+  color: var(--g);
+}
+.st .s.dn:not(.on) b {
+  background: #f3c26b33;
   border-color: var(--g);
   color: var(--g);
 }
@@ -537,21 +542,27 @@ h2 {
   opacity: 0.4;
   filter: grayscale(1);
 }
-.tip {
+.q .tip,
+.fi .tip {
   display: none;
-  position: absolute;
-  z-index: 6;
-  bottom: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: 190px;
+}
+#tip {
+  position: fixed;
+  z-index: 11;
+  visibility: hidden;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(calc(230px * var(--zt, 1)), calc(100vw - 16px));
   padding: 10px 12px;
   border-radius: 12px;
   background: linear-gradient(#2a1a2e, #150c19);
   border: 1.5px solid var(--g);
-  font-size: 12px;
-  line-height: 1.4;
+  color: var(--ink);
+  font: 600 calc(12.5px * var(--zt, 1)) / 1.4 Nunito;
   box-shadow: 0 12px 34px #000;
+}
+#tip.on {
+  visibility: visible;
 }
 .tip b {
   display: block;
@@ -564,12 +575,6 @@ h2 {
   color: var(--mute);
   font-style: normal;
   margin-bottom: 4px;
-}
-.fi:hover .tip,
-.fi:focus .tip,
-.q:hover .tip,
-.q:focus .tip {
-  display: block;
 }
 /* "?" help bubble next to rules terms */
 .q {
@@ -587,14 +592,6 @@ h2 {
   vertical-align: middle;
   cursor: help;
   outline: 0;
-}
-.q .tip {
-  font-style: normal;
-  font-weight: 600;
-  color: var(--ink);
-  text-align: left;
-  letter-spacing: 0;
-  text-transform: none;
 }
 .gf {
   color: var(--ink);
@@ -738,21 +735,6 @@ h2 {
 }
 .ic.d {
   color: var(--g);
-}
-.ic:hover::after {
-  content: attr(data-t);
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  transform: translateX(-50%);
-  background: #150c19;
-  border: 1px solid var(--g);
-  border-radius: 8px;
-  padding: 5px 9px;
-  white-space: nowrap;
-  font: 700 11px Nunito;
-  color: var(--ink);
-  z-index: 8;
 }
 .sc p {
   font-size: 12.5px;
@@ -1061,21 +1043,6 @@ button:focus-visible {
   background: #ffffff14;
   font: 700 12px Nunito;
 }
-.fts .tip,
-.fts .fi:hover .tip,
-.fts .fi:nth-child(even) .tip {
-  width: 190px;
-  height: auto;
-  border-radius: 12px;
-  background: #1b1020;
-  border: 1.5px solid var(--g);
-  transform: translateX(-50%);
-  font-size: 12px;
-  text-align: left;
-}
-.fts .fi:not(:hover, :focus) .tip {
-  display: none;
-}
 .spells span {
   display: block;
   font-size: 11.5px;
@@ -1090,6 +1057,7 @@ button:focus-visible {
    overflow is only a safety net for very long text. */
 @media (min-width: 901px) and (min-height: 500px) {
   body {
+    --zt: var(--z);
     overflow: hidden;
   }
   .app {
@@ -1193,14 +1161,15 @@ button:focus-visible {
   .rings {
     grid-template-columns: repeat(6, 1fr);
     gap: 6px;
-    margin-bottom: 20px;
+    margin-bottom: 34px;
   }
   .ring::before {
     inset: 5px;
   }
   .ring small {
+    margin: 0;
     position: absolute;
-    top: calc(100% + 21px);
+    top: calc(100% + 29px);
     left: 50%;
     translate: -50% 0;
   }

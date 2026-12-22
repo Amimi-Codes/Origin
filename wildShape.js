@@ -90,7 +90,7 @@ function wild() {
     `<div class="spw"><div class="col">${steps()}<div class="p"><div class="k">Your forms</div><p class="pk">${sel.length ? sel.join(" · ") : "Pick your forms →"}</p>${S.lv >= 3 ? `<div class="k gap">Druid circle</div><div class="chips">${SUB.Druid.map((s) => chip(sub() == s[0], `data-ci="${s[0]}"`, s[0].replace("Circle of the ", ""))).join("")}</div><p class="note">${sub() ? subRow()[1][3] : "Pick a circle first. The Moon circle can become stronger beasts."}</p>` : ""}</div><div class="p det" id="det"><p class="note">Point at a beast to read what it does.</p></div></div>
 <div class="p"><h2>Wild Shape</h2><p>Which beasts can you turn into? You can swap one after every long rest.${S.lv < 8 ? " Flying forms open up at level 8." : ""}</p><div class="tools"><div class="chips">${chip(cr == "all", 'data-ff="all"', "All")}${crs.map((c) => chip(cr == c, `data-ff="${c}"`, "CR " + crText(c))).join("")}</div><div class="row" style="margin:0"><span class="pill">Chosen ${sel.length}/${n}</span><button class="nav" id="rcf">★ Recommended</button></div></div>
 <div class="tools"><div class="chips">${homes.map((h) => chip(!S.fh[h], `data-fh="${h}"`, `${HOME[h][0]} ${HOME[h][1]}`)).join("")}</div></div>
-<div class="sg wl">${pg.items.flat().map(([t, g]) => `<h3 class="grp">${t}</h3>${g.map(card).join("")}`).join("") || '<p class="note">Turn on Land, Swims or Flies to see beasts.</p>'}</div><div class="foot"><button class="nav" id="pv">◀ Class</button>${pg.bar}<button class="cta" id="gow">Continue to background ▶</button></div></div></div>`;
+<div class="sg wl">${pg.items.flat().map(([t, g]) => `<h3 class="grp">${t}</h3>${g.map(card).join("")}`).join("") || '<p class="note">Turn on Land, Swims or Flies to see beasts.</p>'}</div><div class="foot">${pg.bar}<button class="cta" id="gow">Continue to background ▶</button></div></div></div>`;
   const detail = (k) => {
     const b = beast(k);
     S.fd = k;
@@ -124,7 +124,6 @@ function wild() {
     recForms();
   });
   pagerOn(wild);
-  $("pv").onclick = () => to("Class");
   next("gow", "Background");
   scrollTo(0, y);
 }
