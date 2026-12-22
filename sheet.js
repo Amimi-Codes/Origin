@@ -339,7 +339,7 @@ function sheet() {
     `<div class="spw shw"><div class="col noprint">${steps()}<div class="p acts"><h2>${esc(d.nm) || "Unnamed hero"}</h2><p>Level ${S.lv} ${who}</p>
 <button class="cta" id="prt">Print or save as PDF</button>
 <div class="k gap">Portrait</div><div class="row"><button class="nav" id="upl">Upload an image</button><button class="chip ${!S.img && !S.blank ? "on" : ""}" data-pic="art">Origin art</button><button class="chip ${!S.img && S.blank ? "on" : ""}" data-pic="blank">Leave blank to draw</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div><p class="note" id="pmsg" role="status">${S.img ? "Using your image. It stays on your device." : ""}</p>
-${unmet().length ? `<p class="note">Check with your DM: ${unmet().join("; ")}.</p>` : ""}<div class="row end">${S.rand ? `<button class="nav" id="again">${DIE} Another hero</button>` : ""}<button class="nav" id="edit">Edit name &amp; story</button><button class="nav" id="tav">◀ Back to the tavern</button></div></div></div>
+${unmet().length ? `<p class="note">Check with your DM: ${unmet().join("; ")}.</p>` : ""}<div class="row end">${S.rand ? `<button class="nav" id="again">${DIE} Another hero</button>` : ""}<button class="nav" id="tav">◀ Back to the tavern</button></div></div></div>
 <div class="view"><div class="tools noprint" id="pbar"></div><div class="pages" id="pages"></div></div></div>`;
   // ---- lay out the pages ----
   const box1 = $("pages");
@@ -477,24 +477,33 @@ ${unmet().length ? `<p class="note">Check with your DM: ${unmet().join("; ")}.</
     const v = document.querySelector(".view"),
       w = v.clientWidth * z(),
       h = (v.clientHeight - 44) * z(),
-      k = !wide() ? w / LETTER[0] : S.big ? (w - 16) / LETTER[0] : Math.min((w - 16) / 2 / LETTER[0], h / LETTER[1]);
+      k = !wide() ? w / LETTER[0] : S.big ? Math.min((w - 32) / LETTER[0], 1.4) : Math.min((w - 16) / 2 / LETTER[0], h / LETTER[1]);
     box1.style.zoom = 1 / z();
     box1.style.setProperty("--s", k);
     box1.style.height = wide() ? h + "px" : "";
     box1.classList.toggle("big", !!S.big);
-    $("pbar").innerHTML = wide() ? `<div class="pgr"><button class="nav" id="pp" ${p ? "" : "disabled"} aria-label="Previous pages">◀</button><span>${S.big ? `Page ${p + 1}` : `Pages ${p * 2 + 1}${all[p * 2 + 1] ? "–" + (p * 2 + 2) : ""}`} of ${all.length}</span><button class="nav" id="pn" ${p < n - 1 ? "" : "disabled"} aria-label="Next pages">▶</button></div><button class="nav" id="zm">${S.big ? "Fit pages" : "Zoom in to read"}</button>` : `<span class="note">${all.length} pages. Pinch to zoom.</span>`;
+    $("pbar").innerHTML = wide() ? `<div class="pgr"><button class="nav" id="pp" ${p ? "" : "disabled"} aria-label="Previous pages">◀</button><span>${S.big ? `Page ${p + 1}` : `Pages ${p * 2 + 1}${all[p * 2 + 1] ? "–" + (p * 2 + 2) : ""}`} of ${all.length}</span><button class="nav" id="pn" ${p < n - 1 ? "" : "disabled"} aria-label="Next pages">▶</button></div><button class="nav" id="zm">${S.big ? "Exit Full Screen" : "Full Screen"}</button>` : `<span class="note">${all.length} pages. Pinch to zoom.</span>`;
     if (!wide()) return;
     $("pp").onclick = () => ((S.pp = p - 1), show());
     $("pn").onclick = () => ((S.pp = p + 1), show());
-    $("zm").onclick = () => zoom(p * per);
+    $("zm").onclick = () => full(!S.big);
   };
-  const zoom = (i) => {
-    S.big = !S.big;
-    S.pp = S.big ? i : Math.floor(i / 2);
+  // Full Screen: one page at a time, filling the whole screen where the browser
+  // allows it and the whole window where it doesn't
+  const full = (on) => {
+    if (on == !!S.big) return;
+    const v = document.querySelector(".view"),
+      i = S.pp * (S.big ? 1 : 2);
+    S.big = on;
+    S.pp = on ? i : Math.floor(i / 2);
+    v.classList.toggle("fs", on);
+    if (on && v.requestFullscreen) v.requestFullscreen().catch(() => {});
+    if (!on && document.fullscreenElement) document.exitFullscreen();
     show();
-    document.querySelector(".pages").scrollTop = 0;
+    $("zm").focus();
   };
-  all.forEach((e, i) => (e.onclick = () => wide() && !S.big && zoom(i)));
+  S.full = full;
+  S.big = false;
   S.show = show;
   show();
   // ---- actions ----
@@ -502,7 +511,6 @@ ${unmet().length ? `<p class="note">Check with your DM: ${unmet().join("; ")}.</
   $("upl").onclick = () => $("file").click();
   $("file").onchange = (e) => e.target.files[0] && portrait(e.target.files[0]);
   document.querySelectorAll("[data-pic]").forEach((b) => (b.onclick = () => ((S.img = null), (S.blank = b.dataset.pic == "blank"), sheet())));
-  $("edit").onclick = () => to("Story");
   $("tav").onclick = () => confirm("Go back to the tavern? This hero isn't saved, so print it first if you want to keep it.") && location.reload();
   if (S.rand) $("again").onclick = randomHero;
 }
@@ -533,3 +541,5 @@ function portrait(file) {
 if (document.fonts)
   Promise.all(['400 14px "EB Garamond"', '700 14px "EB Garamond"', 'italic 400 14px "EB Garamond"', '700 14px Cinzel', '600 14px Cinzel'].map((f) => document.fonts.load(f))).then(() => typeof S != "undefined" && S.t == ST.length && $("pages") && sheet(), () => {});
 addEventListener("resize", () => S.t == ST.length && S.show && $("pages") && S.show());
+addEventListener("fullscreenchange", () => !document.fullscreenElement && S.big && S.full(false));
+addEventListener("keydown", (e) => e.key == "Escape" && S.big && S.full(false));

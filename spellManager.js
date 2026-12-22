@@ -149,6 +149,23 @@ const pagerOn = (draw) =>
         draw();
       }),
   );
+// Side panel: shows the card under the pointer (or keyboard focus), otherwise a hint
+function hoverInfo(key, show, hint) {
+  const box = document.querySelector(".spw"),
+    idle = () => {
+      S[key] = null;
+      $("det").innerHTML = `<p class="note">${hint}</p>`;
+    },
+    at = (e) => {
+      const c = e.target.closest(".sc");
+      if (!c) return S[key] && idle();
+      if (c.dataset.n != S[key]) show(c.dataset.n);
+    };
+  box.onmouseover = at;
+  box.addEventListener("focusin", at);
+  box.onmouseleave = idle;
+  S[key] ? show(S[key]) : idle();
+}
 function spl() {
   const A = spFix(),
     y = scrollY,
@@ -173,7 +190,7 @@ function spl() {
   };
   const chip = (on, d, t) => `<button class="chip ${on ? "on" : ""}" ${d}>${t}</button>`;
   $("v").innerHTML =
-    `<div class="spw"><div class="col">${steps()}<div class="p"><div class="k">${a.t}</div><p class="pk">${sel.length ? sel.join(" · ") : "Pick your spells →"}</p>${a.note ? `<div class="note">${a.note}</div>` : ""}${fixed.length ? `<div class="k gap">Always ready</div><p class="pk">${fixed.map((x) => `${x.n} <i>(${x.from})</i>`).join(" · ")}</p>` : ""}</div><div class="p det" id="det"><p class="note">Point at a spell to read what it does.</p></div></div>
+    `<div class="spw"><div class="col">${steps()}<div class="p"><div class="k">${a.t}</div><p class="pk">${sel.length ? sel.join(" · ") : "Pick your spells →"}</p>${a.note ? `<div class="note">${a.note}</div>` : ""}${fixed.length ? `<div class="k gap">Always ready</div><p class="pk">${fixed.map((x) => `${x.n} <i>(${x.from})</i>`).join(" · ")}</p>` : ""}</div><div class="p det" id="det"></div></div>
 <div class="p"><div class="tools"><div class="chips">${A.map((q, i) => chip(q === a, `data-sk="${i}"`, `${q.t} ${(S.sel[q.k] || []).length}/${q.c + q.s}`)).join("")}</div><div class="row" style="margin:0">${a.c ? `<span class="pill">Cantrips ${cnt(true)}/${a.c}${q("Cantrips")}</span>` : ""}${a.s ? `<span class="pill">${a.lab} ${cnt(false)}/${a.s}${q("Prepared spells")}</span>` : ""}<button class="nav" id="rcs">★ Recommended</button></div></div>
 <div class="tools"><div class="chips">${lvls.length > 1 ? chip(S.sl == "all", 'data-sl="all"', "All") + lvls.map((l) => chip(S.sl === l, `data-sl="${l}"`, l ? "Lv " + l : "Cantrips")).join("") : ""}</div><div class="chips">${["all", "attack", "heal", "support", "defense", "control", "utility"].map((t) => chip(S.sf == t, `data-sf="${t}"`, t == "all" ? "Any type" : cap(t))).join("")}</div></div>
 <div class="sg">${pg.items.map(card).join("") || '<p class="note">Nothing here with these filters.</p>'}</div><div class="foot">${pg.bar}<button class="cta" id="go5">Continue to ability scores ▶</button></div></div></div>`;
@@ -184,9 +201,9 @@ function spl() {
     $("det").innerHTML =
       `<div class="k">${n}</div><p>${x[11]}</p><p class="gf"><b>Good for:</b> ${GF[n] || ""}</p><div class="inf">⏱ ${x[8]} · 🎯 ${x[9]} · ⌛ ${x[10]} · ${x[3]}</div>`;
   };
-  if (list.some((x) => x[0] == S.sd)) detail(S.sd);
+  if (!pg.items.some((x) => x[0] == S.sd)) S.sd = null;
+  hoverInfo("sd", detail, "Hover over a spell to see its info.");
   document.querySelectorAll(".sc").forEach((e) => {
-    e.onmouseenter = e.onfocus = () => detail(e.dataset.n);
     e.onclick = () => {
       const n = e.dataset.n,
         i = sel.indexOf(n);

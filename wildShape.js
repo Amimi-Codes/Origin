@@ -87,7 +87,7 @@ function wild() {
   const pg = paged("wild", pages, 1),
     card = (b) => `<div class="sc ${sel.includes(b[0]) ? "on" : sel.length >= n ? "full" : ""}" data-n="${b[0]}" tabindex="0" role="button" aria-pressed="${sel.includes(b[0])}"><div class="sh"><b>${b[0]} ${moves(b)}</b><em>${rec.includes(b[0]) ? "★" : ""}</em></div><p class="st1">${b[2]} · AC ${b[3]} · ${b[7]}</p><p class="br">${brief(b)}</p></div>`;
   $("v").innerHTML =
-    `<div class="spw"><div class="col">${steps()}<div class="p"><div class="k">Your forms</div><p class="pk">${sel.length ? sel.join(" · ") : "Pick your forms →"}</p>${S.lv >= 3 ? `<div class="k gap">Druid circle</div><div class="chips">${SUB.Druid.map((s) => chip(sub() == s[0], `data-ci="${s[0]}"`, s[0].replace("Circle of the ", ""))).join("")}</div><p class="note">${sub() ? subRow()[1][3] : "Pick a circle first. The Moon circle can become stronger beasts."}</p>` : ""}</div><div class="p det" id="det"><p class="note">Point at a beast to read what it does.</p></div></div>
+    `<div class="spw"><div class="col">${steps()}<div class="p"><div class="k">Your forms</div><p class="pk">${sel.length ? sel.join(" · ") : "Pick your forms →"}</p><p class="note">${sub() ? sub() + " · " : ""}Forms up to CR ${crText(formCR())}</p></div><div class="p det" id="det"></div></div>
 <div class="p"><h2>Wild Shape</h2><p>Which beasts can you turn into? You can swap one after every long rest.${S.lv < 8 ? " Flying forms open up at level 8." : ""}</p><div class="tools"><div class="chips">${chip(cr == "all", 'data-ff="all"', "All")}${crs.map((c) => chip(cr == c, `data-ff="${c}"`, "CR " + crText(c))).join("")}</div><div class="row" style="margin:0"><span class="pill">Chosen ${sel.length}/${n}</span><button class="nav" id="rcf">★ Recommended</button></div></div>
 <div class="tools"><div class="chips">${homes.map((h) => chip(!S.fh[h], `data-fh="${h}"`, `${HOME[h][0]} ${HOME[h][1]}`)).join("")}</div></div>
 <div class="sg wl">${pg.items.flat().map(([t, g]) => `<h3 class="grp">${t}</h3>${g.map(card).join("")}`).join("") || '<p class="note">Turn on Land, Swims or Flies to see beasts.</p>'}</div><div class="foot">${pg.bar}<button class="cta" id="gow">Continue to background ▶</button></div></div></div>`;
@@ -96,14 +96,14 @@ function wild() {
     S.fd = k;
     $("det").innerHTML = `<div class="k">${b[0]} ${moves(b)}</div><p>${b[9].replace(/ <b>/g, "<br><b>")}</p><div class="inf">${b[2]} · AC ${b[3]} · STR ${sg(b[4])} · DEX ${sg(b[5])} · CON ${sg(b[6])}<br>${b[7]}${b[8] ? " · " + b[8] : ""}</div>`;
   };
-  if (S.fd && canForm(beast(S.fd))) detail(S.fd);
+  if (S.fd && !document.querySelector(`.sc[data-n="${S.fd}"]`)) S.fd = null;
+  hoverInfo("fd", detail, "Hover over a beast to see its info.");
   const add = (k) => {
     S.forms = [...sel, k];
     wild();
   };
   document.querySelectorAll(".sc").forEach((e) => {
     const k = e.dataset.n;
-    e.onmouseenter = e.onfocus = () => detail(k);
     e.onclick = () => {
       S.fd = k;
       if (sel.includes(k)) {
@@ -118,7 +118,6 @@ function wild() {
   const each = (q, g) => document.querySelectorAll(q).forEach((b) => (b.onclick = () => (g(b.dataset), wild())));
   each("[data-ff]", (d) => ((S.ff = isNaN(d.ff) ? d.ff : +d.ff), (S.pg = {})));
   each("[data-fh]", (d) => ((S.fh[d.fh] = !S.fh[d.fh]), (S.pg = {})));
-  each("[data-ci]", (d) => ((S.o.sub = [d.ci]), (S.pg = {})));
   each("#rcf", () => {
     S.forms = [];
     recForms();
@@ -153,7 +152,7 @@ const NEED = {
     if (!S.p.cl) return ["a class"];
     if (!formN()) return [];
     const n = formN() - forms().length;
-    return [...(S.lv >= 3 && !subRow() ? ["your Druid circle"] : []), ...(n ? [many(n, "Wild Shape form")] : [])];
+    return [...(needCircle() ? ["your Druid circle"] : []), ...(n ? [many(n, "Wild Shape form")] : [])];
   },
   Background: () => (S.p.bg ? [] : ["a background"]),
   Skills() {
@@ -172,7 +171,7 @@ const NEED = {
         .map(([w, n]) => `${many(n, w)} (${a.t})`),
     ),
   Abilities: () => (spent() < 27 ? [many(27 - spent(), "ability point") + " to spend"] : []),
-  Story: () => ((S.d.nm || "").trim() ? [] : ["a character name"]),
+  Story: () => [["pl", "your player name"], ["nm", "a character name"]].filter(([k]) => !(S.d[k] || "").trim()).map((x) => x[1]),
 };
 // Checking prunes picks that no longer fit, so put them back afterwards:
 // looking at another class for a moment shouldn't lose anything
@@ -191,12 +190,14 @@ function tell(t) {
   clearTimeout(quiet);
   quiet = setTimeout(() => $("say").classList.remove("on"), 5000);
 }
+// a Druid's circle is part of the class step, from level 3
+const needCircle = () => cls() == "Druid" && S.lv >= 3 && !subRow();
 // Every "continue" button goes through here
 function goTo(n) {
   const r = reach();
   if (r >= at(n)) return to(n);
   const miss = need(ST[r - 1]);
-  if (S.t != r) ST[r - 1] == "Class" && S.p.cl ? toWild() : to(ST[r - 1]);
+  if (S.t != r) ST[r - 1] == "Class" && S.p.cl && !needCircle() ? toWild() : to(ST[r - 1]);
   tell(`Still needed before you continue: ${miss.slice(0, 3).join(", ")}${miss.length > 3 ? ` and ${miss.length - 3} more` : ""}.`);
 }
 function next(id, n) {
