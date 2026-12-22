@@ -597,7 +597,7 @@ function story() {
   $("v").innerHTML =
     `<div class="spw tale"><div class="col">${steps()}<div class="p" style="text-align:center"><div class="face">${ch(look(S.s, CL[S.c][5]), "40 30 220 220")}</div><h2 id="who">${esc(d.nm) || "Unnamed hero"}</h2><p>${spName()} ${CL[S.c][0]} · ${BG[S.b][0]}</p><button class="nav" id="rall">${DIE} Randomize everything here</button></div></div>
 <div class="p"><label class="k" for="nm">Character name</label><input class="in" id="nm" maxlength="60" value="${esc(d.nm)}" placeholder="Type one, or pick below" autocomplete="off">
-<div class="row"><span class="k">${nameSet() == NM.Drow ? "Drow" : SP[S.s].n} names</span>${[["", "Any"], ["f", "Feminine"], ["m", "Masculine"], ["n", "Neutral"]].map(([v, t]) => seg("st", v, t, (d.st || "") == v)).join("")}</div>
+<div class="row"><span class="k">${nameSet() == NM.Drow ? "Drow" : SP[S.s].n}</span>${[["", "Any"], ["f", "Feminine"], ["m", "Masculine"], ["n", "Neutral"]].map(([v, t]) => seg("st", v, t, (d.st || "") == v)).join("")}</div>
 <div class="names">${d.names.map((x, i) => `<div class="nc ${x.n == d.nm ? "on" : ""}"><button data-nm="${i}"><b>${x.n}</b><small>${x.p}</small><small>“${x.m}”</small></button><button class="lkb" data-lk="${i}" aria-pressed="${!!x.lock}" title="Keep this name when rolling new ones">${x.lock ? "Locked" : "Lock"}</button></div>`).join("")}</div>
 <button class="nav wide" id="rnm">${DIE} New names</button>
 <div class="two"><div><div class="k">Pronouns</div><div class="chips">${Object.keys(PRON).map((k) => seg("pr", k, k, (d.pr || "They/them") == k)).join("")}</div></div>
