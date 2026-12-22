@@ -201,6 +201,8 @@ function goTo(n) {
   const miss = need(ST[r - 1]),
     // in Story the message sits above the button, clear of the name boxes
     near = S.t == r && ST[r - 1] == "Story";
+  // names left empty only turn red once you try to move on
+  if (near) $("v").classList.add("tried");
   if (S.t != r) ST[r - 1] == "Class" && S.p.cl && !needCircle() ? toWild() : to(ST[r - 1]);
   tell(`Still needed before you continue: ${miss.slice(0, 3).join(", ")}${miss.length > 3 ? ` and ${miss.length - 3} more` : ""}.`, near ? "say2" : "say");
 }
