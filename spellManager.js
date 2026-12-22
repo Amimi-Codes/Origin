@@ -137,7 +137,7 @@ function paged(key, list, per) {
   S.pg[key] = p;
   return {
     items: list.slice(p * per, p * per + per),
-    bar: n > 1 ? `<div class="pgr"><button class="nav" data-pg="${key}:${p - 1}" ${p ? "" : "disabled"} aria-label="Previous page">◀</button><span>${p + 1} / ${n}</span><button class="nav" data-pg="${key}:${p + 1}" ${p < n - 1 ? "" : "disabled"} aria-label="Next page">▶</button></div>` : "",
+    bar: n > 1 ? `<div class="pgr"><button class="nav" data-pg="${key}:${p - 1}" ${p ? "" : "disabled"} aria-label="Previous page">◀</button><span>Page ${p + 1}/${n}</span><button class="nav" data-pg="${key}:${p + 1}" ${p < n - 1 ? "" : "disabled"} aria-label="Next page">▶</button></div>` : "",
   };
 }
 const pagerOn = (draw) =>

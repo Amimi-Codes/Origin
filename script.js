@@ -71,6 +71,7 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
     bq: 0,
     o: {},
     forms: [],
+    fh: {},
     ch: 0,
     ab: {
       s: { STR: 8, DEX: 8, CON: 8, INT: 8, WIS: 8, CHA: 8 },

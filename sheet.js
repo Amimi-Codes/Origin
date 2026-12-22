@@ -296,7 +296,7 @@ function sheet() {
     a0 = (ca && ca.a) || (list[0] && list[0][1]) || "INT",
     dc = (a) => 8 + PB + md(a),
     hit = (a) => sg(PB + md(a)),
-    head = (n) => `<header class="ph"><h2 style="font-size:${Math.min(27, 1050 / ((d.nm || "Your hero").length + who.length + 3))}px">${esc(d.nm) || "Your hero"} · ${who}</h2><span>Page ${n}</span></header>`,
+    head = (n) => `<header class="ph"><h2 style="font-size:${Math.min(27, 960 / ((d.nm || "Your hero").length + who.length + 3))}px">${esc(d.nm) || "Your hero"} · ${who}</h2><span>Page ${n}/<u class="tot"></u></span></header>`,
     more = S.lv >= 11 ? 3 : S.lv >= 5 ? 2 : 1,
     dice = (z) => (z[1] || z[0] == "Eldritch Blast" || !z[5] || ["Guidance", "Resistance", "Shillelagh"].includes(z[0]) ? z[5] : z[5].replace(/^\d+/, (n) => n * more)),
     pots = S.lv;
@@ -326,15 +326,15 @@ function sheet() {
     picks = (cls() == "Druid" && S.lv >= 2) || ["inv", "meta", "man"].some((id) => O(id).length),
     longer = groups.flatMap(([, r]) => r).map(([n, t]) => `<p class="fe"><b>${n}${dots(U[n] || 0)}.</b> ${boldDice(t)}</p>`).join("");
   const picture = S.img ? `<img src="${S.img}" alt="Portrait of ${esc(d.nm) || "your hero"}">` : S.blank ? "<i>Draw your hero</i>" : ch(look(S.s, c[5]), "30 -10 240 262");
-  const p1 = `<div class="in1"><header class="top"><div><p class="kick1">Origin · 2024 rules</p><h1>${who}</h1><p class="sub1">Level ${S.lv} · ${BG[S.b][0]} background${sub() ? " · " + sub() : ""}</p><p class="nm1">Hero name: <b>${esc(d.nm) || "________________"}</b> &nbsp; Player: <b>${esc(d.pl) || "____________"}</b></p></div><div class="pic">${picture}</div></header>
+  const p1 = `<div class="in1"><header class="top"><div><p class="kick1">Origin · 2024 rules · Page 1/<u class="tot"></u></p><h1>${who}</h1><p class="sub1">Level ${S.lv} · ${BG[S.b][0]} background${sub() ? " · " + sub() : ""}</p><p class="nm1">Hero name: <b>${esc(d.nm) || "________________"}</b> &nbsp; Player: <b>${esc(d.pl) || "____________"}</b></p></div><div class="pic">${picture}</div></header>
 <div class="six1">${AB.map((a) => `<div class="cbx"><h3>${a}</h3><strong>${sg(md(a))}</strong><span>score ${fin(a)}</span></div>`).join("")}</div>
 <div class="cols"><div><div class="tri">${[[acOf(kit), "Armor Class"], [sg(initiative()), "Initiative"], [speed(), "Speed (ft)"]].map((b) => `<div class="cbx"><strong>${b[0]}</strong><span>${b[1]}</span></div>`).join("")}</div>
 <section class="cbx"><h3>Hit points</h3><p>Max <b>${maxHP()}</b> &nbsp; Temporary: ______</p><div class="cur">Current</div><p>Hit dice (d${c[4].slice(1, 3).trim()})${dots(S.lv) || ""}${S.lv > 8 ? "" : ""}</p></section>
 <section class="cbx"><h3>Death saves</h3><p>Successes <span class="dot">○○○</span><br>Failures &nbsp;<span class="dot">○○○</span></p></section>
 <section class="cbx"><p>Proficiency bonus <b>${sg(PB)}</b><br>Passive Perception <b>${10 + skillMod("Perception")}</b><br>Heroic Inspiration <span class="dot">☐</span><br>Potions of Healing <span class="dot">○○○</span></p></section>
-<section class="cbx grow"><h3>Weapons</h3>${attacks(kit).map((w) => `<p class="wp"><b>${w.n}</b> ${sg(w.hit)} · <strong>${w.dmg} ${w.type}</strong>${w.rng ? ` (${w.rng})` : ""}${w.mas ? ` · <i>${w.mas}</i>` : ""}</p>`).join("") || "<p>________________</p>"}${attacksPer() > 1 ? `<p class="key">${attacksPer()} attacks per Attack action</p>` : ""}</section></div>
+<section class="cbx"><h3>Weapons</h3>${attacks(kit).map((w) => `<p class="wp"><b>${w.n}</b> ${sg(w.hit)} · <strong>${w.dmg} ${w.type}</strong>${w.rng ? ` (${w.rng})` : ""}${w.mas ? ` · <i>${w.mas}</i>` : ""}</p>`).join("") || "<p>________________</p>"}${attacksPer() > 1 ? `<p class="key">${attacksPer()} attacks per Attack action</p>` : ""}</section></div>
 <section class="cbx mid"><h3>Saving throws</h3><ul class="ln">${AB.map((a) => `<li><span><u>${saveProfs().includes(a) ? "●" : "○"}</u> ${a}</span><b>${sg(saveMod(a))}</b></li>`).join("")}</ul><h3>Skills</h3><ul class="ln">${SKL.map(([n]) => `<li><span><u>${experts().has(n) ? "◆" : allSkills().includes(n) ? "●" : "○"}</u> ${n}</span><b>${sg(skillMod(n))}</b></li>`).join("")}</ul><p class="key">○ Untrained: ability modifier only.<br>● Proficient: you're trained, so ${sg(PB)} is added.${experts().size ? `<br>◆ Expertise: ${sg(PB * 2)} is added.` : ""}<br>Bonuses are already in the numbers.</p></section>
-<div class="rt">${spellBox()}<section class="cbx grow ft1"><h3>Class &amp; species features</h3><div class="fbody">${longer}</div></section></div></div></div>`;
+<div class="rt">${spellBox()}<section class="cbx ft1"><h3>Class &amp; species features</h3><div class="fbody">${longer}</div></section></div></div></div>`;
   $("v").innerHTML =
     `<div class="spw shw"><div class="col noprint">${steps()}<div class="p acts"><h2>${esc(d.nm) || "Unnamed hero"}</h2><p>Level ${S.lv} ${who}</p>
 <button class="cta" id="prt">Print or save as PDF</button>
@@ -467,6 +467,7 @@ ${unmet().length ? `<p class="note">Check with your DM: ${unmet().join("; ")}.</
   }
   // ---- preview: whole pages on desktop, a column of pages on phones ----
   const all = [...box1.children];
+  box1.querySelectorAll(".tot").forEach((e) => (e.textContent = all.length));
   const show = () => {
     const per = S.big ? 1 : 2,
       n = Math.ceil(all.length / per),

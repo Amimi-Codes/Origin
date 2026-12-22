@@ -30,22 +30,67 @@ function toWild() {
   rd();
   sm();
 }
+// What a beast can do, in a few words: "Bite 1d6+2 (knocks down) · advantage near allies"
+const BRIEF = {
+  "Pack Tactics": "advantage near allies", Flyby: "swoops past safely", Agile: "slips away safely", Amphibious: "breathes air and water",
+  "Spider Climb": "climbs walls", "Web Walker": "walks on webs", "Standing Leap": "leaps far", "Running Leap": "leaps far", "Bloodied Fury": "fiercer when hurt",
+  Jumper: "leaps far", "Beast of Burden": "carries heavy loads", Compression: "squeezes through gaps", Mimicry: "copies sounds", "Nimble Escape": "quick escape",
+  Illumination: "glows", "Water Breathing": "only breathes underwater", "Hold Breath": "holds its breath", Rampage: "bonus Bite after wounding", "Bubble Dash": "underwater dash",
+  "Ink Cloud": "sprays ink to escape", Web: "shoots webs", Roar: "frightening roar", Swallow: "swallows prey",
+};
+const brief = (b) => {
+  const hits = [],
+    rest = [];
+  for (const [, n, t] of b[9].matchAll(/<b>([^<]+?)(?: \([^)]*\))?\.<\/b> (.*?)(?= <b>|$)/g)) {
+    const dice = (/(?:to hit.*?, |save(?: or|,) )(\d.*?) damage/.exec(t) || [])[1];
+    if (n == "Multiattack") rest.unshift(`${/^Two \w+ attacks and one/.test(t) ? 3 : 2} attacks a turn`);
+    else if (dice) {
+      const does = [[/Restrained/, "holds"], [/Grappled/, "grabs"], [/Prone/, "knocks down"], [/Poisoned/, "poisons"]].find(([r]) => n != "Trample" && r.test(t));
+      hits.push(`<b>${n}</b> ${dice.replace(/ ([+−]) /g, "$1").replace(/ (piercing|slashing|bludgeoning)/, "").replace(" plus ", " + ")}${does ? ` (${does[1]})` : ""}`);
+    } else if (BRIEF[n] != "only breathes underwater" || b[0] != "Giant Octopus") rest.push(BRIEF[n]);
+  }
+  return [...hits, ...new Set(rest)].join(" · ");
+};
+// Each beast sits in one group: where it lives, then how strong it is
+const HOME = { land: ["Land", ""], swim: ["Swims", SWIM], fly: ["Flies", FLY] },
+  home = (b) => (flies(b) ? "fly" : swims(b) ? "swim" : "land");
 function wild() {
   const y = scrollY,
     sel = forms(),
     n = formN(),
-    f = S.ff || "all",
-    pool = BEAST.filter(canForm).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
-    crs = [...new Set(pool.map((b) => b[1]))],
-    ok = { all: () => 1, land: (b) => !flies(b) && !swims(b), swim: swims, fly: flies },
-    list = pool.filter(ok[f] || ((b) => b[1] == f)),
-    pg = paged("wild", list, 16),
+    pool = BEAST.filter(canForm),
+    crs = [...new Set(pool.map((b) => b[1]))].sort((a, b) => a - b),
+    homes = Object.keys(HOME).filter((h) => pool.some((b) => home(b) == h)),
+    cr = crs.includes(S.ff) ? S.ff : "all",
     rec = formRec(),
-    chip = (v, t) => `<button class="chip ${f == v ? "on" : ""}" data-ff="${v}">${t}</button>`;
+    chip = (on, d, t) => `<button class="chip ${on ? "on" : ""}" aria-pressed="${on}" ${d}>${t}</button>`;
+  // fill pages group by group: a page holds four rows of cards, headings included
+  const pages = [];
+  let room = 0;
+  for (const c of crs.filter((c) => cr == "all" || c == cr))
+    for (const h of homes.filter((h) => !S.fh[h])) {
+      const g = pool.filter((b) => b[1] == c && home(b) == h);
+      for (let i = 0; i < g.length; i += 4) {
+        const fresh = room < (i ? 1 : 1.3);
+        if (fresh) {
+          pages.push([]);
+          room = 4.7;
+        }
+        if (fresh || !i) {
+          pages.at(-1).push([`CR ${crText(c)} · ${HOME[h][0]} ${HOME[h][1]}`, []]);
+          room -= 0.3;
+        }
+        pages.at(-1).at(-1)[1].push(...g.slice(i, i + 4));
+        room -= 1;
+      }
+    }
+  const pg = paged("wild", pages, 1),
+    card = (b) => `<div class="sc ${sel.includes(b[0]) ? "on" : sel.length >= n ? "full" : ""}" data-n="${b[0]}" tabindex="0" role="button" aria-pressed="${sel.includes(b[0])}"><div class="sh"><b>${b[0]} ${moves(b)}</b><em>${rec.includes(b[0]) ? "★" : ""}</em></div><p class="st1">${b[2]} · AC ${b[3]} · ${b[7]}</p><p class="br">${brief(b)}</p></div>`;
   $("v").innerHTML =
-    `<div class="spw"><div class="col">${steps()}<div class="p"><div class="k">Your forms</div><p class="pk">${sel.length ? sel.join(" · ") : "Pick your forms →"}</p>${S.lv >= 3 ? `<div class="k gap">Druid circle</div><div class="chips">${SUB.Druid.map((s) => `<button class="chip ${sub() == s[0] ? "on" : ""}" data-ci="${s[0]}">${s[0].replace("Circle of the ", "")}</button>`).join("")}</div><p class="note">${sub() ? subRow()[1][3] : "Pick a circle first. The Moon circle can become stronger beasts."}</p>` : ""}</div><div class="p det" id="det"><p class="note">Point at a beast to read what it does.</p></div></div>
-<div class="p"><h2>Wild Shape</h2><p>Which beasts can you turn into? You can swap one after every long rest.${S.lv < 8 ? " Flying forms open up at level 8." : ""}</p><div class="tools"><div class="chips">${chip("all", "All")}${crs.length > 1 ? crs.map((c) => chip(c, "CR " + crText(c))).join("") : ""}${chip("land", "Land only")}${chip("swim", SWIM + " Swims")}${S.lv >= 8 ? chip("fly", FLY + " Flies") : ""}</div><div class="row" style="margin:0"><span class="pill">Chosen ${sel.length}/${n}</span><button class="nav" id="rcf">★ Recommended</button></div></div>
-<div class="sg">${pg.items.map((b) => `<div class="sc ${sel.includes(b[0]) ? "on" : sel.length >= n ? "full" : ""}" data-n="${b[0]}" tabindex="0" role="button" aria-pressed="${sel.includes(b[0])}"><div class="sh"><b>${b[0]} ${moves(b)}</b><em>${rec.includes(b[0]) ? "★ " : ""}CR ${crText(b[1])}</em></div><p class="gf">${b[2]} · AC ${b[3]} · ${b[7]}</p><p class="ds">${b[9]}</p></div>`).join("") || '<p class="note">Nothing here with this filter.</p>'}</div><div class="foot"><button class="nav" id="pv">◀ Class</button>${pg.bar}<button class="cta" id="gow">Continue to background ▶</button></div></div></div>`;
+    `<div class="spw"><div class="col">${steps()}<div class="p"><div class="k">Your forms</div><p class="pk">${sel.length ? sel.join(" · ") : "Pick your forms →"}</p>${S.lv >= 3 ? `<div class="k gap">Druid circle</div><div class="chips">${SUB.Druid.map((s) => chip(sub() == s[0], `data-ci="${s[0]}"`, s[0].replace("Circle of the ", ""))).join("")}</div><p class="note">${sub() ? subRow()[1][3] : "Pick a circle first. The Moon circle can become stronger beasts."}</p>` : ""}</div><div class="p det" id="det"><p class="note">Point at a beast to read what it does.</p></div></div>
+<div class="p"><h2>Wild Shape</h2><p>Which beasts can you turn into? You can swap one after every long rest.${S.lv < 8 ? " Flying forms open up at level 8." : ""}</p><div class="tools"><div class="chips">${chip(cr == "all", 'data-ff="all"', "All")}${crs.map((c) => chip(cr == c, `data-ff="${c}"`, "CR " + crText(c))).join("")}</div><div class="row" style="margin:0"><span class="pill">Chosen ${sel.length}/${n}</span><button class="nav" id="rcf">★ Recommended</button></div></div>
+<div class="tools"><div class="chips">${homes.map((h) => chip(!S.fh[h], `data-fh="${h}"`, `${HOME[h][0]} ${HOME[h][1]}`)).join("")}</div></div>
+<div class="sg wl">${pg.items.flat().map(([t, g]) => `<h3 class="grp">${t}</h3>${g.map(card).join("")}`).join("") || '<p class="note">Turn on Land, Swims or Flies to see beasts.</p>'}</div><div class="foot"><button class="nav" id="pv">◀ Class</button>${pg.bar}<button class="cta" id="gow">Continue to background ▶</button></div></div></div>`;
   const detail = (k) => {
     const b = beast(k);
     S.fd = k;
@@ -72,6 +117,7 @@ function wild() {
   });
   const each = (q, g) => document.querySelectorAll(q).forEach((b) => (b.onclick = () => (g(b.dataset), wild())));
   each("[data-ff]", (d) => ((S.ff = isNaN(d.ff) ? d.ff : +d.ff), (S.pg = {})));
+  each("[data-fh]", (d) => ((S.fh[d.fh] = !S.fh[d.fh]), (S.pg = {})));
   each("[data-ci]", (d) => ((S.o.sub = [d.ci]), (S.pg = {})));
   each("#rcf", () => {
     S.forms = [];

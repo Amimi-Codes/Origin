@@ -1728,8 +1728,12 @@ button:focus-visible {
 .cols > div > * {
   flex: none;
 }
-.cols .grow {
-  flex: 1 0 auto;
+.cols .mid {
+  align-self: start;
+  max-height: 100%;
+}
+.tot {
+  text-decoration: none;
 }
 .tri {
   display: grid;
@@ -1800,7 +1804,7 @@ button:focus-visible {
   line-height: 1.15;
 }
 .bag {
-  height: 170px;
+  height: 240px;
 }
 .page .ln strong,
 .page p strong {
@@ -1858,7 +1862,7 @@ button:focus-visible {
 .wp + .wp {
   margin-top: 2px;
 }
-.cbx.grow p {
+.cols .cbx:not(.mid) p {
   margin-bottom: 4px;
 }
 .ph {
@@ -1890,9 +1894,6 @@ button:focus-visible {
 }
 .flow .cbx {
   padding: 10px 13px;
-}
-.flow .cbx:last-child {
-  flex: 1 0 auto;
 }
 .forms {
   display: grid;
@@ -2105,4 +2106,29 @@ button:focus-visible {
   translate: -50% 0;
   opacity: 1;
   visibility: visible;
+}
+.grp {
+  grid-column: 1 / -1;
+  margin: 4px 0 -2px;
+  font: 700 13px Cinzel;
+  color: var(--g);
+}
+.wl .sc .st1,
+.wl .sc .br {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.wl .st1 {
+  color: var(--mute);
+}
+.wl .sh .mv {
+  color: var(--g);
+}
+@media (min-width: 901px) and (min-height: 500px) {
+  .wl .sc .st1,
+  .wl .sc .br {
+    font-size: 11px;
+    line-height: 1.3;
+  }
 }
