@@ -57,7 +57,7 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
   S = {
     t: 1,
     s: 0,
-    c: 4,
+    c: 0,
     b: 0,
     lv: 1,
     sel: {},
@@ -177,10 +177,13 @@ function steps() {
     },
   ).join("")}</div></div>`;
 }
+// icon with its name underneath, for classes and backgrounds
+const blocks = (list, at) =>
+  list.map((q, i) => `<button class="ci ${i == at ? "on" : ""}" data-i="${i}" aria-pressed="${i == at}"><span>${q[1]}</span><b>${q[0]}</b></button>`).join("");
 function bg() {
   const b = BG[S.b];
   $("v").innerHTML =
-    `<div class="stage"><div class="col" style="align-items:center">${steps()}<div class="cl">${BG.map((q, i) => `<div class="ci ${i == S.b ? "on" : ""}" data-i="${i}" title="${q[0]}">${q[1]}</div>`).join("")}</div></div>
+    `<div class="stage"><div class="col" style="align-items:center">${steps()}<div class="cl">${blocks(BG, S.b)}</div></div>
 <div class="hero">${ch(look())}<div class="badge">${b[1]}</div></div>
 <div class="col"><div class="p"><div class="k">Background</div><h2>${b[0]}</h2><p>${b[2]}</p><div class="k">Ability scores · +2/+1 or +1/+1/+1</div><div class="boxes" style="grid-template-columns:repeat(3,1fr)">${b[3].map((a) => box(a, "Ability", "#f3c26b")).join("")}</div>
 <ul class="tr" style="max-height:none"><li><b>Origin Feat</b>${q("Origin Feat")} · ${b[4]}</li><li><b>Skills</b> · ${b[5].join(", ")}</li><li><b>Tool</b> · ${b[6]}</li></ul><button class="cta" id="pk">Choose ${b[0]}</button></div></div></div>`;
@@ -201,17 +204,25 @@ function cl() {
     f = F[c[0]],
     [die, role] = c[4].split(" · ");
   $("v").innerHTML =
-    `<div class="stage"><div class="col" style="align-items:center">${steps()}<div class="cl">${CL.map((q, i) => `<div class="ci ${i == S.c ? "on" : ""}" data-i="${i}" title="${q[0]}">${q[1]}</div>`).join("")}</div></div>
+    `<div class="stage"><div class="col" style="align-items:center">${steps()}<div class="cl">${blocks(CL, S.c)}</div></div>
 <div class="hero">${ch(look(S.s, c[5]))}<div class="badge">${c[1]}</div></div>
 <div class="col"><div class="p"><div class="k">${role}</div><h2>${c[0]}</h2><div class="pill">Hit Point Die: ${die.toUpperCase()}${q("Hit Point Die")}</div><p>${c[2]}</p>
 <div class="k">Class features</div><div class="ft">${f.map((t) => `<div class="fi ${t[0] > S.lv ? "lk" : ""}" tabindex="0"><span>${t[1]}</span><div class="tip"><b>${t[2]}</b><em>Level ${t[0]}</em>${t[3]}</div></div>`).join("")}</div>
 <div class="k">Recommended stat distribution</div><div class="rings">${AB.map((a) => rg(a, c)).join("")}</div>
 <div class="row"><div class="lvl"><button id="lm">−</button><span>Level ${S.lv}</span><button id="lp">+</button></div><button class="nav" id="lu">View level up traits</button></div>
+${c[0] == "Druid" && S.lv >= 3 ? `<div class="k gap">Druid circle</div><div class="chips">${SUB.Druid.map((s) => `<button class="chip ${sub() == s[0] ? "on" : ""}" aria-pressed="${sub() == s[0]}" data-ci="${s[0]}">${s[0].replace("Circle of the ", "")}</button>`).join("")}</div><p class="note">${subRow() ? subRow()[1][3] : "Pick a circle. The Moon circle can turn into stronger beasts."}</p>` : ""}
 <button class="cta" id="pk">Choose ${c[0]}</button></div></div></div>`;
   document.querySelectorAll(".ci").forEach(
     (q) =>
       (q.onclick = () => {
         S.c = +q.dataset.i;
+        cl();
+      }),
+  );
+  document.querySelectorAll("[data-ci]").forEach(
+    (q) =>
+      (q.onclick = () => {
+        S.o.sub = [q.dataset.ci];
         cl();
       }),
   );
@@ -243,7 +254,8 @@ function cl() {
   };
   $("pk").onclick = () => {
     S.p.cl = c[0];
-    // Druids pick their Wild Shape forms first
+    if (needCircle()) return tell("Choose your Druid circle first.");
+    // Druids pick their Wild Shape forms next
     formN() ? toWild() : goTo("Background");
   };
 }
@@ -489,7 +501,8 @@ function skl() {
 }
 // ---- Features: every other choice from species, background, class and feats ----
 function feat() {
-  const L = chFix(),
+  // a Druid's circle was already picked with the class
+  const L = chFix().filter((c) => c.id != "sub" || cls() != "Druid"),
     y = scrollY,
     done = (c) => O(c.id).length >= c.n,
     left = L.filter((c) => !done(c)).length;
@@ -499,8 +512,8 @@ function feat() {
     big = c.opts.some((o) => o[1].length > 110),
     pg = paged("ft" + c.id, c.opts, big ? 8 : 20);
   $("v").innerHTML =
-    `<div class="spw"><div class="col">${steps()}<div class="p list ${L.length > 13 ? "many" : ""}"><div class="k">Your choices · ${left ? left + " to make" : "all done"}</div>${["Species", "Background", "Class"].filter((g) => L.some((x) => x.g == g)).map((g) => `<div class="cg">${g}</div>${L.filter((x) => x.g == g).map((x) => `<button class="cq ${x === c ? "on" : ""} ${done(x) ? "ok" : ""}" data-ch="${x.id}"><span>${x.t}</span><b>${done(x) ? "✔" : O(x.id).length + "/" + x.n}</b></button>`).join("")}`).join("")}</div></div>
-<div class="p"><h2>${c.t}</h2>${c.why ? `<p>${c.why}</p>` : ""}<div class="tools"><div class="row" style="margin:0"><span class="pill">Chosen ${sel.length}/${c.n}</span></div><div class="row" style="margin:0"><button class="nav" id="r1">★ Recommend this one</button><button class="nav" id="ra">★ Recommend all that's left</button></div></div>
+    `<div class="spw"><div class="col">${steps()}<div class="p list ${L.length > 13 ? "many" : ""}"><div class="k">Your choices · ${left ? left + " to make" : "all done"}</div>${["Species", "Background", "Class"].filter((g) => L.some((x) => x.g == g)).map((g) => `<div class="cg">${g}</div>${L.filter((x) => x.g == g).map((x) => `<button class="cq ${x === c ? "on" : ""} ${done(x) ? "ok" : ""}" data-ch="${x.id}"><span>${x.t}</span><b>${done(x) ? "✔" : O(x.id).length + "/" + x.n}</b></button>`).join("")}`).join("")}</div><button class="nav" id="ra" ${left ? "" : "disabled"}>★ Recommend all remaining features</button></div>
+<div class="p"><h2>${c.t}</h2>${c.why ? `<p>${c.why}</p>` : ""}<div class="tools"><div class="row" style="margin:0"><span class="pill">Chosen ${sel.length}/${c.n}</span></div><div class="row" style="margin:0"><button class="nav" id="r1">★ Recommend ${cap(c.t.split(": ").pop())}</button></div></div>
 <div class="sg ${big ? "wide2" : ""}">${pg.items.map(([n, d]) => `<button class="sc qa ${sel.includes(n) ? "on" : sel.length >= c.n && c.n > 1 ? "full" : ""}" data-op="${esc(n)}" aria-pressed="${sel.includes(n)}"><div class="sh"><b>${n}</b><em>${c.rec.slice(0, c.n).includes(n) ? "★" : ""}</em></div>${d ? `<p>${d}</p>` : ""}</button>`).join("")}</div><div class="foot">${pg.bar}<button class="cta" id="gof">${left && !(left == 1 && !done(c)) ? "Next choice ▶" : `Continue to ${hasSp() ? "spells" : "ability scores"} ▶`}</button></div></div></div>`;
   const each = (q, f) => document.querySelectorAll(q).forEach((b) => (b.onclick = () => (f(b), feat())));
   each("[data-ch]", (b) => (S.ch = b.dataset.ch));
@@ -640,27 +653,31 @@ function story() {
     `<button class="chip ${on ? "on" : ""}" data-set="${k}:${v}">${t}</button>`;
   $("v").innerHTML =
     `<div class="spw tale"><div class="col">${steps()}<div class="p" style="text-align:center"><div class="face">${ch(look(S.s, CL[S.c][5]), "40 30 220 220")}</div><h2 id="who">${esc(d.nm) || "Unnamed hero"}</h2><p>${spName()} ${CL[S.c][0]} · ${BG[S.b][0]}</p><button class="nav" id="rall">${DIE} Randomize everything here</button></div></div>
-<div class="p"><label class="k" for="nm">Character name <small>(needed)</small></label><input class="in" id="nm" maxlength="60" value="${esc(d.nm)}" placeholder="Type one, or pick below" autocomplete="off">
+<div class="p"><label class="k" for="pl">Player name <small>(needed)</small></label><input class="in" id="pl" maxlength="40" value="${esc(d.pl)}" placeholder="Your own name, printed on the sheet" autocomplete="off">
+<label class="k gap" for="nm" style="display:block">Character name <small>(needed)</small></label><input class="in" id="nm" maxlength="60" value="${esc(d.nm)}" placeholder="Type one, or pick below" autocomplete="off">
 <div class="row"><span class="k">${nameSet() == NM.Drow ? "Drow" : SP[S.s].n}</span>${[["", "Any"], ["f", "Feminine"], ["m", "Masculine"], ["n", "Neutral"]].map(([v, t]) => seg("st", v, t, (d.st || "") == v)).join("")}</div>
 <div class="names">${d.names.map((x, i) => `<div class="nc ${x.n == d.nm ? "on" : ""}"><button data-nm="${i}"><b>${x.n}</b><small>${x.p}</small><small>“${x.m}”</small></button><button class="lkb" data-lk="${i}" aria-pressed="${!!x.lock}" title="Keep this name when rolling new ones">${x.lock ? "Locked" : "Lock"}</button></div>`).join("")}</div>
 <button class="nav wide" id="rnm">${DIE} New names</button>
 <div class="two"><div><div class="k">Pronouns</div><div class="chips">${Object.keys(PRON).map((k) => seg("pr", k, k, (d.pr || "They/them") == k)).join("")}</div></div>
-<div><label class="k" for="al">Alignment</label><select class="in" id="al"><option value="">Undecided</option>${ALIGN.map((a) => `<option ${a == d.al ? "selected" : ""}>${a}</option>`).join("")}</select></div></div>
-<label class="k gap" for="pl" style="display:block">Player name</label><input class="in" id="pl" maxlength="40" value="${esc(d.pl)}" placeholder="Your own name, printed on the sheet" autocomplete="off"></div>
+<div><label class="k" for="al">Alignment</label><select class="in" id="al"><option value="">Undecided</option>${ALIGN.map((a) => `<option ${a == d.al ? "selected" : ""}>${a}</option>`).join("")}</select></div></div></div>
 <div class="p">${PERS.map(([k, t]) => `<div class="fr"><label class="k" for="f-${k}">${t}</label><input class="in" id="f-${k}" data-f="${k}" maxlength="140" value="${esc(d[k])}"><button class="nav" data-rf="${k}" aria-label="Random ${t.toLowerCase()}" title="Random ${t.toLowerCase()}">${DIE}</button></div>`).join("")}
 <div class="fr top"><label class="k" for="bs">Backstory · ${BG[S.b][0]}</label><button class="nav" id="rbs">${DIE} Randomize backstory</button></div>
 <textarea class="in" id="bs" maxlength="3000" placeholder="Write your own, or randomize one based on your ${BG[S.b][0]} background.">${esc(tale())}</textarea>
 <button class="cta" id="gos">See my character ▶</button></div></div>`;
   // typing only stores the text; redrawing would steal the cursor
   const showTale = () => d.bs == null && ($("bs").value = tale());
+  const ready = () => $("gos").classList.toggle("wait", !!need("Story").length);
   $("nm").oninput = (e) => {
     d.nm = e.target.value;
-    $("gos").classList.toggle("wait", !d.nm.trim());
+    ready();
     $("who").textContent = d.nm || "Unnamed hero";
     showTale();
     sm();
   };
-  $("pl").oninput = (e) => (d.pl = e.target.value);
+  $("pl").oninput = (e) => {
+    d.pl = e.target.value;
+    ready();
+  };
   $("bs").oninput = (e) => (d.bs = e.target.value || (d.r ? "" : null));
   $("al").onchange = (e) => (d.al = e.target.value);
   const each = (s, f) => document.querySelectorAll(s).forEach((e) => (e.onclick = () => (f(e), story(), sm())));
@@ -728,12 +745,15 @@ function build(si, li, bi, ci, lv = 1, rand = false) {
   recSpells(rand);
   S.p = { sp: spName(), bg: BG[bi][0], cl: CL[ci][0], ab: 1 };
   rollStory();
-  S.t = ST.length;
+  // the sheet needs a player name, so ask for it if we don't have one yet
+  const ask = need("Story").length;
+  S.t = ask ? at("Story") : ST.length;
   S.wild = 0;
   S.done = Object.fromEntries(ST.map((_, i) => [i + 1, 1]));
   $("m2").classList.remove("on");
   rd();
   sm();
+  if (ask) tell("Your hero is ready. Add your player name to see the character sheet.");
 }
 // Randomized Character: everything is a surprise except the ability scores,
 // which still suit the class so the hero is playable

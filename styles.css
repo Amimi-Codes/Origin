@@ -325,20 +325,28 @@ h2 {
   padding: 8px;
 }
 .ci {
-  flex: none;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
+  width: 100%;
+  padding: 7px 4px 6px;
+  border-radius: 14px;
   display: grid;
   place-items: center;
-  font-size: 28px;
+  gap: 3px;
+  font-size: 26px;
+  line-height: 1.15;
+  color: var(--ink);
   background: var(--glass);
   border: 2px solid var(--ln);
   cursor: pointer;
   transition: 0.2s;
 }
+.ci b {
+  font: 800 12px Nunito;
+}
+.ci.on b {
+  color: var(--g);
+}
 .ci.on {
-  border: 3px solid var(--g);
+  border-color: var(--g);
   box-shadow: 0 0 22px #f3c26b88;
 }
 .rings {
@@ -853,7 +861,7 @@ h2 {
     min-height: 340px;
   }
   .cl {
-    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
   }
 }
 /* quick-build questions */
@@ -1151,12 +1159,7 @@ button:focus-visible {
   /* species, class, background */
   .cl {
     gap: 8px;
-    padding: 2px 8px;
-  }
-  .ci {
-    width: 54px;
-    height: 54px;
-    font-size: 26px;
+    padding: 0;
   }
   .rings {
     grid-template-columns: repeat(6, 1fr);
@@ -1896,7 +1899,7 @@ button:focus-visible {
 }
 @media (min-width: 901px) and (min-height: 500px) {
   .list {
-    flex: 1;
+    flex: 0 1 auto;
     min-height: 0;
     overflow: auto;
   }
@@ -1958,12 +1961,23 @@ button:focus-visible {
     flex-direction: row;
     justify-content: center;
     gap: 16px;
-    cursor: zoom-in;
   }
   .pages.big {
     display: block;
     overflow: hidden auto;
-    cursor: auto;
+  }
+  .pages.big .pw {
+    margin: 0 auto;
+  }
+  .shw .view.fs {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    padding: 8px 0 0;
+    background: #1b1020;
+  }
+  .view.fs #pbar {
+    padding: 0 16px;
   }
   .pw.off {
     display: none;
@@ -2008,6 +2022,7 @@ button:focus-visible {
   .shw .view,
   .pages {
     display: block !important;
+    position: static !important;
     zoom: 1 !important;
     width: auto !important;
     max-width: none !important;
