@@ -269,7 +269,7 @@ function all() {
 }
 function sm() {
   $("sum").innerHTML =
-    `Your hero: ${S.d.nm ? `<b>${esc(S.d.nm)}</b> · ` : ""}<b>${S.p.sp || "…"}</b> · <b>${S.p.cl || "…"}</b> · <b>${S.p.bg || "…"}</b>${((n) => (n ? ` · <b>${n} spells</b>` : ""))(Object.values(S.sel).flat().length)}`;
+    `Your hero: ${S.d.nm ? `<b>${esc(S.d.nm)}</b> · ` : ""}<b>${S.p.sp || "…"}</b> · <b>${S.p.cl || "…"}</b> · <b>${S.p.bg || "…"}</b>${((n) => (n ? ` · <b>${n} spells</b>` : ""))(known().length)}`;
 }
 function rd() {
   [sp, cl, bg, skl, feat, spl, abl, eqp, story, sheet][S.t - 1]();
@@ -619,12 +619,13 @@ function story() {
     `<button class="chip ${on ? "on" : ""}" data-set="${k}:${v}">${t}</button>`;
   $("v").innerHTML =
     `<div class="spw tale"><div class="col">${steps()}<div class="p" style="text-align:center"><div class="face">${ch(look(S.s, CL[S.c][5]), "40 30 220 220")}</div><h2 id="who">${esc(d.nm) || "Unnamed hero"}</h2><p>${spName()} ${CL[S.c][0]} · ${BG[S.b][0]}</p><button class="nav" id="rall">${DIE} Randomize everything here</button></div></div>
-<div class="p"><div class="two nm"><div><label class="k" for="nm">Character name</label><input class="in" id="nm" maxlength="60" value="${esc(d.nm)}" placeholder="Type one, or pick below" autocomplete="off"></div><div><label class="k" for="pl">Player</label><input class="in" id="pl" maxlength="40" value="${esc(d.pl)}" placeholder="Your name" autocomplete="off"></div></div>
+<div class="p"><label class="k" for="nm">Character name</label><input class="in" id="nm" maxlength="60" value="${esc(d.nm)}" placeholder="Type one, or pick below" autocomplete="off">
 <div class="row"><span class="k">${nameSet() == NM.Drow ? "Drow" : SP[S.s].n}</span>${[["", "Any"], ["f", "Feminine"], ["m", "Masculine"], ["n", "Neutral"]].map(([v, t]) => seg("st", v, t, (d.st || "") == v)).join("")}</div>
 <div class="names">${d.names.map((x, i) => `<div class="nc ${x.n == d.nm ? "on" : ""}"><button data-nm="${i}"><b>${x.n}</b><small>${x.p}</small><small>“${x.m}”</small></button><button class="lkb" data-lk="${i}" aria-pressed="${!!x.lock}" title="Keep this name when rolling new ones">${x.lock ? "Locked" : "Lock"}</button></div>`).join("")}</div>
 <button class="nav wide" id="rnm">${DIE} New names</button>
 <div class="two"><div><div class="k">Pronouns</div><div class="chips">${Object.keys(PRON).map((k) => seg("pr", k, k, (d.pr || "They/them") == k)).join("")}</div></div>
-<div><label class="k" for="al">Alignment</label><select class="in" id="al"><option value="">Undecided</option>${ALIGN.map((a) => `<option ${a == d.al ? "selected" : ""}>${a}</option>`).join("")}</select></div></div></div>
+<div><label class="k" for="al">Alignment</label><select class="in" id="al"><option value="">Undecided</option>${ALIGN.map((a) => `<option ${a == d.al ? "selected" : ""}>${a}</option>`).join("")}</select></div></div>
+<label class="k gap" for="pl" style="display:block">Player name</label><input class="in" id="pl" maxlength="40" value="${esc(d.pl)}" placeholder="Your own name, printed on the sheet" autocomplete="off"></div>
 <div class="p">${PERS.map(([k, t]) => `<div class="fr"><label class="k" for="f-${k}">${t}</label><input class="in" id="f-${k}" data-f="${k}" maxlength="140" value="${esc(d[k])}"><button class="nav" data-rf="${k}" aria-label="Random ${t.toLowerCase()}" title="Random ${t.toLowerCase()}">${DIE}</button></div>`).join("")}
 <div class="fr top"><label class="k" for="bs">Backstory · ${BG[S.b][0]}</label><button class="nav" id="rbs">${DIE} Randomize backstory</button></div>
 <textarea class="in" id="bs" maxlength="3000" placeholder="Write your own, or randomize one based on your ${BG[S.b][0]} background.">${esc(tale())}</textarea>

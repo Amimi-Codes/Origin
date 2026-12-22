@@ -101,10 +101,12 @@ function recSpells(rand) {
     const a = srcs().find((x) => x.k == k);
     if (!a) return;
     const pool = SPL.filter(a.f),
-      best = (k == "he" ? ["Prestidigitation"] : []).concat(REC[a.w] || []),
+      fits = (k == "he" ? ["Prestidigitation"] : []).concat(REC[a.w] || []).map((n) => pool.find((x) => x[0] == n)).filter(Boolean),
+      // more favourites than room: take some from every level, so the big ones get in
+      best = fits.filter((x) => x[1]).length > a.s ? [...fits.filter((x) => !x[1]), ...spread(fits.filter((x) => x[1]))] : fits,
       order = rand
         ? shuffle(pool)
-        : [...best.map((n) => pool.find((x) => x[0] == n)).filter(Boolean), ...spread(pool)];
+        : [...best, ...spread(pool)];
     S.sel[k] = [];
     for (const x of order)
       if ((k == "prep" || !got.includes(x[0])) && !S.sel[k].includes(x[0]) && S.sel[k].filter((n) => !lv(n) == !x[1]).length < (x[1] ? a.s : a.c)) {

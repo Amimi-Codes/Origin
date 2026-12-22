@@ -1531,9 +1531,6 @@ button:focus-visible {
   color: var(--mute);
   font-style: normal;
 }
-.two.nm {
-  margin: 0;
-}
 .foot {
   display: flex;
   align-items: center;
@@ -1786,10 +1783,59 @@ button:focus-visible {
 .page .fe {
   margin-bottom: 4px;
 }
-.page .fe u {
-  text-decoration: none;
+.page .sy {
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.17em;
+}
+.page .ln strong,
+.page p strong {
+  display: inline;
+  font: inherit;
   font-weight: 700;
+}
+.nb {
+  white-space: nowrap;
+}
+.bio {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 22px;
+}
+.glos {
+  font-size: 16px !important;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+.flow .cbx:has(.glos) {
+  flex: none;
+}
+.sp1 h4 ~ h4,
+.lvh {
+  border-top: 2px solid #7a1c1c;
+  padding-top: 5px;
+}
+.page .lvh {
+  margin: 12px 0 6px;
+  font-size: 14px;
+}
+.cbx > div:nth-child(2) > .lvh {
+  border-top: 0;
+  margin-top: 4px;
+  padding-top: 0;
+}
+.spd {
+  margin-bottom: 9px;
+}
+.spd i {
+  color: #5e4a3a;
+}
+.page .up {
   color: #7a1c1c;
+}
+.page .opt {
+  padding-left: 14px;
 }
 .wp + .wp {
   margin-top: 2px;
@@ -1806,6 +1852,7 @@ button:focus-visible {
 }
 .ph h2 {
   font-size: 27px;
+  white-space: nowrap;
 }
 .ph span {
   letter-spacing: 0.16em;
@@ -1887,8 +1934,17 @@ button:focus-visible {
     font-size: 12px;
     padding: 3.5px 8px;
   }
+  .nc b {
+    font-size: 12.5px;
+  }
+  .tools .pill,
+  .tools .nav {
+    font-size: 11.5px;
+    padding-inline: 9px;
+  }
   .tools .chip {
-    padding: 5px 8px;
+    padding: 5px 7px;
+    font-size: 11.5px;
   }
   .many .cq {
     font-size: 11.5px;
