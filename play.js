@@ -14,7 +14,7 @@ const loadDice = () =>
       (f) =>
         new Promise((ok, no) => {
           const s = document.createElement("script");
-          s.src = `assets/dice/${f}.js?v=5`;
+          s.src = `assets/dice/${f}.js?v=6`;
           s.async = false; // in this order
           s.onload = ok;
           s.onerror = no;
@@ -29,7 +29,8 @@ async function throwReal(set) {
   try {
     if (calm) throw 0;
     await loadDice();
-    DICE.sound_on();
+    // the first throw waits for the sound, but never long
+    await Promise.race([DICE.sound_on(), new Promise((ok) => setTimeout(ok, 1500))]);
     $("felt").classList.add("on");
     table ||= new DICE.dice_box($("felt"));
     table.setDice(set.map((d) => "1d" + d).join("+"));

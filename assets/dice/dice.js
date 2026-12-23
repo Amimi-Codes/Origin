@@ -844,7 +844,7 @@ const DICE = (function() {
         if (!window.AudioContext) return;
         if (sound) return sound.resume();
         sound = new AudioContext();
-        mp3.then((b) => sound.decodeAudioData(b)).then((b) => (clack = b)).catch(() => {});
+        return mp3.then((b) => sound.decodeAudioData(b)).then((b) => (clack = b)).catch(() => {});
     }
     function bounce(dice, now) {
         var v = dice.body.velocity, was = dice.was || v,
