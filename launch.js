@@ -63,11 +63,11 @@ const noise = {},
   BEHIND = { build: "adventure", ready: "square", quick: "mystery", random: "tavern" };
 let air,
   want = m ? BEHIND[m] : "tavern",
-  loud = m ? 0.225 : 0.3,
+  loud = 0.225,
   muted = false,
   song = {};
 const load = (f) =>
-  (noise[f] ||= fetch(`assets/sounds/${f}.mp3?v=19`)
+  (noise[f] ||= fetch(`assets/sounds/${f}.mp3?v=20`)
     .then((r) => r.arrayBuffer())
     .then((b) => air.decodeAudioData(b))
     .then((b) => ((noise[f] = b), music()))
@@ -111,7 +111,7 @@ if (window.AudioContext) {
     document.addEventListener(k, (e) => air.state != "running" && air.resume().then(() => e.target.closest?.(".portal") || music()));
   document.addEventListener("visibilitychange", () => (document.hidden ? air.suspend() : air.resume().then(music)));
   document.querySelectorAll(".portal").forEach((p, i) => {
-    const shimmer = () => busy || play("fairy", 0.3, [1, 1.122, 0.891, 1.335][i]);
+    const shimmer = () => busy || play("fairy", 0.225, [1, 1.122, 0.891, 1.335][i]);
     p.addEventListener("pointerenter", (e) => e.pointerType == "mouse" && shimmer());
     p.addEventListener("focus", () => p.matches(":focus-visible") && shimmer());
   });
@@ -141,10 +141,9 @@ document.addEventListener("click", (e) => e.target.closest("[data-music]") && ju
 // into the portal: bells, while one tune gives way to the next
 function swirl(mode) {
   want = BEHIND[mode];
-  loud = 0.225;
   if (!air) return;
   load(want);
-  air.resume().then(() => play("portal", 0.6));
+  air.resume().then(() => play("portal", 0.45));
   if (song.name != want) fadeSong();
   setTimeout(() => ((busy = false), music()), 2400);
 }

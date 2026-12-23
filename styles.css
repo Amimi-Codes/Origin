@@ -3294,7 +3294,7 @@ select.in {
   flex: none;
   width: calc(34 * var(--s));
   height: calc(34 * var(--s));
-  background: url("assets/icons/icons.png?v=19") calc(var(--x) * -34 * var(--s)) calc(var(--y) * -34 * var(--s)) / calc(544 * var(--s)) auto;
+  background: url("assets/icons/icons.png?v=20") calc(var(--x) * -34 * var(--s)) calc(var(--y) * -34 * var(--s)) / calc(544 * var(--s)) auto;
   image-rendering: pixelated;
   vertical-align: middle;
 }
@@ -3394,7 +3394,7 @@ select.in {
   flex: none;
   width: calc(96 * var(--s));
   height: calc(96 * var(--s));
-  background: url("assets/icons/record.png?v=19") 0 0 / 100% calc(2400 * var(--s));
+  background: url("assets/icons/record.png?v=20") 0 0 / 100% calc(2400 * var(--s));
   image-rendering: pixelated;
   animation: spin 1.8s steps(24) infinite;
 }
@@ -3523,5 +3523,10 @@ select.in {
   }
   .rr:has(> div + div > em) > div:not(:only-child) {
     max-width: none;
+  }
+}
+@media (min-width: 560px) {
+  .rr > div + div:not(:only-child) {
+    max-width: 380px;
   }
 }

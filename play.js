@@ -19,6 +19,13 @@ const rolls = (t, what, save = (/^DC \d+ [A-Z]{3}/.exec(t) || [""])[0]) => {
     return b;
   });
 };
+// What a successful save still takes, for things that aren't stopped by one
+const halved = (n) => {
+  const t = BRIEF_TXT[n] || "";
+  if (/Save: half the first/.test(t)) return "half the first damage";
+  if (["Breath Weapon", "Arms of Hadar"].includes(n) || /Save: half|half on a success/.test(t)) return "half damage";
+  return sub() == "Evoker" && info(n)?.[1] === 0 ? "half damage" : ""; // Potent Cantrip
+};
 let trayT, table;
 // The 3D dice (github.com/sarahRosannaBusch/dice, MIT) load once a character is ready to play
 const loadDice = () =>
@@ -27,7 +34,7 @@ const loadDice = () =>
       (f) =>
         new Promise((ok, no) => {
           const s = document.createElement("script");
-          s.src = `assets/dice/${f}.js?v=19`;
+          s.src = `assets/dice/${f}.js?v=20`;
           s.async = false; // in this order
           s.onload = ok;
           s.onerror = no;
@@ -89,7 +96,7 @@ async function throwDice(what, text, note = () => "", { hit = null, save = "", f
     kinds = parts.map((p) => (parts.length > 1 ? sum(p) + " " : "") + p.type).join(" + "),
     [, dc, ab] = /DC (\d+) (\w+)/.exec(save) || [],
     box = (t, big, unit, how, extra = "", bad = false) => `<div${bad ? ' class="nat1"' : ""}>${t ? `<u>${t}</u>` : ""}<p><strong>${big}</strong> ${unit}</p><p class="how">${how}</p>${extra ? `<em>${extra}</em>` : ""}</div>`;
-  tray.innerHTML = `<b>${esc(what)}</b><div class="rr">${hit == null ? "" : box("To hit", d20 + hit, "", `d20: ${d20} <i>${sg(hit)}</i>`, { 20: "Critical hit!", 1: "Natural 1: a miss" }[d20], d20 == 1)}${dc ? box("Target saves", dc, ab, "to beat") : ""}${box(hit != null || dc ? "Damage" : "", total, kinds, parts.map((p) => `${p.n > 1 ? p.n : ""}d${p.d}: ${p.got.join(" + ")}${p.m ? ` <i>${sg(p.m)}</i>` : ""}`).join("<br>"), d20 == (/On a miss/.test(fx) ? 20 : 1) ? "" : fx, hit == null && parts[0].d == 20 && parts[0].got[0] == 1)}</div>${says ? `<em${/^Natural 1\b/.test(says) ? ' class="nat1"' : ""}>${says}</em>` : ""}`;
+  tray.innerHTML = `<b>${esc(what)}</b><div class="rr">${hit == null ? "" : box("To hit", d20 + hit, "", `d20: ${d20} <i>${sg(hit)}</i>`, { 20: "Critical hit!", 1: "Natural 1: a miss" }[d20], d20 == 1)}${dc ? box("Target saves", dc, ab, "to beat", halved(what) && `If it saves: ${halved(what)}`) : ""}${box(hit != null || dc ? "Damage" : "", total, kinds, parts.map((p) => `${p.n > 1 ? p.n : ""}d${p.d}: ${p.got.join(" + ")}${p.m ? ` <i>${sg(p.m)}</i>` : ""}`).join("<br>"), d20 == (/On a miss/.test(fx) ? 20 : 1) ? "" : fx, hit == null && parts[0].d == 20 && parts[0].got[0] == 1)}</div>${says ? `<em${/^Natural 1\b/.test(says) ? ' class="nat1"' : ""}>${says}</em>` : ""}`;
   tray.classList.add("on");
   trayT = setTimeout(clearDice, 12000);
   throwDice.busy = false;
@@ -298,7 +305,7 @@ async function useDice(h, n, t, U, dice, redo) {
   if (TRADES.includes(n)) return act(h, n, t, U, redo);
   if (key) spend(key, c ? c[1] : 1);
   redo();
-  const got = await throwDice(n, dice, () => (key ? `${left()} ${key == n ? "" : UNIT[key].replace(/ use$/, "") + " "}left` : ""));
+  const got = await throwDice(n, dice, () => (key ? `${left()} ${key == n ? "" : UNIT[key].replace(/ use$/, "") + " "}left` : ""), { save: (/DC \d+ [A-Z]{3}(?= save for half)/.exec(t) || [""])[0] });
   if (n == "Tireless" && got != null) {
     S.tp = Math.max(S.tp || 0, got);
     redo();

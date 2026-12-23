@@ -249,12 +249,15 @@ function goTo(n) {
 }
 function steps() {
   const ok = ST.map((n) => !need(n).length),
-    all = ok.every(Boolean);
+    all = ok.every(Boolean),
+    // changing a finished hero: the species stays, unless something there needs an answer
+    skip = !!S.edit && S.t > 1 && ok[0];
   return `<div class="p sts"><div class="k">Character creation${PHONE.matches ? '<button class="nav" data-tav>◀ Tavern</button>' : ""}</div><div class="bar"><i style="width:${(ST.filter((_, i) => S.seen[i + 1] && ok[i] && (i < ST.length - 1 || all)).length / ST.length) * 100}%"></i></div><div class="st">${ST.map((n, i) => {
+    if (skip && !i) return "";
     const k = i + 1,
       seen = !!S.seen[k],
       fine = ok[i] && (n != "Summary" || all);
-    return `<button class="s ${k == S.t ? "on" : ""} ${seen && fine ? "dn" : ""} ${seen && !fine && k != S.t ? "todo" : ""}" data-st="${k}" ${seen ? "" : "disabled"} title="${!seen ? "Not there yet" : fine ? n : n == "Summary" ? "Finish the other steps to see it" : still(need(n))}"><b>${seen && !fine && k != S.t ? "!" : k}</b>${n}</button>`;
+    return `<button class="s ${k == S.t ? "on" : ""} ${seen && fine ? "dn" : ""} ${seen && !fine && k != S.t ? "todo" : ""}" data-st="${k}" ${seen ? "" : "disabled"} title="${!seen ? "Not there yet" : fine ? n : n == "Summary" ? "Finish the other steps to see it" : still(need(n))}"><b>${seen && !fine && k != S.t ? "!" : k - skip}</b>${n}</button>`;
   }).join("")}</div></div>`;
 }
 // The big button: choose, then the next dropdown, then the next step
@@ -285,6 +288,7 @@ function back() {
   const R = rows(ST[S.t - 1]),
     i = R.findIndex((r) => r.id == S.row);
   if (i > 0) return show(R[i - 1].id);
+  if (S.edit && S.t == 2) return goTo("Summary");
   const n = ST[S.t - 2];
   to(n, rows(n).at(-1).id);
 }
@@ -432,6 +436,7 @@ function rd() {
 $("x2").onclick = () => $("m2").classList.remove("on");
 $("v").addEventListener("click", (e) => {
   const b = e.target.closest("[data-st]");
+  if (b?.matches("[data-edit]")) S.edit = true;
   if (b) goTo(ST[b.dataset.st - 1]);
   if (e.target.closest("[data-tav]")) tavern();
 });
