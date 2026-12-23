@@ -2644,6 +2644,48 @@ button:focus-visible {
   .dab {
     grid-template-columns: repeat(3, 1fr);
   }
+  .dash .cbx {
+    padding: 0 14px;
+  }
+  details + details {
+    border-top: 1px solid var(--ln);
+  }
+  details[open] {
+    padding-bottom: 14px;
+  }
+  .dash summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 50px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .dash summary::-webkit-details-marker {
+    display: none;
+  }
+  .dash summary h3 {
+    flex: 1;
+    margin: 0;
+    font-size: 13px;
+  }
+  .dash summary span {
+    color: var(--mute);
+    font-weight: 800;
+  }
+  .dash summary::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin: 0 4px;
+    border: solid var(--g);
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+    transition: 0.15s;
+  }
+  .dash [open] > summary::after {
+    rotate: -135deg;
+  }
   /* three, then two and a wide one for hit points */
   .dvi {
     grid-template-columns: repeat(12, 1fr);
