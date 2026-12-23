@@ -645,7 +645,7 @@ const GL = {
   "Hit points": "How much damage you can take. At 0 you fall unconscious and start making death saves.",
   "Armor class": "How hard you are to hit. An attack hits if its roll equals or beats your AC.",
   Initiative: "Added to your d20 roll at the start of a fight to decide who goes first.",
-  Proficiency: "You're trained in it: add your proficiency bonus (+2 at level 1, more later) to the roll.",
+  Proficiency: "You're proficient in it: add your proficiency bonus (+2 at level 1, more later) to the roll.",
   Cantrips: "Spells you can cast as often as you like, without using up a spell slot.",
   "Prepared spells": "The levelled spells you have ready. Casting one uses a spell slot, and slots come back after a long rest (a short rest for Warlocks).",
   "Level 1 spells": "Stronger spells that use a spell slot. You get your slots back after a long rest.",

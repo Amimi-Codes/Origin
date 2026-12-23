@@ -49,7 +49,7 @@ const F = {
     [1, "🎶", "Bardic Inspiration", "Bonus action: give a creature within 60 ft a die (d6, d8 at level 5, d10 at level 10) to add to a failed d20 roll. Uses equal your CHA modifier."],
     [1, "✨", "Spellcasting", "Cast Bard spells with Charisma. Swap one prepared spell each level."],
     [2, "🎓", "Expertise", "Double your proficiency bonus in two skills, and two more at level 9."],
-    [2, "🃏", "Jack of All Trades", "Add half your proficiency bonus to skill checks you aren't trained in."],
+    [2, "🃏", "Jack of All Trades", "Add half your proficiency bonus to skill checks you aren't proficient in."],
     [5, "🎵", "Font of Inspiration", "Regain all Bardic Inspiration on a short or long rest, or spend a spell slot to regain one use."],
     [7, "🔇", "Countercharm", "Reaction: when you or someone within 30 ft fails a save against being Charmed or Frightened, they reroll with Advantage."],
     [10, "📚", "Magical Secrets", "New prepared spells can come from the Bard, Cleric, Druid and Wizard lists."],
@@ -68,7 +68,7 @@ const F = {
     [1, "🌲", "Primal Order", "Your sacred role: Magician or Warden."],
     [2, "🐻", "Wild Shape", "Bonus action: become a Beast you know for hours equal to half your level. You keep your own HP and gain temporary HP equal to your Druid level. Two uses (three at level 6)."],
     [2, "🐾", "Wild Companion", "Spend a spell slot or a Wild Shape use to cast Find Familiar without components."],
-    [5, "🌱", "Wild Resurgence", "Once per turn, trade a spell slot for a Wild Shape use. Once per long rest, do the reverse for a level 1 slot."],
+    [5, "🌱", "Wild Resurgence", "When you're out of Wild Shape uses, trade a spell slot for one. Once per long rest, do the reverse for a level 1 slot."],
     [7, "🌪️", "Elemental Fury", "Your chosen boost: Potent Spellcasting or Primal Strike."],
   ],
   Fighter: [

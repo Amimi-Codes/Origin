@@ -2887,13 +2887,12 @@ button.rl:hover {
   font-size: 13px;
   overflow-wrap: anywhere;
 }
-/* the table the 3D dice roll across: covers the screen, clicks go through it */
+/* the table the 3D dice roll across: covers the screen, so a click only puts the dice away */
 .felt {
   position: fixed;
   inset: 0;
   z-index: 39;
   overflow: hidden;
-  pointer-events: none;
   background: #0007;
   opacity: 0;
   visibility: hidden;
@@ -2927,8 +2926,83 @@ button.rl:hover {
 .wsf p {
   margin-top: 4px;
 }
-.dl .dim {
+.wsf .nav {
+  margin-top: 8px;
+}
+body:has(.felt.on) .tip {
+  display: none;
+}
+/* use a feature, cast a spell */
+.dl .fx {
+  flex-wrap: wrap;
+}
+.dl button.act:not(.bub),
+.dl button.go1:not(.bub) {
+  flex: none;
+  width: auto;
+  margin: 3px 0 6px 3px;
+  padding: 3px 12px;
+  border: 1.5px solid var(--g);
+  border-radius: 10px;
+  color: var(--g);
+  font: 800 12px Nunito;
+}
+.dl button.go1:not(.bub) {
+  margin: 1px 0 1px 7px;
+  padding: 1px 8px;
+  border-radius: 8px;
+  border-width: 1px;
+  font-size: 11px;
+}
+.dl button.act:disabled {
   opacity: 0.45;
+}
+.fx .act {
+  order: 3;
+}
+.fx:has(.act)::after {
+  content: "";
+  order: 2;
+  flex-basis: 100%;
+}
+.cst {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ln);
+  border-radius: 14px;
+  background: #0003;
+}
+.cst .chips {
+  margin: 8px 0;
+}
+.cst .chip i {
+  margin-left: 4px;
+  font-style: normal;
+  font-weight: 600;
+  opacity: 0.75;
+}
+.cst .chip:disabled {
+  opacity: 0.4;
+}
+.cst p {
+  margin: 4px 0 8px;
+}
+#m2b .cst .row,
+#m2b .row:has(#ayes) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+#cgo,
+#ayes {
+  width: auto;
+  min-width: 130px;
+  margin: 0;
+  padding: 9px 26px;
+}
+.crl {
+  font-size: 15px;
 }
 .dl .trk {
   margin-left: 5px;
