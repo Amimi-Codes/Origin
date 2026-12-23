@@ -3294,7 +3294,7 @@ select.in {
   flex: none;
   width: calc(34 * var(--s));
   height: calc(34 * var(--s));
-  background: url("assets/icons/icons.png?v=17") calc(var(--x) * -34 * var(--s)) calc(var(--y) * -34 * var(--s)) / calc(544 * var(--s)) auto;
+  background: url("assets/icons/icons.png?v=18") calc(var(--x) * -34 * var(--s)) calc(var(--y) * -34 * var(--s)) / calc(544 * var(--s)) auto;
   image-rendering: pixelated;
   vertical-align: middle;
 }
@@ -3394,18 +3394,18 @@ select.in {
   flex: none;
   width: calc(96 * var(--s));
   height: calc(96 * var(--s));
-  background: url("assets/icons/record.png?v=17") 0 0 / calc(2400 * var(--s)) 100%;
+  background: url("assets/icons/record.png?v=18") 0 0 / 100% calc(2400 * var(--s));
   image-rendering: pixelated;
   animation: spin 1.8s steps(24) infinite;
 }
 @keyframes spin {
   to {
-    background-position-x: calc(-2304 * var(--s));
+    background-position-y: calc(-2304 * var(--s));
   }
 }
 .rec1.off {
   animation: none;
-  background-position-x: calc(-2304 * var(--s));
+  background-position-y: calc(-2304 * var(--s));
 }
 .tt:hover .rec1 {
   filter: brightness(1.12);

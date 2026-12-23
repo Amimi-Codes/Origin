@@ -278,12 +278,13 @@ def record():
         dot(im, 82, 13, 5.2, (steel[0], steel[2], steel[4]))
         return im
 
-    strip = np.concatenate([frame(k, True) for k in range(N)] + [frame(0, False)], 1).astype("uint8")
+    # stacked downwards: the web host shrinks any picture wider than 1600
+    strip = np.concatenate([frame(k, True) for k in range(N)] + [frame(0, False)], 0).astype("uint8")
     a = np.full(strip.shape[:2], 255, "uint8")
     for f in range(N + 1):  # the corner pixels are missing, like the panels'
         for i, j in ((0, 0), (0, 1), (1, 0)):
             for yy, xx in ((i, j), (i, S - 1 - j), (S - 1 - i, j), (S - 1 - i, S - 1 - j)):
-                a[yy, f * S + xx] = 0
+                a[f * S + yy, xx] = 0
     Image.fromarray(np.dstack([strip, a])).quantize(128, method=Image.FASTOCTREE, dither=0).save(f"{HERE}/record.png", optimize=True)
 
 
