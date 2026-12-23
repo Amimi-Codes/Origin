@@ -138,7 +138,7 @@ const rg = (a, c) => {
   return `<div tabindex="0" class="ring ${k == 0 ? "a" : k == 1 ? "b" : ""}" style="--p:${k == 0 ? 100 : k == 1 ? 72 : 20}"><i>${a}<small>${k == 0 ? "Primary" : k == 1 ? "Support" : ""}</small></i>${abTip(a)}</div>`;
 };
 const many = (n, one, more) => `${n} more ${n == 1 ? one : more || one + "s"}`;
-const hero = (icon) => `<div class="hero">${ch(look(S.s, S.p.c == null && S.t < 2 ? null : CL[S.c][5]))}${icon ? `<div class="badge">${icon}</div>` : ""}</div>`;
+const hero = () => `<div class="hero">${ch(look(S.s, S.p.c == null && S.t < 2 ? null : CL[S.c][5]))}</div>`;
 
 // ---- steps ----
 // Every step is one page of dropdowns. Each dropdown is
@@ -219,16 +219,12 @@ function steps() {
     return `<button class="s ${k == S.t ? "on" : ""} ${seen && fine ? "dn" : ""} ${seen && !fine && k != S.t ? "todo" : ""}" data-st="${k}" ${seen ? "" : "disabled"} title="${!seen ? "Not there yet" : fine ? n : n == "Summary" ? "Finish the other steps to see it" : still(need(n))}"><b>${seen && !fine && k != S.t ? "!" : k}</b>${n}</button>`;
   }).join("")}</div></div>`;
 }
-// The big button: choose, then the next unfinished dropdown, then the next step
+// The big button: choose, then the next dropdown, then the next step
 function onward(R, r) {
   const n = ST[S.t - 1];
   if (looking(n)) return [`Choose ${[spName(), cls(), BG[S.b][0]][S.t - 1]}`, choose];
-  // everything else is done already: straight back to the finished character
-  const end = S.seen[ST.length] && ST.every((x) => x == n || !need(x).length),
-    dest = end ? "Summary" : ST[S.t],
-    open = (x) => x != r && x.left.length,
-    then = PHONE.matches ? R[R.indexOf(r) + 1] : R.slice(R.indexOf(r) + 1).find(open) || R.find(open),
-    label = then ? `Next: ${then.t} ▶` : dest == "Summary" ? "See my character ▶" : `Continue to ${dest.toLowerCase()} ▶`;
+  const then = (r && R[R.indexOf(r) + 1]) || R.find((x) => x != r && x.left.length),
+    label = then ? `Next: ${then.t} ▶` : `Continue to ${ST[S.t].toLowerCase()} ▶`;
   const more = r && r.next && r.next();
   if (more) return ["Next choice ▶", more];
   if (r && r.left.length)
@@ -237,13 +233,12 @@ function onward(R, r) {
       $("v").classList.add("tried");
       tell(still(r.left), "say2");
     }, 1];
-  return [label, () => (then ? show(then.id) : goTo(dest))];
+  return [label, () => (then ? show(then.id) : goTo(ST[S.t]))];
 }
 function choose() {
   const k = PK[ST[S.t - 1]];
   S.p[k] = S[k];
   sm();
-  if (!PHONE.matches) return show(null);
   const next = rows(ST[S.t - 1])[1];
   next ? show(next.id) : goTo(ST[S.t]);
 }
@@ -274,10 +269,11 @@ function page() {
   if (S.row == null || (!S.row && PHONE.matches) || (S.row && !R.some((r) => r.id == S.row))) S.row = (R.find((r) => r.left.length) || R[0]).id;
   const r = R.find((x) => x.id == S.row),
     d = r ? r.draw(r) : { body: "" },
+    body = d.body + (d.bar || ""),
     [label, go, wait] = onward(R, r);
-  $("v").innerHTML = `<div class="spw"><div class="col">${steps()}${d.side || hero(["", CL[S.c][1], BG[S.b][1]][S.t - 1])}</div>
-<div class="p acc">${PHONE.matches ? `<section class="ac open"><h2>${r.t}</h2><div class="ab">${d.body}</div></section>` : R.map((x) => `<section class="ac ${x == r ? "open" : ""}"><h3><button class="ah" data-row="${x.id}" aria-expanded="${x == r}"><b>${x.t}</b><span>${x.v || ""}</span><em class="${x.left.length ? "" : "ok"}">${x.left.length ? "To do" : "✔"}</em></button></h3>${x == r ? `<div class="ab" data-of="${S.t + S.row}">${d.body}</div>` : ""}</section>`).join("")}
-<div class="foot">${d.bar || ""}${PHONE.matches && (S.t > 1 || r != R[0]) ? '<button class="nav" id="bk" aria-label="Back one page">◀ Back</button>' : ""}<div class="abv"><div class="say" id="say2" role="alert"></div><button class="cta ${wait ? "wait" : ""}" id="go">${label}</button></div></div></div></div>`;
+  $("v").innerHTML = `<div class="spw"><div class="col">${steps()}${d.side || hero()}</div>
+<div class="p acc">${PHONE.matches ? `<section class="ac open"><h2>${r.t}</h2><div class="ab">${body}</div></section>` : R.map((x) => `<section class="ac ${x == r ? "open" : ""}"><h3><button class="ah" data-row="${x.id}" aria-expanded="${x == r}"><b>${x.t}</b><span>${x.v || ""}</span><em class="${x.left.length ? "" : "ok"}">${x.left.length ? "To do" : "✔"}</em></button></h3>${x == r ? `<div class="ab" data-of="${S.t + S.row}">${body}</div>` : ""}</section>`).join("")}
+<div class="foot">${PHONE.matches && (S.t > 1 || r != R[0]) ? '<button class="nav" id="bk" aria-label="Back one page">◀ Back</button>' : ""}<div class="abv"><div class="say" id="say2" role="alert"></div><button class="cta ${wait ? "wait" : ""}" id="go">${label}</button></div></div></div></div>`;
   $("go").onclick = go;
   if ($("bk")) $("bk").onclick = back;
   document.querySelectorAll("[data-row]").forEach(
@@ -315,7 +311,7 @@ const each = (q, f) => document.querySelectorAll(q).forEach((b) => (b.onclick = 
 function grid(what, k, list, text, tile, info, on) {
   const show = list.map((x, i) => [x, i]).filter(([x]) => hits(...text(x)));
   return {
-    body: `<div class="pick"><div>${find(what)}<div class="cl ${k == "s" ? "faces" : ""}">${show.map(([x, i]) => `<button class="ci ${i == S[k] ? "on" : ""}" data-i="${i}" aria-pressed="${i == S[k]}">${tile(x, i)}</button>`).join("") || `<p class="note none">No ${what} match “${esc(S.q)}”.</p>`}</div></div>${PHONE.matches ? hero(k == "s" ? "" : list[S[k]][1]) : ""}<div class="info">${info}</div></div>`,
+    body: `<div class="pick"><div>${find(what)}<div class="cl ${k == "s" ? "faces" : ""}">${show.map(([x, i]) => `<button class="ci ${i == S[k] ? "on" : ""}" data-i="${i}" aria-pressed="${i == S[k]}">${tile(x, i)}</button>`).join("") || `<p class="note none">No ${what} match “${esc(S.q)}”.</p>`}</div></div>${PHONE.matches ? hero() : ""}<div class="info">${info}</div></div>`,
     on() {
       each(".ab [data-i]", (d) => (S[k] = +d.i));
       if (on) on();
@@ -455,17 +451,17 @@ function abl() {
     c = CL[S.c],
     // background bonus plus anything from feats
     up = (a) => fin(a) - o.s[a];
-  const row = (a) => {
+  const card = (a) => {
     const k = c[3].indexOf(a);
-    return `<div class="ar ${k >= 0 ? "rec" : ""}"><div><b>${AN2[a][0]}</b><small>${AN2[a][1]}</small>${k >= 0 ? `<em>★ ${k ? "Support" : "Primary"}</em>` : ""}</div><div class="sp"><button data-d="${a}-" aria-label="Lower ${AN2[a][0]}" ${o.s[a] <= 8 ? "disabled" : ""}>−</button><span>${o.s[a]}</span><button data-d="${a}+" aria-label="Raise ${AN2[a][0]}" ${o.s[a] >= 15 || COST[o.s[a] + 1] - COST[o.s[a]] > left ? "disabled" : ""}>+</button></div><div class="bn">${up(a) ? "+" + up(a) : ""}</div><div class="fv"><b>${fin(a)}</b><small>${sg(md(a))}</small></div></div>`;
+    return `<div class="ar ${k >= 0 ? "rec" : ""}"><h4>${AN2[a][0]}${k >= 0 ? `<em>★ ${k ? "Support" : "Primary"}</em>` : ""}</h4><p>${USE[a]}</p><div class="sp"><button data-d="${a}-" aria-label="Lower ${AN2[a][0]}" ${o.s[a] <= 8 ? "disabled" : ""}>−</button><span>${o.s[a]}</span><button data-d="${a}+" aria-label="Raise ${AN2[a][0]}" ${o.s[a] >= 15 || COST[o.s[a] + 1] - COST[o.s[a]] > left ? "disabled" : ""}>+</button></div><small>score ${fin(a)}${up(a) ? `<i>+${up(a)} bonus</i>` : ""}</small><strong>${sg(md(a))}</strong></div>`;
   };
   const chip = (d, on, t) => `<button class="chip ${on ? "on" : ""}" aria-pressed="${!!on}" ${d}>${t}</button>`,
-    to2 = (k) => `<div class="note">+${k} to</div><div class="chips">${L.map((a) => chip(`data-p="${k}:${a}"`, o["p" + k] == a, a)).join("")}</div>`;
+    to2 = (k) => `<div class="chips"><span class="note">+${k} to</span>${L.map((a) => chip(`data-p="${k}:${a}"`, o["p" + k] == a, a)).join("")}</div>`;
   return {
-    side: `${hero(c[1])}<div class="p"><div class="boxes three">${box(maxHP(), "Hit points", "#e58fb6")}${box(acOf(eqOpts()[S.eq] || eqOpts()[0]), "Armor class", "#f3c26b")}${box(sg(initiative()), "Initiative", "#9fe0d0")}</div></div>`,
-    body: `<div class="abs"><div><div class="k">Points remaining</div><div class="pips">${Array.from({ length: 27 }, (_, i) => `<i class="${i < 27 - left ? "u" : ""}"></i>`).join("")}</div><div class="note"><b style="color:var(--g)">${left}</b> of 27 · scores range 8–15 before bonuses</div>
-<div class="row"><button class="nav" id="rc">★ Recommended for ${c[0]}</button><button class="nav" id="rs">Reset</button></div>
-<div class="k gap">${BG[S.b][0]} bonus${q("Ability bonus")}</div><div class="chips">${chip('data-m="21"', o.m == 21, "+2 / +1")}${chip('data-m="111"', o.m == 111, "+1 / +1 / +1")}</div>${o.m == 21 ? to2(2) + to2(1) : `<div class="note">+1 to ${L.join(", ")}</div>`}</div><div>${AB.map(row).join("")}</div></div>`,
+    side: `${hero()}<div class="p"><div class="boxes three">${box(maxHP(), "Hit points", "#e58fb6")}${box(acOf(eqOpts()[S.eq] || eqOpts()[0]), "Armor class", "#f3c26b")}${box(sg(initiative()), "Initiative", "#9fe0d0")}</div></div>`,
+    body: `<div class="abs"><div class="abt"><div class="chips"><span class="k">Points remaining</span><button class="nav" id="rc">★ Recommended</button><button class="nav" id="rs">Reset</button></div><p><b>${left}</b> of 27 · scores go from 8 to 15 before bonuses</p><div class="pips">${Array.from({ length: 27 }, (_, i) => `<i class="${i < 27 - left ? "u" : ""}"></i>`).join("")}</div></div>
+<div class="abt"><div class="chips"><span class="k">${BG[S.b][0]} bonus${q("Ability bonus")}</span>${chip('data-m="21"', o.m == 21, "+2 / +1")}${chip('data-m="111"', o.m == 111, "+1 / +1 / +1")}</div>${o.m == 21 ? to2(2) + to2(1) : `<p>+1 to ${L.join(", ")}</p>`}</div>
+${AB.map(card).join("")}</div>`,
     on() {
       each("[data-d]", ({ d }) => (o.s[d.slice(0, 3)] += d[3] == "+" ? 1 : -1));
       each("[data-m]", (d) => ((o.m = +d.m), (o.own = S.b)));
@@ -620,7 +616,7 @@ function eqp() {
   const own = (names) => attacks([0, 0, 0, names]).filter((w) => names.includes(w.n)),
     kit = (d, on, t, star, p, inf, w) => `<button class="sc qa ${on ? "on" : ""}" aria-pressed="${on}" data-e="${d}"><div class="sh"><b>${t}</b><em>${star ? "★ Recommended" : ""}</em></div><p>${p}</p>${inf}${w.length ? `<ul class="tr">${own(w).map(atk).join("")}</ul>` : ""}</button>`;
   return {
-    side: `${hero(CL[S.c][1])}<div class="p"><div class="boxes two">${box(acOf(O1[S.eq]), "Armor class", "#f3c26b")}${box(gold() + " GP", "Gold", "#e0793a")}</div></div>`,
+    side: `${hero()}<div class="p"><div class="boxes two">${box(acOf(O1[S.eq]), "Armor class", "#f3c26b")}${box(gold() + " GP", "Gold", "#e0793a")}</div></div>`,
     body: `<p>Take the standard kits and you're ready to play. The numbers are already worked out from your ability scores and features.</p><div class="k">From your class</div><div class="sg">${O1.map((o, i) => kit(i, i == S.eq, o[0], !i, `${o[1]}${o[3].length ? ` · ${o[4]} GP` : ""}`, `<div class="inf">AC ${acOf(o)}</div>`, o[3])).join("")}</div>
 <div class="k gap">From your ${b} background</div><div class="sg">${kit("b0", !S.bq, `${b} kit`, 1, `${G[0]} · ${G[2]} GP`, "", G[1])}${kit("b1", !!S.bq, "Gold only", 0, "50 GP to spend with your DM", "", [])}</div>`,
     on: () => each("[data-e]", ({ e }) => (e[0] == "b" ? (S.bq = +e[1]) : (S.eq = +e))),
@@ -689,8 +685,8 @@ function story(row) {
   }
   const pick1 = (id, t, list, v, none) => `<div><label class="k" for="${id}">${t}</label><select class="in" id="${id}">${none ? `<option value="">${none}</option>` : ""}${list.map((a) => `<option ${a == v ? "selected" : ""}>${a}</option>`).join("")}</select></div>`;
   return {
-    side: `${hero()}<div class="p" style="text-align:center"><h2 id="who">${esc(d.nm) || "Unnamed hero"}</h2><p>${spName()} ${cls()} · ${BG[S.b][0]}</p><button class="nav" id="rall">${DIE} Randomize everything here</button></div>`,
-    body: `<div class="tale"><div><label class="k" for="pl">Player name <small>(needed)</small></label><input class="in" id="pl" required pattern=".*\\S.*" maxlength="40" value="${esc(d.pl)}" placeholder="Your own name, printed on the sheet" autocomplete="off">
+    side: `${hero()}<div class="p" style="text-align:center"><h2 id="who">${esc(d.nm) || "Unnamed hero"}</h2><p>${spName()} ${cls()} · ${BG[S.b][0]}</p></div>`,
+    body: `<button class="nav" id="rall">${DIE} Randomize everything here</button><div class="tale"><div><label class="k" for="pl">Player name <small>(needed)</small></label><input class="in" id="pl" required pattern=".*\\S.*" maxlength="40" value="${esc(d.pl)}" placeholder="Your own name, printed on the sheet" autocomplete="off">
 <label class="k gap" for="nm">Character name <small>(needed)</small></label><input class="in" id="nm" required pattern=".*\\S.*" maxlength="60" value="${esc(d.nm)}" placeholder="Type one, or pick below" autocomplete="off">
 <div class="row"><span class="k">${nameSet() == NM.Drow ? "Drow" : SP[S.s].n}</span>${[["", "Any"], ["f", "Feminine"], ["m", "Masculine"], ["n", "Neutral"]].map(([v, t]) => `<button class="chip ${(d.st || "") == v ? "on" : ""}" aria-pressed="${(d.st || "") == v}" data-ns="${v}">${t}</button>`).join("")}</div>
 <div class="names">${d.names.map((x, i) => `<div class="nc ${x.n == d.nm ? "on" : ""}"><button data-nm="${i}"><b>${x.n}</b><small>${x.p}</small><small>“${x.m}”</small></button><button class="lkb" data-lk="${i}" aria-pressed="${!!x.lock}" title="Keep this name when rolling new ones">${x.lock ? "Locked" : "Lock"}</button></div>`).join("")}</div>
@@ -791,7 +787,8 @@ function build(si, li, bi, ci, lv = 1, rand = false) {
   recSpells(rand);
   S.p = { s: si, c: ci, b: bi };
   S.tk = {};
-  S.hp = null;
+  S.hp = S.ws = null;
+  S.tp = S.hd = 0;
   rollStory();
   S.seen = Object.fromEntries(ST.map((_, i) => [i + 1, 1]));
   $("m2").classList.remove("on");

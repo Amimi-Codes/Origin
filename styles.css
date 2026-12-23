@@ -162,21 +162,6 @@ h2 {
     animation: none;
   }
 }
-.badge {
-  position: absolute;
-  top: 8%;
-  right: 12%;
-  width: 74px;
-  height: 74px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 38px;
-  background: var(--glass);
-  border: 2px solid var(--g);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 0 30px #f3c26b88;
-}
 .boxes {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -704,32 +689,78 @@ h2 {
   color: var(--mute);
   font-weight: 700;
 }
+.abt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--ln);
+  border-radius: 14px;
+  background: #0003;
+}
 .ar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 30px 56px;
-  gap: 8px;
+  grid-template-columns: 128px minmax(0, 1fr) 92px 58px 36px;
   align-items: center;
-  padding: 10px 4px;
-  border-top: 1px solid var(--ln);
+  gap: 4px 10px;
+  padding: 4px 14px;
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  background: #0003;
 }
-.ar b {
+.abs .rec {
+  border-color: var(--g);
+  background: #f3c26b14;
+}
+.ar h4 {
+  margin: 0;
   font: 800 15px Cinzel;
+}
+
+.ar i {
   display: block;
+  color: #8fcf7a;
+  font: 800 12px Nunito;
 }
 .ar small {
-  display: block;
-  font-size: 11px;
   color: var(--mute);
+  font-size: 12.5px;
+}
+.ar strong {
+  font: 800 19px Cinzel;
+  text-align: right;
 }
 .ar em {
+  display: block;
   font: 800 9.5px Nunito;
   color: var(--g);
-  font-style: normal;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
-.ar.rec {
-  background: linear-gradient(90deg, #f3c26b18, transparent);
+.abs p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.abs .ar p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mute);
+  line-height: 1.3;
+}
+.abt p b {
+  color: var(--g);
+  font: 800 22px Cinzel;
+}
+.abt .chips {
+  align-items: center;
+  margin: 0;
+}
+.abt .chips .k {
+  margin-right: auto;
+}
+.abt .chips .note {
+  width: 42px;
 }
 .sp {
   display: flex;
@@ -755,39 +786,18 @@ h2 {
   text-align: center;
   font: 800 16px Cinzel;
 }
-.bn {
-  color: #8fcf7a;
-  font: 800 13px Nunito;
-  text-align: center;
-}
-.fv {
-  text-align: center;
-  border: 2px solid var(--g);
-  border-radius: 14px;
-  padding: 4px 0;
-  background: #0003;
-}
-.fv b {
-  font: 800 20px Cinzel;
-}
-.fv small {
-  color: var(--g);
-  font-weight: 800;
-}
 .pips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 12px 4px;
+  display: grid;
+  grid-template-columns: repeat(27, 1fr);
+  gap: 4px;
+  margin: 2px;
 }
 .pips i {
-  width: 13px;
-  height: 13px;
+  aspect-ratio: 1;
   transform: rotate(45deg);
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--g);
-  border: 1.5px solid var(--g);
-  box-shadow: 0 0 8px #f3c26b88;
+  border: 1.3px solid var(--g);
 }
 .pips i.u {
   background: #0003;
@@ -1216,40 +1226,17 @@ button:focus-visible {
   .bx {
     height: 50px;
   }
-  .ar {
-    padding: 4px;
-  }
-  .ar em {
-    display: block;
-  }
-  .ar > div:first-child {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: 8px;
-    align-items: baseline;
-  }
-  .ar small {
-    grid-row: 2;
-    grid-column: span 2;
-  }
-  .ar .fv small {
-    display: inline;
-    margin-left: 4px;
-  }
-  .ar .fv b {
-    display: inline;
-    font-size: 18px;
-  }
-  .pips {
-    margin: 8px 4px;
+  .abs {
+    min-height: 100%;
+    grid-template-rows: auto repeat(6, minmax(auto, 1fr));
   }
   /* name on the left, personality and backstory on the right */
   .tale .in {
-    padding: 6px 10px;
+    padding: 4px 10px;
     font-size: 13px;
   }
   .tale #nm {
-    font-size: 18px;
+    font-size: 16px;
   }
   .tale textarea.in {
     flex: 1;
@@ -1416,8 +1403,10 @@ button:focus-visible {
   background: #f3c26b1f;
 }
 .pgr {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
+  margin-top: 10px;
   gap: 8px;
   font: 800 12px Nunito;
 }
@@ -1738,21 +1727,62 @@ button:focus-visible {
   margin-top: 4px;
   padding-top: 0;
 }
+/* two spells side by side */
+.spp {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
 .spd {
-  margin-bottom: 9px;
+  padding: 7px 10px 8px;
+  border: 1px solid #2b1d16;
+  border-radius: 6px;
 }
-.spd i {
+.spd:only-child {
+  grid-column: 1 / -1;
+}
+.spd h5 {
+  margin: 0;
+  font: 700 15px Cinzel;
+}
+.spd dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 11px;
+  margin: 4px 0 6px;
+  padding: 3px 0 4px;
+  border: solid #b9a58c;
+  border-width: 1px 0;
+}
+.spd dt {
   color: #5e4a3a;
+  font-size: 10.5px;
+  line-height: 1.1;
 }
-.page .up {
-  color: #7a1c1c;
+.spd dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.2;
+}
+.page .spd p {
+  margin: 0 0 4px;
+  font-size: 14px;
+  line-height: 1.28;
+}
+.page .spd p:last-child {
+  margin: 0;
 }
 .page .opt {
-  padding-left: 22px;
-  text-indent: -9px;
+  padding-left: 11px;
+  text-indent: -11px;
 }
-.page .opt.tb {
-  text-indent: 0;
+.page .opt::before {
+  content: "• ";
+}
+.page .up b {
+  color: #7a1c1c;
 }
 .wp + .wp {
   margin-top: 2px;
@@ -1903,6 +1933,8 @@ button:focus-visible {
   #tip,
   #launch,
   .modal,
+  .tray,
+  .felt,
   .fade,
   .sum,
   .say,
@@ -2024,6 +2056,18 @@ button:focus-visible {
   }
 }
 
+/* two wide boxes, then the six abilities */
+.abs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px 10px;
+}
+.abs > * {
+  grid-column: 1 / -1;
+}
+.abt {
+  grid-column: span 3;
+}
 /* ---- steps as dropdowns ---- */
 .acc {
   display: flex;
@@ -2102,7 +2146,6 @@ button:focus-visible {
   color: #ffb27a;
 }
 .pick,
-.abs,
 .tale {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
@@ -2126,6 +2169,10 @@ button:focus-visible {
 }
 .nc button:first-child {
   padding-bottom: 8px;
+}
+#rall {
+  display: block;
+  margin: 0 auto 12px;
 }
 .tale label {
   display: block;
@@ -2277,7 +2324,6 @@ button:focus-visible {
   font-size: 11px;
   font-weight: 700;
 }
-.dash button.nor,
 .dbx:not(button) {
   cursor: help;
 }
@@ -2358,11 +2404,16 @@ button:focus-visible {
   font-size: 0.92em;
   white-space: nowrap;
 }
-.fx button:not(.bub) {
-  display: block !important;
+.fx .nor {
+  flex: 1;
+  min-width: 0;
+  padding: 1px 3px;
+  cursor: help;
 }
-.fx .trk button:not(.bub) {
-  display: grid !important;
+/* the whole text once you're in it, so every die can be reached */
+.fx .nor:focus small,
+.fx .nor:focus-within small {
+  display: block;
 }
 .dl .fx span {
   font-weight: 800;
@@ -2493,23 +2544,63 @@ button:focus-visible {
     padding: 4px 0;
   }
   .tale .gap {
-    margin-top: 6px;
+    margin-top: 3px;
+  }
+  .tale .duo {
+    margin-bottom: 5px;
   }
   .tale .fr {
-    margin-bottom: 5px;
+    margin-bottom: 4px;
   }
   .names {
     gap: 6px;
     margin: 6px 0;
   }
   .nc button:first-child {
-    padding: 5px 10px;
+    padding: 3px 10px;
   }
   .pick .cl {
     grid-template-columns: repeat(4, 1fr);
   }
+  /* the page buttons stay in sight under the cards */
+  .ab:has(.pgr) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .ab:has(.pgr) > * {
+    flex: none;
+  }
+  .ab:has(.pgr) > .sg {
+    flex: 0 1 auto;
+    min-height: 0;
+    gap: 6px;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--g) transparent;
+  }
+  [data-n].sc {
+    padding: 5px 9px;
+  }
+  [data-n] .ics {
+    margin: 3px 0;
+  }
+  .ab:has(.tale) {
+    display: flex;
+    flex-direction: column;
+  }
   .tale {
-    min-height: 100%;
+    flex: 1;
+  }
+  #rall {
+    margin-bottom: 4px;
+  }
+  .pgr {
+    margin-top: 6px;
+  }
+  .abt .nav,
+  .pgr .nav {
+    padding: 4px 12px;
   }
   .tale > :last-child {
     display: flex;
@@ -2544,7 +2635,6 @@ button:focus-visible {
 }
 @media (max-width: 900px), (max-height: 499px) {
   .pick,
-  .abs,
   .tale,
   .qs,
   .dco,
@@ -2583,12 +2673,33 @@ button:focus-visible {
     width: auto;
     height: 150px;
   }
-  .hero .badge {
-    top: 0;
-    right: 18%;
-    width: 56px;
-    height: 56px;
-    font-size: 28px;
+  .abt {
+    grid-column: 1 / -1;
+  }
+  .ar {
+    grid-template-columns: auto 1fr 40px;
+    gap: 6px 14px;
+    padding: 10px 14px;
+  }
+  .abt .chips .k {
+    flex-basis: 100%;
+  }
+  .ar h4 {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+  .ar em {
+    display: inline;
+    margin-left: 8px;
+  }
+  .ar strong {
+    grid-area: 1 / 3;
+  }
+  .ar p {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  .sp button {
+    width: 38px;
+    height: 38px;
   }
   .pick {
     gap: 10px;
@@ -2711,11 +2822,135 @@ button:focus-visible {
     width: 22px;
     height: 22px;
   }
-  .foot .pgr {
-    flex: 1 0 100%;
-    justify-content: center;
-  }
   .foot {
     flex-wrap: wrap;
   }
+}
+/* ---- dice, rests and wild shape ---- */
+button.rl,
+.dl button.rl:not(.bub) {
+  display: inline;
+  flex: none;
+  padding: 0 1px;
+  border: 0;
+  border-bottom: 1px dashed var(--g);
+  border-radius: 3px;
+  background: none;
+  color: var(--g);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+button.rl:hover {
+  background: #f3c26b33;
+}
+.tray {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 40;
+  translate: -50% 24px;
+  min-width: 230px;
+  max-width: min(520px, calc(100vw - 24px));
+  padding: 14px 22px 12px;
+  border: 2px solid var(--g);
+  border-radius: 20px;
+  background: #2a1a2c;
+  box-shadow: 0 16px 50px #000a;
+  color: var(--ink);
+  text-align: center;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+}
+.tray.on {
+  translate: -50% 0;
+  opacity: 1;
+  visibility: visible;
+  transition: 0.2s;
+}
+.tray > b {
+  font: 800 15px Cinzel;
+}
+.tray p {
+  margin: 0;
+}
+.tray strong {
+  font: 800 34px/1.1 Cinzel;
+  color: var(--g);
+}
+.tray em {
+  color: var(--g);
+  font: 800 13px Nunito;
+}
+.tray .how {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+/* the table the 3D dice roll across: covers the screen, clicks go through it */
+.felt {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  overflow: hidden;
+  pointer-events: none;
+  background: #0007;
+  opacity: 0;
+  visibility: hidden;
+  transition: 0.35s;
+}
+.felt.on {
+  opacity: 1;
+  visibility: visible;
+}
+.felt canvas {
+  display: block;
+}
+.rst {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.rst .wide {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+#rests .note {
+  margin: 8px 0 0;
+}
+.acts #rests {
+  margin: 12px 0 4px;
+}
+.wsf {
+  margin-bottom: 12px;
+}
+.wsf p {
+  margin-top: 4px;
+}
+.dl .dim {
+  opacity: 0.45;
+}
+.dl .trk {
+  margin-left: 5px;
+}
+.dhp span b {
+  white-space: nowrap;
+  color: var(--g);
+}
+.hds {
+  font-size: 18px;
+}
+.hds b {
+  color: var(--g);
+}
+#sdone {
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 10px 18px;
+}
+button.sc {
+  font-family: inherit;
+  color: inherit;
+  text-align: left;
 }

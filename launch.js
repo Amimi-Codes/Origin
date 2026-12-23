@@ -55,6 +55,7 @@ document.querySelectorAll(".portal").forEach((p) =>
     }, calm ? 550 : 2350);
   }),
 );
+if (early) early.click();
 function burst(x, y, glow) {
   soul.classList.add("gone");
   const cols = ["#fff", glow, glow, "#4ac8f0", "#a8f0f0"],
