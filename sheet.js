@@ -194,6 +194,8 @@ function tune(x, a0, short) {
     const k = typed("radiant") || typed("fire");
     if (k) put(md("CHA"), k, once && z[9] == "Attack roll", `Once per turn, add ${md("CHA")} to the damage against one target.`);
   }
+  // "3d6 + 3" in the text: page 1 and the summary show the same + 3
+  if (z[1] && z[6] != "heal" && /^\d+d\d+$/.test(z[5])) out.add = num((new RegExp(`\\b${z[5]} ([+−] \\d+)`).exec(t) || [0, "0"])[1]);
   // notes go before "with a bigger slot"
   const [first, ...rest] = t.trim().split(/\n(?=<b>Using a Higher)/);
   out.text = [[first, ...notes].join(short || (notes.length && first.includes("\n")) ? "\n" : " "), ...rest].join("\n");
@@ -540,7 +542,7 @@ function dash(list, a0, groups, U, dice) {
         n1 = z[5] ? dice(z) + (tn.add || (z[6] == "heal" && md(m) + tn.heal) ? sg(tn.add || md(m) + tn.heal) : "") : "",
         how = [z[9] == "Attack roll" ? `${sg(PB + md(m))} to hit` : / save/.test(z[9]) ? `DC ${8 + PB + md(m)} ${z[9].replace(" save", "")}` : "", n1 && (z[6] == "heal" ? `heal ${n1}` : `${n == "Eldritch Blast" && S.lv > 4 ? (S.lv > 10 ? "3 × " : "2 × ") : ""}${n1} ${z[4] == "varies" ? "" : z[4]}`), tn.range].filter(Boolean).join(" · ");
       hows[n] = how;
-      return `<li><button data-sp="${esc(n)}" ${tip(`<b>${n}${z[7] ? " ★" : ""}</b><em>${z[1] ? "Level " + z[1] : "Cantrip"} · ${z[8]} · ${tn.range} · ${z[10]}</em>${z[11] || ""}<small>Click to read the full spell</small>`)}><span>${n}${z[7] ? "&nbsp;★" : ""}</span></button><em>${z[1] ? boldDice(how) : rolls(how, n)}</em>${z[1] ? `<button class="go1" data-sp="${esc(n)}" aria-label="Cast ${esc(n)}">Cast</button>` : ""}${/^free/.test(free) ? track("Free " + n, +(/free (\d)/.exec(free) || [0, 1])[1]) : ""}</li>`;
+      return `<li><button data-sp="${esc(n)}" ${tip(`<b>${n}${z[7] ? " ★" : ""}</b><em>${z[1] ? "Level " + z[1] : "Cantrip"} · ${z[8]} · ${tn.range} · ${z[10]}</em>${z[11] || ""}<small>Click to read the full spell</small>`)}><span>${n}${z[7] ? "&nbsp;★" : ""}</span></button><em>${rolls(how, n)}</em>${z[1] ? `<button class="go1" data-sp="${esc(n)}" aria-label="Cast ${esc(n)}">Cast</button>` : ""}${/^free/.test(free) ? track("Free " + n, +(/free (\d)/.exec(free) || [0, 1])[1]) : ""}</li>`;
     };
   // big sections fold up on phones, and stay how you left them
   const open = (S.open = S.open || { "Ability scores": true }),

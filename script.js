@@ -143,7 +143,7 @@ const hero = () => `<div class="hero">${ch(look(S.s, S.p.c == null && S.t < 2 ? 
 // ---- steps ----
 // Every step is one page of dropdowns. Each dropdown is
 // { id, t title, v what's been picked, left what's still needed, draw } and
-// draw() returns { side, body, bar, on }: left column, contents, pager, handlers.
+// draw() returns { side, body, on }: left column, contents, handlers.
 const PK = { Species: "s", Class: "c", Background: "b" };
 // Working out a step drops picks that no longer fit, so put them back: only
 // what's open on screen may change them
@@ -269,7 +269,7 @@ function page() {
   if (S.row == null || (!S.row && PHONE.matches) || (S.row && !R.some((r) => r.id == S.row))) S.row = (R.find((r) => r.left.length) || R[0]).id;
   const r = R.find((x) => x.id == S.row),
     d = r ? r.draw(r) : { body: "" },
-    body = d.body + (d.bar || ""),
+    body = d.body,
     [label, go, wait] = onward(R, r);
   $("v").innerHTML = `<div class="spw"><div class="col">${steps()}${d.side || hero()}</div>
 <div class="p acc">${PHONE.matches ? `<section class="ac open"><h2>${r.t}</h2><div class="ab">${body}</div></section>` : R.map((x) => `<section class="ac ${x == r ? "open" : ""}"><h3><button class="ah" data-row="${x.id}" aria-expanded="${x == r}"><b>${x.t}</b><span>${x.v || ""}</span><em class="${x.left.length ? "" : "ok"}">${x.left.length ? "To do" : "✔"}</em></button></h3>${x == r ? `<div class="ab" data-of="${S.t + S.row}">${body}</div>` : ""}</section>`).join("")}
@@ -280,8 +280,8 @@ function page() {
     (b) =>
       (b.onclick = () => show(b.dataset.row == S.row ? "" : b.dataset.row)),
   );
+  fillPages();
   if (d.on) d.on();
-  pagerOn(rd);
   if ($("find")) {
     $("find").oninput = (e) => {
       S.q = e.target.value;
@@ -564,13 +564,11 @@ function ask(list) {
   const c = L.find((x) => x.id == S.ch),
     sel = got(c),
     big = c.opts.some((o) => o[1].length > 110),
-    pg = paged("ft" + c.id, c.opts, big ? 6 : 12),
     tag = (n) => (c.lock && c.lock.includes(n) ? (c.own.includes(n) ? "✔ Background" : "✔ Taken") : c.rec.slice(0, c.k ? 9 : c.n).includes(n) ? "★" : "");
   return {
-    bar: pg.bar,
     body: `<div class="qs ${L.length > 1 ? "" : "one"}">${L.length > 1 ? `<div class="list">${L.map((x) => `<button class="cq ${x == c ? "on" : ""} ${full(x) ? "ok" : ""}" data-ch="${x.id}"><span>${x.t}</span><b>${full(x) ? "✔" : got(x).length + "/" + x.n}</b></button>`).join("")}<button class="nav" id="ra" ${left ? "" : "disabled"}>★ Recommend the rest</button></div>` : ""}
 <div><div class="tools"><h4>${c.t} <span class="pill">${sel.length}/${c.n}</span></h4><button class="nav" id="r1">★ Recommended</button></div>${c.why ? `<p>${c.why}</p>` : ""}
-<div class="sg ${big ? "wide2" : ""}">${pg.items.map(([n, d]) => `<button class="sc qa ${sel.includes(n) ? "on" : sel.length >= c.n && c.n > 1 ? "full" : ""} ${c.lock && c.lock.includes(n) ? "lock" : ""}" data-op="${esc(n)}" aria-pressed="${sel.includes(n)}"><div class="sh"><b>${n}</b><em>${tag(n)}</em></div>${d ? `<p>${d}</p>` : ""}</button>`).join("")}</div></div></div>`,
+<div class="sg ${big ? "wide2" : ""}" data-pages="ft${c.id}">${c.opts.map(([n, d]) => `<button class="sc qa ${sel.includes(n) ? "on" : sel.length >= c.n && c.n > 1 ? "full" : ""} ${c.lock && c.lock.includes(n) ? "lock" : ""}" data-op="${esc(n)}" aria-pressed="${sel.includes(n)}"><div class="sh"><b>${n}</b><em>${tag(n)}</em></div>${d ? `<p>${d}</p>` : ""}</button>`).join("")}</div></div></div>`,
     on() {
       each("[data-ch]", (d) => (S.ch = d.ch));
       each("[data-op]", ({ op: n }) => {
@@ -798,10 +796,44 @@ function build(si, li, bi, ci, lv = 1, rand = false) {
   need("Background").length ? to("Background", "story") : to("Summary");
 }
 // Randomized Character: everything is a surprise except the ability scores,
-// which still suit the class so the hero is playable
+// which still suit the class so the hero is playable. Asks who's playing first
+function askRandom() {
+  let lv = 1;
+  $("m2t").textContent = "Randomized Character";
+  $("m2b").innerHTML = `<label class="k" for="rnm">Your name</label><input class="in" id="rnm" maxlength="40" autocomplete="given-name" placeholder="Who's playing?" value="${esc(S.d.pl || "")}"><span class="k rlk">Character level</span><div class="lvls">${Array.from({ length: 12 }, (_, i) => `<button class="sc qa" data-lv="${i + 1}"><b>${i + 1}</b></button>`).join("")}</div><p class="note">New to D&amp;D? Pick level 1.</p><button class="cta" id="rgo">${DIE} Create my hero</button>`;
+  const all = document.querySelectorAll("[data-lv]"),
+    mark = () => {
+      all.forEach((b) => (b.classList.toggle("on", b.dataset.lv == lv), b.setAttribute("aria-pressed", b.dataset.lv == lv)));
+      $("rgo").disabled = !$("rnm").value.trim();
+    };
+  all.forEach((b) => (b.onclick = () => ((lv = +b.dataset.lv), mark())));
+  $("rnm").oninput = mark;
+  $("rnm").onkeydown = (e) => e.key == "Enter" && $("rgo").click();
+  $("rgo").onclick = () => {
+    S.d.pl = $("rnm").value.trim();
+    S.lv = lv;
+    randomHero();
+  };
+  mark();
+  $("m2").classList.add("on");
+  $("rnm").focus();
+}
+// Dealt like cards: nothing comes up again until everything has had a turn
+function deal(what, n) {
+  let left;
+  try {
+    left = JSON.parse(localStorage["origin " + what]);
+  } catch (e) {}
+  if (!Array.isArray(left) || !left.length || left.some((i) => !(i >= 0 && i < n))) left = shuffle([...Array(n).keys()]);
+  const got = left.pop();
+  try {
+    localStorage["origin " + what] = JSON.stringify(left);
+  } catch (e) {}
+  return got;
+}
 function randomHero() {
-  const si = rnd(SP.length);
-  build(si, rnd(SP[si].L.length || 1), rnd(BG.length), rnd(CL.length), 1, true);
+  const si = deal("species", SP.length);
+  build(si, rnd(SP[si].L.length || 1), deal("backgrounds", BG.length), deal("classes", CL.length), S.lv, true);
 }
 // Bardic Inspiration: a few questions, then a character built from the answers
 function quiz(i = 0, ans = []) {
@@ -848,7 +880,13 @@ function fromQuiz(ans) {
 // Scale the desktop layout (see styles.css) to fill the window
 const fit = () =>
   document.documentElement.style.setProperty("--z", Math.min(innerWidth / 1280, innerHeight / 680));
-addEventListener("resize", fit);
+let sized;
+addEventListener("resize", () => {
+  fit();
+  // the pages depend on the room there is
+  clearTimeout(sized);
+  if (!PHONE.matches && document.querySelector("[data-pages]")) sized = setTimeout(rd, 120);
+});
 fit();
 rd();
 

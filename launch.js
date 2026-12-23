@@ -12,7 +12,7 @@ function enter(mode) {
   scrollTo(0, 0);
   if (mode == "ready") exm();
   if (mode == "quick") quiz();
-  if (mode == "random") randomHero();
+  if (mode == "random") askRandom();
   // Back button returns to the tavern instead of leaving the site
   // (browsers refuse history changes on file:// pages; that's fine)
   try {

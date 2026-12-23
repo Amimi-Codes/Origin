@@ -2563,21 +2563,26 @@ button:focus-visible {
     grid-template-columns: repeat(4, 1fr);
   }
   /* the page buttons stay in sight under the cards */
-  .ab:has(.pgr) {
+  .ab:has(> [data-pages]) {
     display: flex;
     flex-direction: column;
-    overflow: hidden;
   }
-  .ab:has(.pgr) > * {
+  .ab:has(> [data-pages]) > * {
     flex: none;
   }
-  .ab:has(.pgr) > .sg {
-    flex: 0 1 auto;
-    min-height: 0;
+  [data-pages] {
     gap: 6px;
-    overflow: hidden auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--g) transparent;
+  }
+  .tight .sc {
+    padding: 3px 9px;
+  }
+  .tight .ics {
+    margin: 1px 0;
+  }
+  .tight[data-pages^="sp"] .sh b {
+    white-space: nowrap;
+    font-size: 11.5px;
+    letter-spacing: -0.02em;
   }
   [data-n].sc {
     padding: 5px 9px;
@@ -2948,8 +2953,8 @@ body:has(.felt.on) .tip {
   font: 800 12px Nunito;
 }
 .dl button.go1:not(.bub) {
-  margin: 1px 0 1px 7px;
-  padding: 1px 8px;
+  margin: 1px 0 1px 5px;
+  padding: 1px 5px;
   border-radius: 8px;
   border-width: 1px;
   font-size: 11px;
@@ -3001,8 +3006,17 @@ body:has(.felt.on) .tip {
   margin: 0;
   padding: 9px 26px;
 }
-.crl {
-  font-size: 15px;
+.tray .nav {
+  display: block;
+  margin: 10px auto 2px;
+}
+.rlk {
+  display: block;
+  margin: 16px 0 8px;
+}
+.lvls .sc.on {
+  border-color: var(--g);
+  background: #f3c26b33;
 }
 .dl .trk {
   margin-left: 5px;
@@ -3027,4 +3041,9 @@ button.sc {
   font-family: inherit;
   color: inherit;
   text-align: left;
+}
+
+/* keep a gap between a spell name and its details */
+.dash .dl li > em:not(#z) {
+  margin-left: 8px;
 }

@@ -55,34 +55,16 @@ function wild() {
     cr = crs.includes(S.ff) ? S.ff : "all",
     rec = formRec(),
     chip = (on, d, t) => `<button class="chip ${on ? "on" : ""}" aria-pressed="${on}" ${d}>${t}</button>`;
-  // fill pages group by group: a page holds four rows of cards, headings included
-  const pages = [];
-  let room = 0;
-  for (const c of crs.filter((c) => cr == "all" || c == cr))
-    for (const h of homes.filter((h) => !S.fh[h])) {
-      const g = pool.filter((b) => b[1] == c && home(b) == h);
-      for (let i = 0; i < g.length; i += 4) {
-        const fresh = room < (i ? 1 : 1.3);
-        if (fresh) {
-          pages.push([]);
-          room = 4.4;
-        }
-        if (fresh || !i) {
-          pages.at(-1).push([`CR ${crText(c)} · ${HOME[h][0]} ${HOME[h][1]}`, []]);
-          room -= 0.3;
-        }
-        pages.at(-1).at(-1)[1].push(...g.slice(i, i + 4));
-        room -= 1;
-      }
-    }
-  const pg = paged("wild", pages, 1),
-    card = (b) => `<div class="sc ${sel.includes(b[0]) ? "on" : sel.length >= n ? "full" : ""}" data-n="${b[0]}" tabindex="0" role="button" aria-pressed="${sel.includes(b[0])}"><div class="sh"><b>${b[0]} ${moves(b)}</b><em>${rec.includes(b[0]) ? "★" : ""}</em></div><p class="st1">${b[2]} · AC ${b[3]} · ${b[7]}</p><p class="br">${brief(b)}</p></div>`;
-  if (S.fd && !pg.items.flat().some(([, g]) => g.some((b) => b[0] == S.fd))) S.fd = null;
+  // grouped by strength, then by where they live
+  const groups = crs
+    .filter((c) => cr == "all" || c == cr)
+    .flatMap((c) => homes.filter((h) => !S.fh[h]).map((h) => [`CR ${crText(c)} · ${HOME[h][0]} ${HOME[h][1]}`, pool.filter((b) => b[1] == c && home(b) == h)]))
+    .filter(([, g]) => g.length);
+  const card = (b) => `<div class="sc ${sel.includes(b[0]) ? "on" : sel.length >= n ? "full" : ""}" data-n="${b[0]}" tabindex="0" role="button" aria-pressed="${sel.includes(b[0])}"><div class="sh"><b>${b[0]} ${moves(b)}</b><em>${rec.includes(b[0]) ? "★" : ""}</em></div><p class="st1">${b[2]} · AC ${b[3]} · ${b[7]}</p><p class="br">${brief(b)}</p></div>`;
   return {
-    bar: pg.bar,
     side: `<div class="p"><div class="k">Your forms</div>${sel.length ? `<p class="pk">${sel.join(" · ")}</p>` : ""}<p class="note">${sub() ? sub() + " · " : ""}Forms up to CR ${crText(formCR())}</p></div><div class="p det" id="det"></div>`,
     body: `<p>Which beasts can you turn into? You can swap one after every long rest.${S.lv < 8 ? " Flying forms open up at level 8." : ""}</p><div class="tools"><div class="chips">${chip(cr == "all", 'data-ff="all"', "All")}${crs.map((c) => chip(cr == c, `data-ff="${c}"`, "CR " + crText(c))).join("")}</div><div class="chips">${homes.map((h) => chip(!S.fh[h], `data-fh="${h}"`, `${HOME[h][0]} ${HOME[h][1]}`)).join("")}</div><div class="row"><span class="pill">Chosen ${sel.length}/${n}</span><button class="nav" id="rcf">★ Recommended</button></div></div>
-<div class="sg wl">${pg.items.flat().map(([t, g]) => `<h3 class="grp">${t}</h3>${g.map(card).join("")}`).join("") || '<p class="note none">Turn on Land, Swims or Flies to see beasts.</p>'}</div>`,
+<div class="sg wl" data-pages="wild">${groups.map(([t, g]) => `<h3 class="grp">${t}</h3>${g.map(card).join("")}`).join("") || '<p class="note none">Turn on Land, Swims or Flies to see beasts.</p>'}</div>`,
     on() {
       hoverInfo(
         "fd",
