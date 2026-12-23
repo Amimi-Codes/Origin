@@ -295,6 +295,7 @@ const DICE = (function() {
         dice.dice_type = type;
         dice.body = new CANNON.RigidBody(CONSTS.dice_mass[type],
                 dice.geometry.cannon_shape, this.dice_body_material);
+        dice.geometry = turned(dice.geometry, CONSTS.dice_face_range[type][0] == 0);
         dice.body.position.set(pos.x, pos.y, pos.z);
         dice.body.quaternion.set(axis.x, axis.y, axis.z, axis.a);
         dice.body.quaternion.normalize();
@@ -389,6 +390,7 @@ const DICE = (function() {
         var dice;
         while (dice = this.dices.pop()) {
             this.scene.remove(dice); 
+            dice.geometry.dispose();
             if (dice.body) this.world.remove(dice.body);
         }
         if (this.pane) this.scene.remove(this.pane);
@@ -544,6 +546,31 @@ const DICE = (function() {
         return new THREE.Mesh(this.d10_geometry, this.d100_material);
     }
     
+    // Origin: the physics leans very slightly towards some faces (a d4 landed on 4
+    // 25.7% of the time). So before each throw the numbers are turned to a random one of
+    // the positions where the die looks the same: whichever side lands up, every
+    // number is then exactly as likely to be on it.
+    // kite: a d10's faces only fit onto each other one way round
+    function turned(geometry, kite) {
+        var sides = {}, pick = (a) => a[Math.floor(rnd() * a.length)];
+        geometry.faces.forEach((f) => {
+            if (!f.materialIndex) return;
+            var side = sides[f.materialIndex] ||= { normal: f.normal, corners: new Set(), tip: f.c };
+            [f.a, f.b, f.c].forEach((c) => side.corners.add(c));
+        });
+        sides = Object.values(sides);
+        var frame = (f, corner) => {
+            var z = f.normal.clone().normalize(), v = geometry.vertices[corner],
+                x = v.clone().addScaledVector(z, -v.dot(z)).normalize();
+            return new THREE.Matrix4().makeBasis(x, new THREE.Vector3().crossVectors(z, x), z);
+        };
+        var side = pick(sides), from = frame(sides[0], sides[0].tip),
+            to = frame(side, kite ? side.tip : pick([...side.corners]));
+        geometry = geometry.clone();
+        geometry.applyMatrix(to.multiply(from.transpose()));
+        return geometry;
+    }
+
     function create_dice_materials(face_labels, size, margin, [ink, body] = [vars.label_color, vars.dice_color]) {
         function create_text_texture(text, color, back_color) {
             if (text == undefined) return null;
