@@ -689,7 +689,6 @@ h2 {
   color: var(--mute);
   font-weight: 700;
 }
-.ar,
 .abt {
   display: flex;
   flex-direction: column;
@@ -699,19 +698,40 @@ h2 {
   border-radius: 14px;
   background: #0003;
 }
+.ar {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr) 92px 58px 36px;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 4px 14px;
+  border: 1px solid var(--ln);
+  border-radius: 12px;
+  background: #0003;
+}
 .abs .rec {
   border-color: var(--g);
   background: #f3c26b14;
 }
 .ar h4 {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px;
   margin: 0;
-  font: 800 16px Cinzel;
+  font: 800 15px Cinzel;
+}
+
+.ar i {
+  display: block;
+  color: #8fcf7a;
+  font: 800 12px Nunito;
+}
+.ar small {
+  color: var(--mute);
+  font-size: 12.5px;
+}
+.ar strong {
+  font: 800 19px Cinzel;
+  text-align: right;
 }
 .ar em {
+  display: block;
   font: 800 9.5px Nunito;
   color: var(--g);
   letter-spacing: 0.1em;
@@ -722,8 +742,11 @@ h2 {
   font-size: 12.5px;
   line-height: 1.4;
 }
-.ar p {
+.abs .ar p {
+  margin: 0;
+  font-size: 13px;
   color: var(--mute);
+  line-height: 1.3;
 }
 .abt p b {
   color: var(--g);
@@ -762,36 +785,6 @@ h2 {
   width: 24px;
   text-align: center;
   font: 800 16px Cinzel;
-}
-.arn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: auto 0;
-}
-.arn .sp {
-  position: relative;
-}
-.sp i {
-  position: absolute;
-  top: calc(100% + 1px);
-  left: 0;
-  right: 0;
-  color: #8fcf7a;
-  font: 800 11px Nunito;
-  text-align: center;
-}
-.fv {
-  text-align: center;
-}
-.fv b {
-  display: block;
-  font: 800 36px/1 Cinzel;
-}
-.fv small {
-  color: var(--g);
-  font-weight: 800;
 }
 .pips {
   display: grid;
@@ -1235,7 +1228,7 @@ button:focus-visible {
   }
   .abs {
     min-height: 100%;
-    grid-template-rows: auto 1fr 1fr;
+    grid-template-rows: auto repeat(6, minmax(auto, 1fr));
   }
   /* name on the left, personality and backstory on the right */
   .tale .in {
@@ -1941,6 +1934,7 @@ button:focus-visible {
   #launch,
   .modal,
   .tray,
+  .felt,
   .fade,
   .sum,
   .say,
@@ -2066,10 +2060,10 @@ button:focus-visible {
 .abs {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 10px;
+  gap: 7px 10px;
 }
 .abs > * {
-  grid-column: span 2;
+  grid-column: 1 / -1;
 }
 .abt {
   grid-column: span 3;
@@ -2679,8 +2673,29 @@ button:focus-visible {
     width: auto;
     height: 150px;
   }
-  .abs > * {
+  .abt {
     grid-column: 1 / -1;
+  }
+  .ar {
+    grid-template-columns: auto 1fr 40px;
+    gap: 6px 14px;
+    padding: 10px 14px;
+  }
+  .abt .chips .k {
+    flex-basis: 100%;
+  }
+  .ar h4 {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+  .ar em {
+    display: inline;
+    margin-left: 8px;
+  }
+  .ar strong {
+    grid-area: 1 / 3;
+  }
+  .ar p {
+    grid-area: 2 / 1 / 3 / -1;
   }
   .sp button {
     width: 38px;
@@ -2868,55 +2883,28 @@ button.rl:hover {
   color: var(--g);
   font: 800 13px Nunito;
 }
-.dice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin: 8px 0 4px;
+.tray .how {
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
-.dice i {
-  font: 800 18px Nunito;
+/* the table the 3D dice roll across: covers the screen, clicks go through it */
+.felt {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  overflow: hidden;
+  pointer-events: none;
+  background: #0007;
+  opacity: 0;
+  visibility: hidden;
+  transition: 0.35s;
 }
-.tdie {
-  width: 52px;
-  height: 52px;
+.felt.on {
+  opacity: 1;
+  visibility: visible;
 }
-.tdie polygon {
-  fill: #4a2e48;
-  stroke: var(--g);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-.tdie text {
-  fill: #fff;
-  font: 800 17px Nunito;
-  text-anchor: middle;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .on .tdie {
-    animation: tumble 0.7s cubic-bezier(0.2, 0.8, 0.3, 1.1);
-  }
-  .on .tdie:nth-child(even) {
-    animation-duration: 0.85s;
-  }
-  .on .tdie text,
-  .tray.on p,
-  .tray.on em {
-    animation: shown 0.85s;
-  }
-}
-@keyframes tumble {
-  from {
-    transform: translate(-90px, -60px) rotate(-560deg) scale(0.6);
-  }
-}
-@keyframes shown {
-  0%,
-  75% {
-    opacity: 0;
-  }
+.felt canvas {
+  display: block;
 }
 .rst {
   display: grid;

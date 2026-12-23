@@ -453,7 +453,7 @@ function abl() {
     up = (a) => fin(a) - o.s[a];
   const card = (a) => {
     const k = c[3].indexOf(a);
-    return `<div class="ar ${k >= 0 ? "rec" : ""}"><h4>${AN2[a][0]}${k >= 0 ? `<em>★ ${k ? "Support" : "Primary"}</em>` : ""}</h4><p>${USE[a]}</p><div class="arn"><div class="fv"><b>${sg(md(a))}</b><small>score ${fin(a)}</small></div><div class="sp"><button data-d="${a}-" aria-label="Lower ${AN2[a][0]}" ${o.s[a] <= 8 ? "disabled" : ""}>−</button><span>${o.s[a]}</span><button data-d="${a}+" aria-label="Raise ${AN2[a][0]}" ${o.s[a] >= 15 || COST[o.s[a] + 1] - COST[o.s[a]] > left ? "disabled" : ""}>+</button><i>${up(a) ? `+${up(a)} bonus` : ""}</i></div></div></div>`;
+    return `<div class="ar ${k >= 0 ? "rec" : ""}"><h4>${AN2[a][0]}${k >= 0 ? `<em>★ ${k ? "Support" : "Primary"}</em>` : ""}</h4><p>${USE[a]}</p><div class="sp"><button data-d="${a}-" aria-label="Lower ${AN2[a][0]}" ${o.s[a] <= 8 ? "disabled" : ""}>−</button><span>${o.s[a]}</span><button data-d="${a}+" aria-label="Raise ${AN2[a][0]}" ${o.s[a] >= 15 || COST[o.s[a] + 1] - COST[o.s[a]] > left ? "disabled" : ""}>+</button></div><small>score ${fin(a)}${up(a) ? `<i>+${up(a)} bonus</i>` : ""}</small><strong>${sg(md(a))}</strong></div>`;
   };
   const chip = (d, on, t) => `<button class="chip ${on ? "on" : ""}" aria-pressed="${!!on}" ${d}>${t}</button>`,
     to2 = (k) => `<div class="chips"><span class="note">+${k} to</span>${L.map((a) => chip(`data-p="${k}:${a}"`, o["p" + k] == a, a)).join("")}</div>`;
