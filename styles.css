@@ -626,6 +626,8 @@ h2 {
   padding: 12px;
   cursor: pointer;
   transition: 0.15s;
+  /* colours only: fillPages measures the size right away */
+  transition-property: border-color, background-color, box-shadow, opacity;
 }
 .sc:hover {
   border-color: var(--g);
@@ -2246,7 +2248,7 @@ button:focus-visible {
   margin-top: 5px;
   color: var(--g);
 }
-.full p {
+#m2b .full p {
   line-height: 1.55;
 }
 /* ---- one-page summary ---- */
@@ -2834,7 +2836,9 @@ button:focus-visible {
 /* ---- dice, rests and wild shape ---- */
 button.rl,
 .dl button.rl:not(.bub) {
-  display: inline;
+  /* in one piece, so there's no dead spot to tap */
+  display: inline-block;
+  max-width: 100%;
   flex: none;
   padding: 0 1px;
   border: 0;
@@ -3006,10 +3010,6 @@ body:has(.felt.on) .tip {
   margin: 0;
   padding: 9px 26px;
 }
-.tray .nav {
-  display: block;
-  margin: 10px auto 2px;
-}
 .rlk {
   display: block;
   margin: 16px 0 8px;
@@ -3046,4 +3046,72 @@ button.sc {
 /* keep a gap between a spell name and its details */
 .dash .dl li > em:not(#z) {
   margin-left: 8px;
+}
+
+/* dice results: to hit on the left, damage on the right */
+.rr {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+.rr > div:not(:only-child) {
+  flex: 1 0 auto;
+  min-width: 118px;
+  max-width: 200px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--ln);
+  border-radius: 14px;
+  background: #0003;
+}
+.rr u {
+  display: block;
+  color: var(--mute);
+  font: 800 11px Nunito;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.dl em .hit {
+  color: var(--ink);
+}
+.cq i {
+  display: block;
+  color: var(--mute);
+  font: 600 12.5px/1.25 Nunito;
+}
+/* short lists have room for bigger text */
+@media (min-width: 901px) and (min-height: 500px) {
+  .cq {
+    font-size: 14.5px;
+    padding: 5px 9px;
+  }
+  .many .cq {
+    font-size: 13px;
+    padding: 2.5px 8px;
+    flex: none;
+  }
+  .qs .tools h4 {
+    font-size: 18px;
+  }
+  .qs p {
+    font-size: 14.5px;
+  }
+  .sg.roomy .sc {
+    padding: 11px 13px;
+  }
+  .sg.roomy .sh b {
+    font-size: 16px;
+  }
+  .sg.roomy .sc p {
+    font-size: 14px;
+  }
+}
+.tray:has(.rr > div + div) {
+  width: max-content;
+}
+/* never hide dice behind the "…" */
+.fx .nor small:has(.rl) {
+  display: block;
+  -webkit-line-clamp: none;
 }
