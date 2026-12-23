@@ -27,7 +27,7 @@ const loadDice = () =>
       (f) =>
         new Promise((ok, no) => {
           const s = document.createElement("script");
-          s.src = `assets/dice/${f}.js?v=10`;
+          s.src = `assets/dice/${f}.js?v=11`;
           s.async = false; // in this order
           s.onload = ok;
           s.onerror = no;
@@ -37,7 +37,8 @@ const loadDice = () =>
   ));
 // Throws real dice across the screen and reads the faces they land on.
 // Picks plain random numbers for anyone who asked for less motion, or without 3D
-async function throwReal(set) {
+// gold: the first die is the one that hits, in its own colours
+async function throwReal(set, gold) {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   try {
     if (calm) throw 0;
@@ -45,6 +46,7 @@ async function throwReal(set) {
     // the first throw waits for the sound, but never long
     await Promise.race([DICE.sound_on(), new Promise((ok) => setTimeout(ok, 1500))]);
     table ||= new DICE.dice_box($("felt"));
+    table.gold = gold;
     table.setDice(set.map((d) => "1d" + d).join("+"));
     return await new Promise((ok) => table.start_throw(null, (r) => ok(r.result)));
   } catch (e) {
@@ -70,7 +72,7 @@ async function throwDice(what, text, note = () => "", { hit = null, save = "" } 
       return { d: +d, n: +n || 1, m: num(m || "0"), type: type || "" };
     }),
     dice = parts.flatMap((p) => Array(p.n).fill(p.d)),
-    got = await throwReal([...(hit == null ? [] : [20]), ...dice]),
+    got = await throwReal([...(hit == null ? [] : [20]), ...dice], hit != null || / attack$/.test(what)),
     d20 = hit == null ? 0 : got.shift(),
     // a critical hit throws the damage dice a second time
     more = d20 == 20 ? await throwReal(dice) : [];

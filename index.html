@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@500;700;800&family=Nunito:wght@400;600;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=10" />
+    <link rel="stylesheet" href="styles.css?v=11" />
     <!-- tavern launch screen; everything is scoped to #launch so it can't touch the builder -->
     <style>
       @font-face {
@@ -109,6 +109,29 @@
         font-size: clamp(1.25rem, 2vw, 1.5rem);
         line-height: 1.35;
         text-shadow: 0 2px 8px #000;
+      }
+
+      #launch .music {
+        position: fixed;
+        top: max(16px, env(safe-area-inset-top));
+        right: 16px;
+        z-index: 4;
+        min-height: 40px;
+        padding: 0 16px;
+        border: 1.5px solid var(--gold);
+        border-radius: 20px;
+        background: #0b0806b0;
+        color: var(--parch);
+        font: 700 14px "DM Sans", sans-serif;
+        cursor: pointer;
+      }
+      #launch .music[hidden] {
+        display: none;
+      }
+      #launch .music:hover,
+      #launch .music:focus-visible {
+        background: #3a0a06;
+        outline: 0;
       }
 
       /* ---- portals: --x is the table's centre, --y its top, in art pixels ---- */
@@ -368,6 +391,7 @@
         <p class="deck">Every hero starts somewhere.</p>
         <p class="deck">Where will yours begin?</p>
       </header>
+      <button type="button" class="music" id="music" hidden>♪ Play music</button>
     
     </div>
 
@@ -395,19 +419,19 @@
     <div class="felt" id="felt" aria-hidden="true"></div>
     <div class="tray" id="tray" role="status"></div>
     <div class="fade" id="fade"></div>
-    <script src="data.js?v=10"></script>
-    <script src="storyData.js?v=10"></script>
-    <script src="rules.js?v=10"></script>
-    <script src="spellsData.js?v=10"></script>
-    <script src="spellText.js?v=10"></script>
-    <script src="spellBrief.js?v=10"></script>
-    <script src="choices.js?v=10"></script>
-    <script src="spellManager.js?v=10"></script>
-    <script src="beasts.js?v=10"></script>
-    <script src="wildShape.js?v=10"></script>
-    <script src="sheet.js?v=10"></script>
-    <script src="play.js?v=10"></script>
-    <script src="script.js?v=10"></script>
-    <script src="launch.js?v=10"></script>
+    <script src="data.js?v=11"></script>
+    <script src="storyData.js?v=11"></script>
+    <script src="rules.js?v=11"></script>
+    <script src="spellsData.js?v=11"></script>
+    <script src="spellText.js?v=11"></script>
+    <script src="spellBrief.js?v=11"></script>
+    <script src="choices.js?v=11"></script>
+    <script src="spellManager.js?v=11"></script>
+    <script src="beasts.js?v=11"></script>
+    <script src="wildShape.js?v=11"></script>
+    <script src="sheet.js?v=11"></script>
+    <script src="play.js?v=11"></script>
+    <script src="script.js?v=11"></script>
+    <script src="launch.js?v=11"></script>
   </body>
 </html>

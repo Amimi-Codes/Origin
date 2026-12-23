@@ -39,6 +39,7 @@ const DICE = (function() {
         },
         label_color: '#f6d27a', //numbers on dice
         dice_color: '#7a1222',
+        gold: ['#a3121f', '#cfbb88'], //Origin: numbers and body of the die that rolls to hit
         ambient_light_color: 0xf0f0f0,
         spot_light_color: 0xefefef,
         desk_color: '#101010', //canvas background
@@ -286,6 +287,8 @@ const DICE = (function() {
 
     that.dice_box.prototype.create_dice = function(type, pos, velocity, angle, axis) {
         var dice = threeD_dice['create_' + type]();
+        if (this.gold && !this.dices.length) dice.material = gold_material ||= new THREE.MeshFaceMaterial(
+                create_dice_materials(CONSTS.standart_d20_dice_face_labels, vars.scale / 2, 1.2, vars.gold));
         dice.castShadow = true;
         dice.dice_type = type;
         dice.body = new CANNON.RigidBody(CONSTS.dice_mass[type],
@@ -483,7 +486,7 @@ const DICE = (function() {
     // PRIVATE FUNCTIONS
 
     // dice geometries
-    let threeD_dice = {};
+    let threeD_dice = {}, gold_material;
 
     threeD_dice.create_d4 = function() {
         if (!this.d4_geometry) this.d4_geometry = create_d4_geometry(vars.scale * 1.2);
@@ -541,7 +544,7 @@ const DICE = (function() {
         return new THREE.Mesh(this.d10_geometry, this.d100_material);
     }
     
-    function create_dice_materials(face_labels, size, margin) {
+    function create_dice_materials(face_labels, size, margin, [ink, body] = [vars.label_color, vars.dice_color]) {
         function create_text_texture(text, color, back_color) {
             if (text == undefined) return null;
             var canvas = document.createElement("canvas");
@@ -565,7 +568,7 @@ const DICE = (function() {
         var materials = [];
         for (var i = 0; i < face_labels.length; ++i)
             materials.push(new THREE.MeshPhongMaterial($t.copyto(vars.material_options,
-                        { map: create_text_texture(face_labels[i], vars.label_color, vars.dice_color) })));
+                        { map: create_text_texture(face_labels[i], ink, body) })));
         return materials;
     }
 
