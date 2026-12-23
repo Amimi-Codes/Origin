@@ -1,6 +1,7 @@
-// sheet.js: the Summary step, a printable character sheet (US Letter pages)
-// based on Amy's "DnD Easy Character Sheet" design: big modifiers, sums done,
-// plain-language features and bubbles to fill in.
+// sheet.js: the Summary step. On screen it's one page you can point at and click;
+// printing gives the full character sheet (US Letter pages) based on Amy's
+// "DnD Easy Character Sheet" design: big modifiers, sums done, plain-language
+// features and bubbles to fill in.
 const dots = (n) => (n > 0 ? (n <= 8 ? ` <span class="dot">${"○".repeat(n)}</span>` : ` ___ / ${n}`) : "");
 // Things that run out: feature name -> uses
 function uses() {
@@ -336,19 +337,18 @@ function sheet() {
 <section class="cbx mid"><h3>Saving throws</h3><ul class="ln">${AB.map((a) => `<li><span><u>${saveProfs().includes(a) ? "●" : "○"}</u> ${a}</span><b>${sg(saveMod(a))}</b></li>`).join("")}</ul><h3>Skills</h3><ul class="ln">${SKL.map(([n]) => `<li><span><u>${experts().has(n) ? "◆" : allSkills().includes(n) ? "●" : "○"}</u> ${n}</span><b>${sg(skillMod(n))}</b></li>`).join("")}</ul><p class="key">○ Untrained: ability modifier only.<br>● Proficient: you're trained, so ${sg(PB)} is added.${experts().size ? `<br>◆ Expertise: ${sg(PB * 2)} is added.` : ""}<br>Bonuses are already in the numbers.</p></section>
 <div class="rt">${spellBox()}<section class="cbx ft1"><h3>Class &amp; species features</h3><div class="fbody">${longer}</div></section></div></div></div>`;
   $("v").innerHTML =
-    `<div class="spw shw"><div class="col noprint">${steps()}<div class="p acts"><h2>${esc(d.nm) || "Unnamed hero"}</h2><p>Level ${S.lv} ${who}</p>
-<button class="cta" id="prt">Print or save as PDF</button>
-<div class="k gap">Portrait</div><div class="row"><button class="chip ${!S.img && !S.blank ? "on" : ""}" data-pic="art">Origin art</button><button class="chip ${S.img ? "on" : ""}" id="upl">Upload an image</button><button class="chip ${!S.img && S.blank ? "on" : ""}" data-pic="blank">Leave blank to draw</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div><p class="note" id="pmsg" role="status">${S.img ? "Using your image. It stays on your device." : ""}</p>
+    `<div class="spw shw"><div class="col noprint">${steps()}<div class="p acts"><div class="idh"><div class="face">${picture}</div><div><h2>${esc(d.nm) || "Unnamed hero"}</h2><p>Level ${S.lv} ${who}<br>${BG[S.b][0]}${sub() ? " · " + sub() : ""}<br>Played by ${esc(d.pl)}</p></div></div>
+<button class="cta" id="prt">Print or save as PDF</button><p class="note">Prints the full sheet, with every spell and feature explained.</p>
+<div class="k gap">Portrait</div><div class="chips"><button class="chip ${!S.img && !S.blank ? "on" : ""}" data-pic="art">Origin art</button><button class="chip ${S.img ? "on" : ""}" id="upl">Upload an image</button><button class="chip ${!S.img && S.blank ? "on" : ""}" data-pic="blank">Leave blank to draw</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div><p class="note" id="pmsg" role="status">${S.img ? "Using your image. It stays on your device." : ""}</p>
 ${unmet().length ? `<p class="note">Check with your DM: ${unmet().join("; ")}.</p>` : ""}<div class="row end">${S.rand ? `<button class="nav" id="again">${DIE} Another hero</button>` : ""}<button class="nav" id="tav">◀ Back to the tavern</button></div></div></div>
-<div class="view"><div class="tools noprint" id="pbar"></div><div class="pages" id="pages"></div></div></div>`;
+<div class="dash noprint" id="dash"></div><div class="pages" id="pages" aria-hidden="true"></div></div>`;
+  dash(list, a0, groups, U);
   // ---- lay out the pages ----
   const box1 = $("pages");
   box1.innerHTML = "";
-  // Pages are always laid out at their printed size, so what fits here fits on
-  // paper: undo the app's zoom, then shrink the preview with a transform
-  const wide = () => matchMedia("(min-width: 901px) and (min-height: 500px)").matches,
-    z = () => (wide() ? +getComputedStyle(document.documentElement).getPropertyValue("--z") || 1 : 1);
-  box1.style.zoom = 1 / z();
+  // Kept out of sight at their printed size, so what fits here fits on paper:
+  // undo the app's zoom
+  box1.style.zoom = matchMedia("(min-width: 901px) and (min-height: 500px)").matches ? 1 / (+getComputedStyle(document.documentElement).getPropertyValue("--z") || 1) : 1;
   const page = (html) => {
     const e = document.createElement("article");
     e.className = "page";
@@ -465,47 +465,7 @@ ${unmet().length ? `<p class="note">Check with your DM: ${unmet().join("; ")}.</
       sec.append(w);
     }
   }
-  // ---- preview: whole pages on desktop, a column of pages on phones ----
-  const all = [...box1.children];
-  box1.querySelectorAll(".tot").forEach((e) => (e.textContent = all.length));
-  const show = () => {
-    const per = S.big ? 1 : 2,
-      n = Math.ceil(all.length / per),
-      p = Math.min(S.pp || 0, n - 1);
-    S.pp = p;
-    all.forEach((e, i) => e.classList.toggle("off", wide() && Math.floor(i / per) != p));
-    const v = document.querySelector(".view"),
-      w = v.clientWidth * z(),
-      h = (v.clientHeight - 44) * z(),
-      k = !wide() ? w / LETTER[0] : S.big ? Math.min((w - 32) / LETTER[0], 1.4) : Math.min((w - 16) / 2 / LETTER[0], h / LETTER[1]);
-    box1.style.zoom = 1 / z();
-    box1.style.setProperty("--s", k);
-    box1.style.height = wide() ? h + "px" : "";
-    box1.classList.toggle("big", !!S.big);
-    $("pbar").innerHTML = wide() ? `<div class="pgr"><button class="nav" id="pp" ${p ? "" : "disabled"} aria-label="Previous pages">◀</button><span>${S.big ? `Page ${p + 1}` : `Pages ${p * 2 + 1}${all[p * 2 + 1] ? "–" + (p * 2 + 2) : ""}`} of ${all.length}</span><button class="nav" id="pn" ${p < n - 1 ? "" : "disabled"} aria-label="Next pages">▶</button></div><button class="nav" id="zm">${S.big ? "Exit Full Screen" : "Full Screen"}</button>` : `<span class="note">${all.length} pages. Pinch to zoom.</span>`;
-    if (!wide()) return;
-    $("pp").onclick = () => ((S.pp = p - 1), show());
-    $("pn").onclick = () => ((S.pp = p + 1), show());
-    $("zm").onclick = () => full(!S.big);
-  };
-  // Full Screen: one page at a time, filling the whole screen where the browser
-  // allows it and the whole window where it doesn't
-  const full = (on) => {
-    if (on == !!S.big) return;
-    const v = document.querySelector(".view"),
-      i = S.pp * (S.big ? 1 : 2);
-    S.big = on;
-    S.pp = on ? i : Math.floor(i / 2);
-    v.classList.toggle("fs", on);
-    if (on && v.requestFullscreen) v.requestFullscreen().catch(() => {});
-    if (!on && document.fullscreenElement) document.exitFullscreen();
-    show();
-    $("zm").focus();
-  };
-  S.full = full;
-  S.big = false;
-  S.show = show;
-  show();
+  box1.querySelectorAll(".tot").forEach((e) => (e.textContent = box1.children.length));
   // ---- actions ----
   $("prt").onclick = () => print();
   $("upl").onclick = () => $("file").click();
@@ -513,6 +473,98 @@ ${unmet().length ? `<p class="note">Check with your DM: ${unmet().join("; ")}.</
   document.querySelectorAll("[data-pic]").forEach((b) => (b.onclick = () => ((S.img = null), (S.blank = b.dataset.pic == "blank"), sheet())));
   $("tav").onclick = () => confirm("Go back to the tavern? This hero isn't saved, so print it first if you want to keep it.") && location.reload();
   if (S.rand) $("again").onclick = randomHero;
+}
+// ---- the one-page summary: point at anything to see what it means, click to
+// roll it, tick off what you use. Ticks and hit points last until you leave.
+let TIPS = [];
+const tip = (html) => `data-tip="${TIPS.push(html) - 1}"`;
+const d20 = (what, mod) => {
+  const r = rnd(20) + 1;
+  tell(`${what}: ${r} ${mod < 0 ? "−" : "+"} ${Math.abs(mod)} = ${r + mod}${r == 20 ? " · Natural 20!" : r == 1 ? " · Natural 1" : ""}`);
+};
+// "2d6+3" -> a total, with twice the dice on a critical hit
+const rollDice = (t, crit) => {
+  const [, n, s, m] = /(\d*)d(\d+)([+-]\d+)?/.exec(t);
+  return Math.max(0, Array.from({ length: (+n || 1) * (crit ? 2 : 1) }, () => rnd(+s) + 1).reduce((a, b) => a + b, 0) + +(m || 0));
+};
+// something that runs out: bubbles to tick, or a counter when there are many
+function track(k, n) {
+  if (!n) return "";
+  const used = Math.min(S.tk[k] || 0, n);
+  return n > 8
+    ? `<span class="trk"><button data-tk="${esc(k)}" data-to="${Math.min(n, used + 1)}" aria-label="Use one ${esc(k)}">−</button>${n - used}/${n}<button data-tk="${esc(k)}" data-to="${Math.max(0, used - 1)}" aria-label="Get one ${esc(k)} back">+</button></span>`
+    : `<span class="trk">${Array.from({ length: n }, (_, i) => `<button class="bub ${i < used ? "used" : ""}" data-tk="${esc(k)}" data-to="${i < used ? i : i + 1}" aria-label="${esc(k)} ${i + 1} of ${n}" aria-pressed="${i < used}"></button>`).join("")}</span>`;
+}
+function dash(list, a0, groups, U) {
+  TIPS = [];
+  const PB = pb(),
+    max = maxHP(),
+    hp = Math.min(S.hp == null ? max : S.hp, max),
+    kit = eqOpts()[S.eq],
+    known = allSkills(),
+    ex = experts(),
+    // where a number comes from: ability, training, and anything left over
+    sum = (a, total, train, word) => {
+      const rest = total - md(a) - train;
+      return `<em>${AN2[a][0]} ${sg(md(a))}${train ? ` · ${word} ${sg(train)}` : ""}${rest ? ` · features ${sg(rest)}` : ""}</em>`;
+    },
+    roll = (what, mod, html) => `data-roll="${esc(what)}" data-mod="${mod}" ${tip(`<b>${what} ${sg(mod)}</b>${html}<small>Click to roll</small>`)}`,
+    stat = (t, v, html, r) => `<${r == null ? 'div tabindex="0"' : "button"} class="dbx" ${r == null ? tip(`<b>${t}</b>${html}`) : roll(t, r, html)}><strong>${v}</strong><span>${t}</span></${r == null ? "div" : "button"}>`,
+    line = (n, v, mark, r) => `<li><button ${r}><u>${mark}</u><span>${n}</span><b>${v}</b></button></li>`,
+    slots = [...slotStr()].map((n, i) => (+n ? `<span class="slot">${["1st", "2nd", "3rd", "4th", "5th", "6th"][i]}${track(`Level ${i + 1} slot`, +n)}</span>` : "")).join(""),
+    spellRow = (x) => {
+      const [n, a, , free] = x,
+        z = info(n),
+        m = a || a0,
+        tn = tune(x, a0),
+        how = z[9] == "Attack roll" ? `${sg(PB + md(m))} to hit` : / save/.test(z[9]) ? `DC ${8 + PB + md(m)} ${z[9].replace(" save", "")}` : tn.range;
+      return `<li><button data-sp="${esc(n)}" ${tip(`<b>${n}${z[7] ? " ★" : ""}</b><em>${z[1] ? "Level " + z[1] : "Cantrip"} · ${z[8]} · ${tn.range} · ${z[10]}</em>${z[11] || ""}<small>Click to read the full spell</small>`)}><span>${n}${z[7] ? " ★" : ""}</span><em>${how}</em></button>${/^free/.test(free) ? track("Free " + n, +(/free (\d)/.exec(free) || [0, 1])[1]) : ""}</li>`;
+    };
+  $("dash").innerHTML = `<div class="dab">${AB.map((a) => `<button class="dbx" ${roll(AN2[a][0], md(a), `<em>Score ${fin(a)}</em>${AN2[a][1]}`)}><h3>${a}</h3><strong>${sg(md(a))}</strong><span>score ${fin(a)}</span></button>`).join("")}</div>
+<div class="dvi">${stat("Armor Class", acOf(kit), GL["Armor class"])}${stat("Initiative", sg(initiative()), GL.Initiative, initiative())}${stat("Speed", speed() + " ft", GL.Speed)}${stat("Proficiency", sg(PB), "Added to every roll you're trained in. It's already in the numbers here.")}${stat("Passive Perception", 10 + skillMod("Perception"), "What you notice without looking for it. Your DM uses this one.")}
+<div class="dbx dhp" ${tip(`<b>Hit points</b>${GL["Hit points"]}`)}><button id="hm" aria-label="Lose a hit point">−</button><div><strong><input id="hp" inputmode="numeric" aria-label="Current hit points" value="${hp}"><i>/ ${max}</i></strong><span>Hit points</span></div><button id="hu" aria-label="Regain a hit point">+</button></div></div>
+<div class="dco"><section class="cbx"><h3>Saving throws</h3><ul class="dl two3">${AB.map((a) => { const on = saveProfs().includes(a); return line(a, sg(saveMod(a)), on ? "●" : "○", roll(`${AN2[a][0]} save`, saveMod(a), sum(a, saveMod(a), on ? PB : 0, "trained"))); }).join("")}</ul><h3>Skills</h3><ul class="dl">${SKL.map(([n, a, t]) => { const e = ex.has(n), k = known.includes(n); return line(n, sg(skillMod(n)), e ? "◆" : k ? "●" : "○", roll(n, skillMod(n), sum(a, skillMod(n), k ? PB * (e ? 2 : 1) : 0, e ? "expertise" : "trained") + t)); }).join("")}</ul><p class="key">● trained${ex.size ? " &nbsp; ◆ expertise" : ""}</p></section>
+<div class="dmd"><section class="cbx"><h3>Weapons</h3><ul class="dl">${attacks(kit).map((w) => `<li><button data-hit="${w.hit}" data-dmg="${w.dmg} ${w.type}" data-roll="${w.n}" ${tip(`<b>${w.n}</b><em>${sg(w.hit)} to hit · ${w.dmg} ${w.type}${w.rng ? " · " + w.rng : ""}</em>${w.mas ? `${w.mas}: ${MAST[w.mas]}.` : ""}<small>Click to roll the attack and damage</small>`)}><span>${w.n}</span><em>${sg(w.hit)} · ${w.dmg}</em></button></li>`).join("") || "<li>No weapons yet</li>"}</ul>${attacksPer() > 1 ? `<p class="key">${attacksPer()} attacks per Attack action</p>` : ""}</section>
+<section class="cbx trs"><h3>Keep track</h3><p><span>Hit dice (${CL[S.c][4].split(" ")[0]})</span>${track("Hit dice", S.lv)}</p><p ${tip("<b>Death saves</b>At 0 HP, roll a d20 each turn. 10 or more is a success. Three successes and you're stable, three failures and you die.")}><span>Death successes</span>${track("Death successes", 3)}</p><p><span>Death failures</span>${track("Death failures", 3)}</p><p><span>Heroic Inspiration</span>${track("Heroic Inspiration", 1)}</p><button class="lrb" id="rest">Long rest</button></section>
+<section class="cbx"><h3>Gear</h3><p class="dge">${gearList() || "Gold only"}. ${gold()} GP.</p></section></div>
+${list.length ? `<section class="cbx dsp"><h3>${cast() ? "Spells" : "Magic"}</h3><p class="key">Save DC <b>${8 + PB + md(a0)}</b> · attack <b>${sg(PB + md(a0))}</b></p>${slots ? `<p class="slots">${slots}</p>` : ""}${[0, 1, 2, 3, 4, 5, 6].map((L) => [L, list.filter((x) => info(x[0])[1] == L)]).filter((g) => g[1].length).map(([L, g]) => `<h4>${L ? ord(L) : "Cantrips"}</h4><ul class="dl">${g.map(spellRow).join("")}</ul>`).join("")}</section>` : ""}
+<section class="cbx dfe"><h3>Features</h3>${groups.map(([h, r]) => `<h4>${h}</h4><ul class="dl">${r.map(([n, t]) => `<li><button class="nor" ${tip(`<b>${n}</b>${boldDice(t)}`)}><span>${n}</span></button>${track(n, U[n] || 0)}</li>`).join("")}</ul>`).join("")}${formN() ? `<h4>Wild Shape forms</h4><ul class="dl">${forms().map(beast).map((b) => `<li><button class="nor" ${tip(`<b>${b[0]}</b><em>CR ${crText(b[1])} · AC ${formAC(b)} · ${b[7]}</em>${b[9]}`)}><span>${b[0]} ${moves(b)}</span></button></li>`).join("")}</ul>` : ""}</section></div>`;
+  const redo = () => {
+      const top = [...document.querySelectorAll(".dsp, .dfe")].map((e) => e.scrollTop),
+        f = document.activeElement,
+        i = [...$("dash").querySelectorAll("button, input")].indexOf(f);
+      dash(list, a0, groups, U);
+      document.querySelectorAll(".dsp, .dfe").forEach((e, j) => (e.scrollTop = top[j]));
+      if (i >= 0) $("dash").querySelectorAll("button, input")[i].focus({ preventScroll: true });
+    },
+    setHP = (n) => {
+      if (!isNaN(n)) S.hp = Math.max(0, Math.min(max, n));
+      redo();
+    };
+  const on = (q, f) => $("dash").querySelectorAll(q).forEach((e) => (e.onclick = () => f(e.dataset)));
+  on("[data-roll]", ({ roll: n, mod, hit, dmg }) => {
+    if (mod) return d20(n, +mod);
+    const r = rnd(20) + 1;
+    tell(`${n}: ${r + +hit} to hit, ${rollDice(dmg, r == 20)} ${dmg.split(" ")[1]} damage${r == 20 ? " · Critical hit!" : r == 1 ? " · Natural 1, a miss" : ""}`);
+  });
+  on("[data-tk]", ({ tk, to: n }) => ((S.tk[tk] = +n), redo()));
+  on("[data-sp]", ({ sp: n }) => {
+    const x = list.find((y) => y[0] == n),
+      z = info(n),
+      tn = tune(x, a0);
+    $("m2t").textContent = n;
+    $("m2b").innerHTML = `<p class="note">${z[1] ? "Level " + z[1] : "Cantrip"} · ${z[8]} · ${tn.range} · ${z[7] ? "concentration, " : ""}${z[10]}</p><div class="full">${tn.text.trim().split("\n").map((p) => `<p>${boldDice(p.replace(" | ", ": "))}</p>`).join("")}</div>`;
+    $("m2").classList.add("on");
+  });
+  $("hm").onclick = () => setHP(hp - 1);
+  $("hu").onclick = () => setHP(hp + 1);
+  $("hp").onchange = (e) => setHP(parseInt(e.target.value));
+  $("rest").onclick = () => {
+    S.tk = {};
+    S.hp = null;
+    redo();
+    tell("Long rest: hit points, spell slots and uses are all back.");
+  };
 }
 // Shrink the chosen picture in the browser; it never leaves the device
 function portrait(file) {
@@ -537,9 +589,6 @@ function portrait(file) {
   };
   im.src = url;
 }
-// fonts change line breaks, and window size changes the preview scale
+// fonts change where lines break
 if (document.fonts)
   Promise.all(['400 14px "EB Garamond"', '700 14px "EB Garamond"', 'italic 400 14px "EB Garamond"', '700 14px Cinzel', '600 14px Cinzel'].map((f) => document.fonts.load(f))).then(() => typeof S != "undefined" && S.t == ST.length && $("pages") && sheet(), () => {});
-addEventListener("resize", () => S.t == ST.length && S.show && $("pages") && S.show());
-addEventListener("fullscreenchange", () => !document.fullscreenElement && S.big && S.full(false));
-addEventListener("keydown", (e) => e.key == "Escape" && S.big && S.full(false));

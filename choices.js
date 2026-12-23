@@ -22,7 +22,7 @@ const originFeats = () => [
 ];
 const genFeats = () => ASIL().filter((l) => l <= S.lv && O("a" + l)[0]).map((l) => ["a" + l, O("a" + l)[0]]);
 const hasFeat = (n) => [...originFeats(), ...genFeats()].some((x) => x[1] == n) || O("fs").includes(n);
-// Skills from anything other than the Skills step
+// Skills from anything other than the class and species skill picks
 const extraSkills = (skip) =>
   ["bgs", "hus", "los", "lore", "bms", "fws", ...ASIL().flatMap((l) => [`a${l}s`, `a${l}k`])]
     .filter((id) => id != skip)
@@ -61,7 +61,7 @@ function choices() {
     // choices inside an origin feat
     origin = (g, k, feat) => {
       if (feat == "Magic Initiate") {
-        if (k != "bg") add(g, k + "l", "Magic Initiate: spell list", 1, [["Cleric", "Healing and blessings."], ["Druid", "Nature magic."], ["Wizard", "Arcane tricks."]], [{ WIS: "Cleric", INT: "Wizard", CHA: "Wizard" }[ab]], "You pick the spells in the Spells step.");
+        if (k != "bg") add(g, k + "l", "Magic Initiate: spell list", 1, [["Cleric", "Healing and blessings."], ["Druid", "Nature magic."], ["Wizard", "Arcane tricks."]], [{ WIS: "Cleric", INT: "Wizard", CHA: "Wizard" }[ab]], "You pick the spells under Spells below.");
         ability(g, k + "a", "Magic Initiate: spellcasting ability", ab, "The ability you use for this feat's spells.");
       }
       if (feat == "Crafter") add(g, k + "c", "Crafter: artisan's tools", 3, CRAFTS, ["Smith's Tools", "Carpenter's Tools", "Tinker's Tools"]);
