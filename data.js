@@ -411,18 +411,7 @@ const CL = [
     "#3a4a9a",
   ],
 ];
-const ST = [
-    "Species",
-    "Class",
-    "Background",
-    "Skills",
-    "Features",
-    "Spells",
-    "Abilities",
-    "Gear",
-    "Story",
-    "Summary",
-  ];
+const ST = ["Species", "Class", "Background", "Abilities", "Gear", "Summary"];
 const BG = [
   [
     "Acolyte",
@@ -638,7 +627,16 @@ const EQ = {
   Wizard: { g: 55, k: [["Standard kit", "2 Daggers, Quarterstaff (arcane focus), Robe, Spellbook, Scholar's Pack", [10, 99, 0], ["Dagger", "Quarterstaff"], 5]] },
 };
 // Plain-language help for rules terms (shown behind a "?")
+const USE = {
+  STR: "Hitting with heavy melee weapons, climbing, jumping, lifting and shoving.",
+  DEX: "Dodging hits, sneaking, acrobatics, going first in a fight, and shooting or using light blades.",
+  CON: "How many hit points you have, and keeping a spell going when you get hurt. Useful for everyone.",
+  INT: "Knowing and working things out: magic, history, nature and clues. Wizards cast with it.",
+  WIS: "Noticing things, reading people, healing and handling animals. Clerics, Druids, Monks and Rangers rely on it.",
+  CHA: "Persuading, lying, performing and scaring people. Bards, Paladins, Sorcerers and Warlocks cast with it.",
+};
 const GL = {
+  "Ability bonus": "Your background raises some of its three abilities: +2 to one and +1 to another, or +1 to all three. You choose which in the Abilities step.",
   Speed: "How many feet you can move on your turn. 30 ft is about 6 squares on a battle map.",
   Darkvision: "You can see in dim light as if it were bright, and in darkness as if it were dim, out to this range.",
   Resist: "You take half damage from this damage type.",

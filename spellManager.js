@@ -1,4 +1,4 @@
-// spellManager.js: where a character's spells come from, and the Spells step
+// spellManager.js: where a character's spells come from, and the Spells dropdowns
 const slotStr = () => (cast() ? SLOTS[cast().s][S.lv - 1] : "");
 const maxSlot = () => slotStr().length;
 // Every place spells are picked from:
@@ -90,12 +90,12 @@ const spread = (pool) => {
     .map((x) => x[1]);
 };
 // Fill each spell source with the recommended picks, topped up from its list
-// (or with random picks from it)
-function recSpells(rand) {
-  S.sel = {};
-  const got = [];
+// (or with random picks from it). With only, the other lists stay as they are
+function recSpells(rand, only) {
+  S.sel = only ? Object.fromEntries(Object.entries(S.sel).filter(([k]) => !only.includes(k))) : {};
+  const got = Object.values(S.sel).flat();
   // later sources (prepared spells) depend on earlier ones, so look each up fresh
-  for (const { k } of srcs()) step(k);
+  for (const { k } of srcs()) S.sel[k] || step(k);
   srcs().forEach((a) => S.sel[a.k] || step(a.k));
   function step(k) {
     const a = srcs().find((x) => x.k == k);
@@ -166,9 +166,34 @@ function hoverInfo(key, show, hint) {
   box.onmouseleave = idle;
   S[key] ? show(S[key]) : idle();
 }
-function spl() {
-  const A = spFix(),
-    y = scrollY,
+// Each step has its own spells: a class's with the class, a feat's with the feat
+const spStep = (k) => (k == "he" ? "Species" : /^mi/.test(k) ? "Background" : /^a\d/.test(k) ? "Abilities" : "Class");
+const spOf = (n) => spFix().filter((a) => spStep(a.k) == n);
+function spells(n) {
+  const L = spOf(n);
+  if (!L.length) return;
+  return {
+    id: "spells",
+    t: "Spells",
+    v: [...new Set(L.flatMap((a) => S.sel[a.k]))].join(", "),
+    left: L.flatMap((a) =>
+      [["cantrip", a.c, (x) => !x[1]], ["spell", a.s, (x) => x[1]]]
+        .map(([w, k, f]) => [w, Math.min(k, SPL.filter((x) => a.f(x) && f(x)).length) - S.sel[a.k].filter((s) => f(spell(s))).length])
+        .filter((x) => x[1] > 0)
+        .map(([w, k]) => `${many(k, w)} (${a.t})`),
+    ),
+    draw: () => spl(n),
+    // on to the next list (spellbook, then prepared) once this one is full
+    next() {
+      const l = spOf(n),
+        room = (a) => S.sel[a.k].length < a.c + a.s,
+        i = l.findIndex((a, j) => j != S.sk && room(a));
+      return !room(l[S.sk] || l[0]) && i >= 0 && (() => ((S.sk = i), (S.sl = "all"), (S.q = ""), rd()));
+    },
+  };
+}
+function spl(n) {
+  const A = spOf(n),
     a = A[Math.min(S.sk, A.length - 1)],
     sel = S.sel[a.k],
     rec = REC[a.w] || [],
@@ -176,55 +201,55 @@ function spl() {
     full = (x) => (x[1] ? cnt(false) >= a.s : cnt(true) >= a.c),
     ic = (i, t, c = "") => `<span class="ic ${c}" data-t="${t}">${i}</span>`,
     pool = SPL.filter(a.f),
-    lvls = [...new Set(pool.map((x) => x[1]))];
+    lvls = [...new Set(pool.map((x) => x[1]))],
+    named = (x) => !!S.q && x[0].toLowerCase().includes(S.q.trim().toLowerCase());
   if (S.sl != "all" && !lvls.includes(S.sl)) S.sl = "all";
   const list = pool
-      .filter((x) => (S.sl == "all" || x[1] == S.sl) && (S.sf == "all" || x[6] == S.sf))
-      .sort((x, y) => rec.includes(y[0]) - rec.includes(x[0]) || x[1] - y[1]),
-    pg = paged("sp" + a.k, list, 16),
+      .filter((x) => (S.sl == "all" || x[1] == S.sl) && (S.sf == "all" || x[6] == S.sf) && hits(x[0], x[4], x[6], x[11], GF[x[0]]))
+      .sort((x, y) => named(y) - named(x) || rec.includes(y[0]) - rec.includes(x[0]) || x[1] - y[1]),
+    pg = paged("sp" + a.k, list, n == "Class" ? 12 : 8),
     fixed = always();
   const card = (x) => {
     const on = sel.includes(x[0]),
       r = x[3] == "Self" ? ["🧍", "Self"] : x[3] == "Touch" ? ["🤜", "Touch"] : ["🏹", "Ranged · " + x[3]];
     return `<div class="sc ${on ? "on" : ""} ${!on && full(x) ? "full" : ""}" data-n="${x[0]}" tabindex="0" role="button" aria-pressed="${on}"><div class="sh"><b>${x[0]}</b><em>${rec.includes(x[0]) ? "★ " : ""}${ord(x[1])}</em></div><div class="ics">${ic(r[0], r[1])}${x[4] ? ic(EL[x[4]] || "💢", cap(x[4])) : ""}${x[5] ? ic("🎲 " + x[5], x[6] == "heal" ? "Healing dice" : "Damage / effect dice", "d") : ""}${ic(TY[x[6]], cap(x[6]))}${x[7] ? ic("🌀", "Concentration") : ""}${x[13] ? ic("🕯️", "Ritual") : ""}</div><p class="ds">${x[11]}</p><p class="gf"><b>Good for:</b> ${GF[x[0]] || x[11]}</p><div class="inf">⏱ ${x[8]} · 🎯 ${x[9]} · ⌛ ${x[10]}</div></div>`;
   };
-  const chip = (on, d, t) => `<button class="chip ${on ? "on" : ""}" ${d}>${t}</button>`;
-  $("v").innerHTML =
-    `<div class="spw"><div class="col">${steps()}<div class="p"><div class="k">${a.t}</div><p class="pk">${sel.length ? sel.join(" · ") : "Pick your spells →"}</p>${a.note ? `<div class="note">${a.note}</div>` : ""}${fixed.length ? `<div class="k gap">Always ready</div><p class="pk">${fixed.map((x) => `${x.n} <i>(${x.from})</i>`).join(" · ")}</p>` : ""}</div><div class="p det" id="det"></div></div>
-<div class="p"><div class="tools"><div class="chips">${A.map((q, i) => chip(q === a, `data-sk="${i}"`, `${q.t} ${(S.sel[q.k] || []).length}/${q.c + q.s}`)).join("")}</div><div class="row" style="margin:0">${a.c ? `<span class="pill">Cantrips ${cnt(true)}/${a.c}${q("Cantrips")}</span>` : ""}${a.s ? `<span class="pill">${a.lab} ${cnt(false)}/${a.s}${q("Prepared spells")}</span>` : ""}<button class="nav" id="rcs">★ Recommended</button></div></div>
-<div class="tools"><div class="chips">${lvls.length > 1 ? chip(S.sl == "all", 'data-sl="all"', "All") + lvls.map((l) => chip(S.sl === l, `data-sl="${l}"`, l ? "Lv " + l : "Cantrips")).join("") : ""}</div><div class="chips">${["all", "attack", "heal", "support", "defense", "control", "utility"].map((t) => chip(S.sf == t, `data-sf="${t}"`, t == "all" ? "Any type" : cap(t))).join("")}</div></div>
-<div class="sg">${pg.items.map(card).join("") || '<p class="note">Nothing here with these filters.</p>'}</div><div class="foot">${pg.bar}<button class="cta" id="go5">Continue to ability scores ▶</button></div></div></div>`;
-  // desktop cards are short, so the full text shows in the side panel
-  const detail = (n) => {
-    const x = spell(n);
-    S.sd = n;
-    $("det").innerHTML =
-      `<div class="k">${n}</div><p>${x[11]}</p><p class="gf"><b>Good for:</b> ${GF[n] || ""}</p><div class="inf">⏱ ${x[8]} · 🎯 ${x[9]} · ⌛ ${x[10]} · ${x[3]}</div>`;
-  };
+  const chip = (on, d, t) => `<button class="chip ${on ? "on" : ""}" aria-pressed="${on}" ${d}>${t}</button>`;
   if (!pg.items.some((x) => x[0] == S.sd)) S.sd = null;
-  hoverInfo("sd", detail, "Hover over a spell to see its info.");
-  document.querySelectorAll(".sc").forEach((e) => {
-    e.onclick = () => {
-      const n = e.dataset.n,
-        i = sel.indexOf(n);
-      S.sd = n;
-      if (i >= 0) sel.splice(i, 1);
-      else if (!full(spell(n))) sel.push(n);
-      spl();
-      sm();
-    };
-    e.onkeydown = (k) => (k.key == "Enter" || k.key == " ") && (k.preventDefault(), e.onclick());
-  });
-  const each = (s, f) => document.querySelectorAll(s).forEach((b) => (b.onclick = () => (f(b), spl())));
-  each("[data-sk]", (b) => ((S.sk = +b.dataset.sk), (S.sl = "all")));
-  each("[data-sl]", (b) => ((S.sl = b.dataset.sl == "all" ? "all" : +b.dataset.sl), (S.pg = {})));
-  each("[data-sf]", (b) => ((S.sf = b.dataset.sf), (S.pg = {})));
-  pagerOn(spl);
-  $("rcs").onclick = () => {
-    recSpells();
-    spl();
-    sm();
+  return {
+    bar: pg.bar,
+    side: `<div class="p"><div class="k">${a.t}</div>${sel.length ? `<p class="pk">${sel.join(" · ")}</p>` : ""}${a.note ? `<div class="note">${a.note}</div>` : ""}${fixed.length ? `<div class="k gap">Always ready</div><p class="pk">${fixed.map((x) => `${x.n} <i>(${x.from})</i>`).join(" · ")}</p>` : ""}</div><div class="p det" id="det"></div>`,
+    body: `${A.length > 1 ? `<div class="chips">${A.map((q, i) => chip(q === a, `data-sk="${i}"`, `${q.t} ${(S.sel[q.k] || []).length}/${q.c + q.s}`)).join("")}</div>` : ""}<div class="tools">${find("spells")}<div class="row">${a.c ? `<span class="pill">Cantrips ${cnt(true)}/${a.c}${q("Cantrips")}</span>` : ""}${a.s ? `<span class="pill">${a.lab} ${cnt(false)}/${a.s}${q("Prepared spells")}</span>` : ""}<button class="nav" id="rcs">★ Recommended</button><button class="nav" id="cls" ${sel.length ? "" : "disabled"}>Clear list</button></div></div>
+<div class="tools"><div class="chips">${lvls.length > 1 ? chip(S.sl == "all", 'data-sl="all"', "All") + lvls.map((l) => chip(S.sl === l, `data-sl="${l}"`, l ? "Lv " + l : "Cantrips")).join("") : ""}</div><div class="chips">${["all", "attack", "heal", "support", "defense", "control", "utility"].map((t) => chip(S.sf == t, `data-sf="${t}"`, t == "all" ? "Any type" : cap(t))).join("")}</div></div>
+<div class="sg">${pg.items.map(card).join("") || `<p class="note none">No spells match${S.q ? ` “${esc(S.q)}”` : ""} here. Try another level or type.</p>`}</div>`,
+    on() {
+      // desktop cards are short, so the full text shows in the side panel
+      hoverInfo(
+        "sd",
+        (n) => {
+          const x = spell(n);
+          S.sd = n;
+          $("det").innerHTML = `<div class="k">${n}</div><p>${x[11]}</p><p class="gf"><b>Good for:</b> ${GF[n] || ""}</p><div class="inf">⏱ ${x[8]} · 🎯 ${x[9]} · ⌛ ${x[10]} · ${x[3]}</div>`;
+        },
+        "Hover over a spell to see its info.",
+      );
+      document.querySelectorAll(".sc").forEach((e) => {
+        e.onclick = () => {
+          const n = e.dataset.n,
+            i = sel.indexOf(n);
+          S.sd = n;
+          if (i < 0 && full(spell(n))) return tell(`You already have all your ${lv(n) ? "spells" : "cantrips"} here. Remove one to swap it.`);
+          i < 0 ? sel.push(n) : sel.splice(i, 1);
+          rd();
+          sm();
+        };
+        e.onkeydown = (k) => (k.key == "Enter" || k.key == " ") && (k.preventDefault(), e.onclick());
+      });
+      each("[data-sk]", (b) => ((S.sk = +b.sk), (S.sl = "all")));
+      each("[data-sl]", (b) => ((S.sl = b.sl == "all" ? "all" : +b.sl), (S.pg = {})));
+      each("[data-sf]", (b) => ((S.sf = b.sf), (S.pg = {})));
+      each("#rcs", () => (recSpells(false, A.map((x) => x.k)), sm()));
+      each("#cls", () => ((S.sel[a.k] = []), sm()));
+    },
   };
-  next("go5", "Abilities");
-  scrollTo(0, y);
 }

@@ -1,6 +1,4 @@
-// wildShape.js: Druids pick their Wild Shape forms right after the class step
-// (a step of its own, but not counted in the progress bar), plus the rules for
-// what each step needs before the player can move on.
+// wildShape.js: Druids pick their Wild Shape forms in a dropdown of the class step
 const FLY = '<svg class="mv" viewBox="0 0 16 16" role="img" aria-label="Flies"><path d="M1 7c2.500-3.500 5.500-3 7 1.500C9.500 4 12.500 3.500 15 7"/></svg>',
   SWIM = '<svg class="mv" viewBox="0 0 16 16" role="img" aria-label="Swims"><path d="M1 6c1.200-1.500 2.300-1.500 3.500 0s2.300 1.500 3.500 0 2.300-1.500 3.500 0 2.300 1.500 3.500 0M1 11c1.200-1.500 2.300-1.500 3.500 0s2.300 1.500 3.500 0 2.300-1.500 3.500 0 2.300 1.500 3.500 0"/></svg>';
 const beast = (n) => BEAST.find((b) => b[0] == n),
@@ -23,12 +21,6 @@ const formRec = () => [...FIGHTERS.filter((n) => canForm(beast(n))).slice(0, for
 function recForms(rand) {
   const land = BEAST.filter((b) => canForm(b) && !flies(b) && !swims(b)).map((b) => b[0]);
   S.forms = [...new Set([...(rand ? shuffle(land) : [...forms(), ...formRec(), ...land])])].slice(0, formN());
-}
-function toWild() {
-  S.t = at("Class");
-  S.wild = 1;
-  rd();
-  sm();
 }
 // What a beast can do, in a few words: "Bite 1d6+2 (knocks down) · advantage near allies"
 const BRIEF = {
@@ -55,8 +47,7 @@ const brief = (b) => {
 const HOME = { land: ["Land", ""], swim: ["Swims", SWIM], fly: ["Flies", FLY] },
   home = (b) => (flies(b) ? "fly" : swims(b) ? "swim" : "land");
 function wild() {
-  const y = scrollY,
-    sel = forms(),
+  const sel = forms(),
     n = formN(),
     pool = BEAST.filter(canForm),
     crs = [...new Set(pool.map((b) => b[1]))].sort((a, b) => a - b),
@@ -64,7 +55,7 @@ function wild() {
     cr = crs.includes(S.ff) ? S.ff : "all",
     rec = formRec(),
     chip = (on, d, t) => `<button class="chip ${on ? "on" : ""}" aria-pressed="${on}" ${d}>${t}</button>`;
-  // fill pages group by group: a page holds four rows of cards, headings included
+  // fill pages group by group: a page holds three rows of cards, headings included
   const pages = [];
   let room = 0;
   for (const c of crs.filter((c) => cr == "all" || c == cr))
@@ -74,7 +65,7 @@ function wild() {
         const fresh = room < (i ? 1 : 1.3);
         if (fresh) {
           pages.push([]);
-          room = 4.7;
+          room = 3.4;
         }
         if (fresh || !i) {
           pages.at(-1).push([`CR ${crText(c)} · ${HOME[h][0]} ${HOME[h][1]}`, []]);
@@ -86,46 +77,49 @@ function wild() {
     }
   const pg = paged("wild", pages, 1),
     card = (b) => `<div class="sc ${sel.includes(b[0]) ? "on" : sel.length >= n ? "full" : ""}" data-n="${b[0]}" tabindex="0" role="button" aria-pressed="${sel.includes(b[0])}"><div class="sh"><b>${b[0]} ${moves(b)}</b><em>${rec.includes(b[0]) ? "★" : ""}</em></div><p class="st1">${b[2]} · AC ${b[3]} · ${b[7]}</p><p class="br">${brief(b)}</p></div>`;
-  $("v").innerHTML =
-    `<div class="spw"><div class="col">${steps()}<div class="p"><div class="k">Your forms</div><p class="pk">${sel.length ? sel.join(" · ") : "Pick your forms →"}</p><p class="note">${sub() ? sub() + " · " : ""}Forms up to CR ${crText(formCR())}</p></div><div class="p det" id="det"></div></div>
-<div class="p"><h2>Wild Shape</h2><p>Which beasts can you turn into? You can swap one after every long rest.${S.lv < 8 ? " Flying forms open up at level 8." : ""}</p><div class="tools"><div class="chips">${chip(cr == "all", 'data-ff="all"', "All")}${crs.map((c) => chip(cr == c, `data-ff="${c}"`, "CR " + crText(c))).join("")}</div><div class="row" style="margin:0"><span class="pill">Chosen ${sel.length}/${n}</span><button class="nav" id="rcf">★ Recommended</button></div></div>
-<div class="tools"><div class="chips">${homes.map((h) => chip(!S.fh[h], `data-fh="${h}"`, `${HOME[h][0]} ${HOME[h][1]}`)).join("")}</div></div>
-<div class="sg wl">${pg.items.flat().map(([t, g]) => `<h3 class="grp">${t}</h3>${g.map(card).join("")}`).join("") || '<p class="note">Turn on Land, Swims or Flies to see beasts.</p>'}</div><div class="foot">${pg.bar}<button class="cta" id="gow">Continue to background ▶</button></div></div></div>`;
-  const detail = (k) => {
-    const b = beast(k);
-    S.fd = k;
-    $("det").innerHTML = `<div class="k">${b[0]} ${moves(b)}</div><p>${b[9].replace(/ <b>/g, "<br><b>")}</p><div class="inf">${b[2]} · AC ${b[3]} · STR ${sg(b[4])} · DEX ${sg(b[5])} · CON ${sg(b[6])}<br>${b[7]}${b[8] ? " · " + b[8] : ""}</div>`;
+  if (S.fd && !pg.items.flat().some(([, g]) => g.some((b) => b[0] == S.fd))) S.fd = null;
+  return {
+    bar: pg.bar,
+    side: `<div class="p"><div class="k">Your forms</div>${sel.length ? `<p class="pk">${sel.join(" · ")}</p>` : ""}<p class="note">${sub() ? sub() + " · " : ""}Forms up to CR ${crText(formCR())}</p></div><div class="p det" id="det"></div>`,
+    body: `<p>Which beasts can you turn into? You can swap one after every long rest.${S.lv < 8 ? " Flying forms open up at level 8." : ""}</p><div class="tools"><div class="chips">${chip(cr == "all", 'data-ff="all"', "All")}${crs.map((c) => chip(cr == c, `data-ff="${c}"`, "CR " + crText(c))).join("")}</div><div class="chips">${homes.map((h) => chip(!S.fh[h], `data-fh="${h}"`, `${HOME[h][0]} ${HOME[h][1]}`)).join("")}</div><div class="row"><span class="pill">Chosen ${sel.length}/${n}</span><button class="nav" id="rcf">★ Recommended</button></div></div>
+<div class="sg wl">${pg.items.flat().map(([t, g]) => `<h3 class="grp">${t}</h3>${g.map(card).join("")}`).join("") || '<p class="note none">Turn on Land, Swims or Flies to see beasts.</p>'}</div>`,
+    on() {
+      hoverInfo(
+        "fd",
+        (k) => {
+          const b = beast(k);
+          S.fd = k;
+          $("det").innerHTML = `<div class="k">${b[0]} ${moves(b)}</div><p>${b[9].replace(/ <b>/g, "<br><b>")}</p><div class="inf">${b[2]} · AC ${b[3]} · STR ${sg(b[4])} · DEX ${sg(b[5])} · CON ${sg(b[6])}<br>${b[7]}${b[8] ? " · " + b[8] : ""}</div>`;
+        },
+        "Hover over a beast to see its info.",
+      );
+      const add = (k) => {
+        S.forms = [...sel, k];
+        rd();
+      };
+      document.querySelectorAll(".sc").forEach((e) => {
+        const k = e.dataset.n;
+        e.onclick = () => {
+          S.fd = k;
+          if (sel.includes(k)) {
+            S.forms = sel.filter((x) => x != k);
+            rd();
+          } else if (sel.length >= n) tell(`You already have ${n} forms. Remove one to swap it.`);
+          else if (moves(beast(k)) && !S.asked) askDM(k, add);
+          else add(k);
+        };
+        e.onkeydown = (x) => (x.key == "Enter" || x.key == " ") && (x.preventDefault(), e.onclick());
+      });
+      each("[data-ff]", (d) => ((S.ff = isNaN(d.ff) ? d.ff : +d.ff), (S.pg = {})));
+      each("[data-fh]", (d) => ((S.fh[d.fh] = !S.fh[d.fh]), (S.pg = {})));
+      each("#rcf", () => {
+        S.forms = [];
+        recForms();
+      });
+    },
   };
-  if (S.fd && !document.querySelector(`.sc[data-n="${S.fd}"]`)) S.fd = null;
-  hoverInfo("fd", detail, "Hover over a beast to see its info.");
-  const add = (k) => {
-    S.forms = [...sel, k];
-    wild();
-  };
-  document.querySelectorAll(".sc").forEach((e) => {
-    const k = e.dataset.n;
-    e.onclick = () => {
-      S.fd = k;
-      if (sel.includes(k)) {
-        S.forms = sel.filter((x) => x != k);
-        wild();
-      } else if (sel.length >= n) tell(`You already have ${n} forms. Remove one to swap it.`);
-      else if (moves(beast(k)) && !S.asked) askDM(k, add);
-      else add(k);
-    };
-    e.onkeydown = (x) => (x.key == "Enter" || x.key == " ") && (x.preventDefault(), e.onclick());
-  });
-  const each = (q, g) => document.querySelectorAll(q).forEach((b) => (b.onclick = () => (g(b.dataset), wild())));
-  each("[data-ff]", (d) => ((S.ff = isNaN(d.ff) ? d.ff : +d.ff), (S.pg = {})));
-  each("[data-fh]", (d) => ((S.fh[d.fh] = !S.fh[d.fh]), (S.pg = {})));
-  each("#rcf", () => {
-    S.forms = [];
-    recForms();
-  });
-  pagerOn(wild);
-  next("gow", "Background");
-  scrollTo(0, y);
 }
+const wilds = () => formN() && { id: "wild", t: "Wild Shape forms", v: forms().join(", "), left: forms().length < formN() ? [many(formN() - forms().length, "Wild Shape form")] : [], draw: wild };
 // Shown once, before the first flying or swimming form is added
 function askDM(k, add) {
   $("say").classList.remove("on");
@@ -143,70 +137,3 @@ function askDM(k, add) {
 }
 // Moon druids are tougher than the beast they turn into
 const formAC = (b) => (moon() ? Math.max(b[3], 13 + md("WIS")) : b[3]);
-
-// ---- what each step still needs ----
-const many = (n, one, more) => `${n} more ${n == 1 ? one : more || one + "s"}`;
-const NEED = {
-  Species: () => (S.p.sp ? [] : ["a species"]),
-  Class() {
-    if (!S.p.cl) return ["a class"];
-    if (!formN()) return [];
-    const n = formN() - forms().length;
-    return [...(needCircle() ? ["your Druid circle"] : []), ...(n ? [many(n, "Wild Shape form")] : [])];
-  },
-  Background: () => (S.p.bg ? [] : ["a background"]),
-  Skills() {
-    const taken = skFix();
-    return skSrc()
-      .map((a) => [a.t, Math.min(a.n - S.ks[a.k].length, (a.from.length ? a.from : SKN).filter((n) => !taken.includes(n)).length)])
-      .filter((x) => x[1] > 0)
-      .map(([t, n]) => `${many(n, "skill")} (${t})`);
-  },
-  Features: () => chFix().filter((c) => O(c.id).length < c.n).map((c) => c.t),
-  Spells: () =>
-    spFix().flatMap((a) =>
-      [["cantrip", a.c, (x) => !x[1]], ["spell", a.s, (x) => x[1]]]
-        .map(([w, n, f]) => [w, Math.min(n, SPL.filter((x) => a.f(x) && f(x)).length) - S.sel[a.k].filter((s) => f(spell(s))).length])
-        .filter((x) => x[1] > 0)
-        .map(([w, n]) => `${many(n, w)} (${a.t})`),
-    ),
-  Abilities: () => (spent() < 27 ? [many(27 - spent(), "ability point") + " to spend"] : []),
-  Story: () => [["pl", "your player name"], ["nm", "a character name"]].filter(([k]) => !(S.d[k] || "").trim()).map((x) => x[1]),
-};
-// Checking prunes picks that no longer fit, so put them back afterwards:
-// looking at another class for a moment shouldn't lose anything
-function need(n) {
-  const was = [S.o, { ...S.ks }, S.sel],
-    r = NEED[n] ? NEED[n]() : [];
-  [S.o, S.ks, S.sel] = was;
-  return r;
-}
-// The first step that isn't finished: nothing after it opens
-const reach = () => (ST.findIndex((n) => need(n).length) + 1 || ST.length);
-let quiet;
-const hush = () => document.querySelectorAll(".say").forEach((e) => e.classList.remove("on"));
-function tell(t, id = "say") {
-  hush();
-  $(id).textContent = t;
-  $(id).classList.add("on");
-  clearTimeout(quiet);
-  quiet = setTimeout(hush, 5000);
-}
-// a Druid's circle is part of the class step, from level 3
-const needCircle = () => cls() == "Druid" && S.lv >= 3 && !subRow();
-// Every "continue" button goes through here
-function goTo(n) {
-  const r = reach();
-  if (r >= at(n)) return to(n);
-  const miss = need(ST[r - 1]),
-    // in Story the message sits above the button, clear of the name boxes
-    near = S.t == r && ST[r - 1] == "Story";
-  // names left empty only turn red once you try to move on
-  if (near) $("v").classList.add("tried");
-  if (S.t != r) ST[r - 1] == "Class" && S.p.cl && !needCircle() ? toWild() : to(ST[r - 1]);
-  tell(`Still needed before you continue: ${miss.slice(0, 3).join(", ")}${miss.length > 3 ? ` and ${miss.length - 3} more` : ""}.`, near ? "say2" : "say");
-}
-function next(id, n) {
-  $(id).classList.toggle("wait", reach() < at(n));
-  $(id).onclick = () => goTo(n);
-}
