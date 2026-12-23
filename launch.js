@@ -59,14 +59,15 @@ document.querySelectorAll(".portal").forEach((p) =>
 // ---- sounds (made by assets/sounds/make.py): a tune in the tavern, a shimmer
 // over each portal, bells going in, and then each portal's own music, a little quieter ----
 const noise = {},
-  LOOPS = { tavern: 38.4, adventure: 48, square: 77.1429, mystery: 58.1818 }, // seconds
+  LOOPS = { tavern: 38.4, adventure: 68.5714, square: 77.1429, mystery: 69.5652 }, // seconds
   BEHIND = { build: "adventure", ready: "square", quick: "mystery", random: "tavern" };
 let air,
   want = m ? BEHIND[m] : "tavern",
   loud = m ? 0.225 : 0.3,
+  muted = false,
   song = {};
 const load = (f) =>
-  (noise[f] ||= fetch(`assets/sounds/${f}.mp3?v=13`)
+  (noise[f] ||= fetch(`assets/sounds/${f}.mp3?v=17`)
     .then((r) => r.arrayBuffer())
     .then((b) => air.decodeAudioData(b))
     .then((b) => ((noise[f] = b), music()))
@@ -92,6 +93,7 @@ function fadeSong() {
 // Makes what's playing match what's wanted
 function music() {
   if (busy || !air || air.state != "running") return;
+  if (muted) return fadeSong();
   load(want);
   if (song.name != want) {
     fadeSong();
@@ -114,6 +116,28 @@ if (window.AudioContext) {
     p.addEventListener("focus", () => p.matches(":focus-visible") && shimmer());
   });
 }
+// ---- the record player on the summary: pick a tune, or lift the needle ----
+const TUNES = {
+  tavern: ["The Tavern", "Lute and flute by the fire"],
+  adventure: ["The Long Road", "Flute and strings for setting out"],
+  square: ["Festival Square", "Tambourine dance"],
+  mystery: ["A Bard's Tale", "Quick lute, dark story"],
+};
+const deck = () => `<i class="rec1 ${muted ? "off" : ""}" aria-hidden="true"></i>`,
+  turntable = () => `<button class="tt" data-music aria-haspopup="dialog" aria-label="Music: ${muted ? "muted" : TUNES[want][0]}. Change it">${deck()}<span><small>${muted ? "Music muted" : "Now playing"}</small><b>${TUNES[want][0]}</b><small>Click to change or mute</small></span></button>`;
+function jukebox() {
+  pop("Bardic Tunes", `<div class="jb">${deck()}<div>${Object.entries(TUNES).map(([k, [n, d]]) => `<button class="sc ${!muted && k == want ? "on" : ""}" data-tune="${k}" aria-pressed="${!muted && k == want}"><div class="sh"><b>${n}</b></div><p>${d}</p></button>`).join("")}<button class="nav wide" id="mute" aria-pressed="${muted}">${muted ? "Play music" : "Mute music"}</button></div></div>`);
+  const set = (tune, off) => {
+    want = tune;
+    muted = off;
+    music();
+    jukebox();
+    document.querySelectorAll("[data-music]").forEach((e) => (e.outerHTML = turntable()));
+  };
+  document.querySelectorAll("[data-tune]").forEach((e) => (e.onclick = () => set(e.dataset.tune, false)));
+  $("mute").onclick = () => set(want, !muted);
+}
+document.addEventListener("click", (e) => e.target.closest("[data-music]") && jukebox());
 // into the portal: bells, while one tune gives way to the next
 function swirl(mode) {
   want = BEHIND[mode];
