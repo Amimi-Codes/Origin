@@ -12,7 +12,7 @@ const ch = (o, vb = "0 0 300 340") => {
       ...o,
     },
     sk = v.skin;
-  let s = `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg"><path d="M66 340Q70 230 150 222Q230 230 234 340Z" fill="${v.robe}"/><path d="M118 224Q150 266 182 224Z" fill="#0004"/><path d="M150 226V340" stroke="#0002" stroke-width="3"/>`;
+  let s = `<svg data-art viewBox="${vb}" xmlns="http://www.w3.org/2000/svg"><path d="M66 340Q70 230 150 222Q230 230 234 340Z" fill="${v.robe}"/><path d="M118 224Q150 266 182 224Z" fill="#0004"/><path d="M150 226V340" stroke="#0002" stroke-width="3"/>`;
   if (v.hs == 1)
     s += `<path d="M60 150Q58 36 150 36Q242 36 240 150L252 268Q222 286 206 240H94Q78 286 48 268Z" fill="${v.hair}"/>`;
   if (v.hs == 3)
@@ -74,6 +74,7 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
     pg: {},
     ks: {},
     eq: 0,
+    own: {},
     bq: 0,
     o: {},
     forms: [],
@@ -131,6 +132,43 @@ const spName = (i = S.s) => {
     l = x.L[S.l[i] || 0];
   return l ? l.n + (/Elf|Gnome|Giant/.test(l.n) ? "" : " " + x.n) : x.n;
 };
+// The drawn characters, redrawn on a coarse grid so they match the tavern. The
+// SVG stays in place (so all its styles do too) with one small picture inside
+const PIXELS = {};
+function pixelate() {
+  document.querySelectorAll(":is(#v, #m2b) svg[data-art]:not(.page *, .pix)").forEach((e) => {
+    const key = e.outerHTML,
+      [x, y, w, h] = e.getAttribute("viewBox").split(" ").map(Number),
+      swap = () => {
+        e.classList.add("pix");
+        e.innerHTML = `<image href="${PIXELS[key]}" x="${x}" y="${y}" width="${w}" height="${h}" style="image-rendering:pixelated"/>`;
+      };
+    if (PIXELS[key]) return swap();
+    const im = new Image(),
+      cv = document.createElement("canvas"),
+      unit = w > 250 ? 4 : 5;
+    cv.width = w / unit;
+    cv.height = h / unit;
+    im.onload = () => {
+      const g = cv.getContext("2d");
+      g.drawImage(im, 0, 0, cv.width, cv.height);
+      // hard edges, and a dark outline around them
+      const d = g.getImageData(0, 0, cv.width, cv.height),
+        on = d.data.filter((_, i) => i % 4 == 3).map((a) => +(a > 110)),
+        W = cv.width;
+      on.forEach((o, i) => {
+        const edge = !o && ((i % W && on[i - 1]) || (i % W < W - 1 && on[i + 1]) || on[i - W] || on[i + W]);
+        if (edge) d.data.set([26, 14, 18, 255], i * 4);
+        else d.data[i * 4 + 3] = o * 255;
+      });
+      g.putImageData(d, 0, 0);
+      PIXELS[key] = cv.toDataURL();
+      swap();
+    };
+    im.src = "data:image/svg+xml," + encodeURIComponent(key.replace("<svg ", `<svg width="${w * 2}" height="${h * 2}" `));
+  });
+}
+["v", "m2b"].forEach((id) => new MutationObserver(pixelate).observe(document.getElementById(id), { childList: true, subtree: true }));
 // what an ability is for: shown when you point at it or tap it
 const abTip = (a) => `<div class="tip"><b>${AN2[a][0]}</b>${USE[a]}</div>`;
 const rg = (a, c) => {
@@ -180,7 +218,7 @@ const ROWS = {
     asks("feats", "Level-up feats", () => chOf("Abilities")),
     spells("Abilities"),
   ],
-  Gear: () => [{ id: "gear", t: "Equipment", v: `${eqOpts()[Math.min(S.eq, eqOpts().length - 1)][0]} · ${S.bq ? "Gold" : BG[S.b][0] + " kit"}`, left: [], draw: eqp }],
+  Gear: gearRows,
   Summary: () => [],
 };
 // until you choose, a picker is all there is: the rest depends on it
@@ -336,7 +374,7 @@ function sp() {
     side: `${hero()}<button class="nav back" data-tav>◀ Want a different start? Back to the tavern</button>`,
   };
 }
-const icon = (q) => `<span>${q[1]}</span><b>${q[0]}</b>`;
+const icon = (q) => `${px(q[1], "big")}<b>${q[0]}</b>`;
 function bg() {
   const b = BG[S.b];
   return grid(
@@ -356,7 +394,7 @@ function cl() {
     (q) => [q[0], q[2], q[4], q[3].map((a) => AN2[a][0]), F[q[0]].map((t) => t[2]), (SUB[q[0]] || []).map((z) => z[0]), CSK[q[0]][1], CAST[q[0]] ? "spells magic spellcaster caster" : ""],
     icon,
     `<div class="k">${role}</div><h2>${c[0]}</h2><p>${c[2]}</p><div class="row"><div class="lvl"><button id="lm" aria-label="Lower level">−</button><span>Level ${S.lv}</span><button id="lp" aria-label="Higher level">+</button></div><button class="nav" id="lu">View level up traits</button></div>
-<div class="k gap">Class features</div><div class="ft">${f.map((t) => `<div class="fi ${t[0] > S.lv ? "lk" : ""}" tabindex="0"><span>${t[1]}</span><div class="tip"><b>${t[2]}</b><em>Level ${t[0]}</em>${t[3]}</div></div>`).join("")}</div>
+<div class="k gap">Class features</div><div class="ft">${f.map((t) => `<div class="fi ${t[0] > S.lv ? "lk" : ""}" tabindex="0"><span>${px(t[1])}</span><div class="tip"><b>${t[2]}</b><em>Level ${t[0]}</em>${t[3]}</div></div>`).join("")}</div>
 <div class="pill">Hit Point Die: ${die.toUpperCase()}${q("Hit Point Die")}</div><div class="k">Recommended stat distribution</div><div class="rings">${AB.map((a) => rg(a, c)).join("")}</div>`,
     () => {
       each("#lm", () => ((S.lv = Math.max(1, S.lv - 1)), sm()));
@@ -371,10 +409,10 @@ function levels() {
   $("m2t").textContent = c[0] + " · Level-up traits";
   $("m2b").innerHTML = `<div class="lrs">${Array.from({ length: 12 }, (_, i) => i + 1)
     .map((l) => {
-      const g = F[c[0]].filter((t) => t[0] == l).map((t) => `<li>${t[1]} <b>${t[2]}</b> · ${t[3]}</li>`);
-      if (l == 3) g.push("<li>🌟 <b>Subclass</b> · Choose your specialty under Class features.</li>");
-      if (ASIL(c[0]).includes(l)) g.push("<li>📈 <b>Feat</b> · +2 to one ability score, +1 to two, or another feat.</li>");
-      if (l == 5 || l == 9) g.push(`<li>🎓 <b>Proficiency Bonus +${l == 5 ? 3 : 4}</b></li>`);
+      const g = F[c[0]].filter((t) => t[0] == l).map((t) => `<li>${px(t[1])} <b>${t[2]}</b> · ${t[3]}</li>`);
+      if (l == 3) g.push(`<li>${px("🌟")} <b>Subclass</b> · Choose your specialty under Class features.</li>`);
+      if (ASIL(c[0]).includes(l)) g.push(`<li>${px("📈")} <b>Feat</b> · +2 to one ability score, +1 to two, or another feat.</li>`);
+      if (l == 5 || l == 9) g.push(`<li>${px("🎓")} <b>Proficiency Bonus +${l == 5 ? 3 : 4}</b></li>`);
       return `<div class="lr ${l <= S.lv ? "on" : ""}"><b>Level ${l}</b><ul>${g.join("")}</ul></div>`;
     })
     .join("")}</div>`;
@@ -458,9 +496,9 @@ function abl() {
   const chip = (d, on, t) => `<button class="chip ${on ? "on" : ""}" aria-pressed="${!!on}" ${d}>${t}</button>`,
     to2 = (k) => `<div class="chips"><span class="note">+${k} to</span>${L.map((a) => chip(`data-p="${k}:${a}"`, o["p" + k] == a, a)).join("")}</div>`;
   return {
-    side: `${hero()}<div class="p"><div class="boxes three">${box(maxHP(), "Hit points", "#e58fb6")}${box(acOf(eqOpts()[S.eq] || eqOpts()[0]), "Armor class", "#f3c26b")}${box(sg(initiative()), "Initiative", "#9fe0d0")}</div></div>`,
-    body: `<div class="abs"><div class="abt"><div class="chips"><span class="k">Points remaining</span><button class="nav" id="rc">★ Recommended</button><button class="nav" id="rs">Reset</button></div><p><b>${left}</b> of 27 · scores go from 8 to 15 before bonuses</p><div class="pips">${Array.from({ length: 27 }, (_, i) => `<i class="${i < 27 - left ? "u" : ""}"></i>`).join("")}</div></div>
-<div class="abt"><div class="chips"><span class="k">${BG[S.b][0]} bonus${q("Ability bonus")}</span>${chip('data-m="21"', o.m == 21, "+2 / +1")}${chip('data-m="111"', o.m == 111, "+1 / +1 / +1")}</div>${o.m == 21 ? to2(2) + to2(1) : `<p>+1 to ${L.join(", ")}</p>`}</div>
+    side: `${hero()}<div class="p"><div class="boxes three">${box(maxHP(), "Hit points", "#e58fb6")}${box(acOf(myKit()), "Armor class", "#f3c26b")}${box(sg(initiative()), "Initiative", "#9fe0d0")}</div></div>`,
+    body: `<div class="abs"><div class="abt"><div class="chips"><span class="k">${BG[S.b][0]} bonus${q("Ability bonus")}</span>${chip('data-m="21"', o.m == 21, "+2 / +1")}${chip('data-m="111"', o.m == 111, "+1 / +1 / +1")}</div>${o.m == 21 ? to2(2) + to2(1) : `<p>+1 to ${L.join(", ")}</p>`}</div>
+<div class="abt"><div class="chips"><span class="k">Points remaining</span><button class="nav" id="rc">★ Recommended</button><button class="nav" id="rs">Reset</button></div><p><b>${left}</b> of 27 · scores go from 8 to 15 before bonuses</p><div class="pips">${Array.from({ length: 27 }, (_, i) => `<i class="${i < 27 - left ? "u" : ""}"></i>`).join("")}</div></div>
 ${AB.map(card).join("")}</div>`,
     on() {
       each("[data-d]", ({ d }) => (o.s[d.slice(0, 3)] += d[3] == "+" ? 1 : -1));
@@ -535,10 +573,12 @@ const chOf = (n) => chFix().filter((c) => stepOf(c.id) == n);
 const got = (c) => (c.k ? S.ks[c.k] || [] : O(c.id)),
   give = (c, l) => ((c.k ? S.ks : S.o)[c.k || c.id] = l),
   full = (c) => got(c).length >= c.n,
+  // languages are a matter of taste: a random pick, not a recommended one
+  tongue = (c) => /lang/.test(c.id),
   // what's picked, topped up with the recommended ones
   fill = (c, l) => {
     const all = c.opts.map((o) => o[0]).filter((n) => !(c.lock || []).includes(n));
-    return [...new Set([...l, ...c.rec, ...all])].filter((n) => all.includes(n)).slice(0, c.n);
+    return [...new Set([...l, ...c.rec, ...(tongue(c) ? shuffle(all) : all)])].filter((n) => all.includes(n)).slice(0, c.n);
   };
 function asks(id, t, list) {
   const L = list();
@@ -567,7 +607,7 @@ function ask(list) {
     tag = (n) => (c.lock && c.lock.includes(n) ? (c.own.includes(n) ? "✔ Background" : "✔ Taken") : c.rec.slice(0, c.k ? 9 : c.n).includes(n) ? "★" : "");
   return {
     body: `<div class="qs ${L.length > 1 ? "" : "one"} ${L.length > 10 ? "many" : ""}">${L.length > 1 ? `<div class="list">${L.map((x) => `<button class="cq ${x == c ? "on" : ""} ${full(x) ? "ok" : ""}" data-ch="${x.id}"><span>${x.t}${L.length < 11 && got(x).length ? `<i>${got(x).join(", ")}</i>` : ""}</span><b>${full(x) ? "✔" : got(x).length + "/" + x.n}</b></button>`).join("")}<button class="nav" id="ra" ${left ? "" : "disabled"}>★ Recommend the rest</button></div>` : ""}
-<div><div class="tools"><h4>${c.t} <span class="pill">${sel.length}/${c.n}</span></h4><button class="nav" id="r1">★ Recommended</button></div>${c.why ? `<p>${c.why}</p>` : ""}
+<div><div class="tools"><h4>${c.t} <span class="pill">${sel.length}/${c.n}</span></h4><button class="nav" id="r1">${tongue(c) ? `${DIE} Random language${c.n > 1 ? "s" : ""}` : "★ Recommended"}</button></div>${c.why ? `<p>${c.why}</p>` : ""}
 <div class="sg ${big ? "wide2" : ""}" data-pages="ft${c.id}">${c.opts.map(([n, d]) => `<button class="sc qa ${sel.includes(n) ? "on" : sel.length >= c.n && c.n > 1 ? "full" : ""} ${c.lock && c.lock.includes(n) ? "lock" : ""}" data-op="${esc(n)}" aria-pressed="${sel.includes(n)}"><div class="sh"><b>${n}</b><em>${tag(n)}</em></div>${d ? `<p>${d}</p>` : ""}</button>`).join("")}</div></div></div>`,
     on() {
       each("[data-ch]", (d) => (S.ch = d.ch));
@@ -591,35 +631,6 @@ function ask(list) {
     },
   };
 }
-// ---- Gear ----
-const eqOpts = () => {
-  const e = EQ[cls()];
-  return [...e.k, ["Gold only", `${e.g} GP to buy your own gear with your DM`, 0, [], e.g]];
-};
-const gold = () => eqOpts()[S.eq][4] + (S.bq ? 50 : BGEAR[BG[S.b][0]][2]);
-// Swap "a gaming set" and friends for the exact one that was picked
-const gearList = () => {
-  const t = O("tool")[0],
-    bgk = S.bq ? "" : BGEAR[BG[S.b][0]][0].replace(/Artisan's Tools|Musical Instrument|Gaming Set/, (m) => t || m),
-    kit = eqOpts()[S.eq][3].length ? eqOpts()[S.eq][1].replace(/Artisan's Tools or instrument/, O("mtool")[0] || "$&").replace(/Musical Instrument/, O("inst")[0] || "$&") : "";
-  return [kit, bgk].filter(Boolean).join(", ");
-};
-const atk = (w) =>
-  `<li><b>${w.n}</b> · ${sg(w.hit)} to hit · ${w.dmg} ${w.type}${w.rng ? " · " + w.rng : ""}${w.mas ? ` · <i>${w.mas}</i>` : ""}</li>`;
-function eqp() {
-  const O1 = eqOpts(),
-    b = BG[S.b][0],
-    G = BGEAR[b];
-  S.eq = Math.min(S.eq, O1.length - 1);
-  const own = (names) => attacks([0, 0, 0, names]).filter((w) => names.includes(w.n)),
-    kit = (d, on, t, star, p, inf, w) => `<button class="sc qa ${on ? "on" : ""}" aria-pressed="${on}" data-e="${d}"><div class="sh"><b>${t}</b><em>${star ? "★ Recommended" : ""}</em></div><p>${p}</p>${inf}${w.length ? `<ul class="tr">${own(w).map(atk).join("")}</ul>` : ""}</button>`;
-  return {
-    side: `${hero()}<div class="p"><div class="boxes two">${box(acOf(O1[S.eq]), "Armor class", "#f3c26b")}${box(gold() + " GP", "Gold", "#e0793a")}</div></div>`,
-    body: `<p>Take the standard kits and you're ready to play. The numbers are already worked out from your ability scores and features.</p><div class="k">From your class</div><div class="sg">${O1.map((o, i) => kit(i, i == S.eq, o[0], !i, `${o[1]}${o[3].length ? ` · ${o[4]} GP` : ""}`, `<div class="inf">AC ${acOf(o)}</div>`, o[3])).join("")}</div>
-<div class="k gap">From your ${b} background</div><div class="sg">${kit("b0", !S.bq, `${b} kit`, 1, `${G[0]} · ${G[2]} GP`, "", G[1])}${kit("b1", !!S.bq, "Gold only", 0, "50 GP to spend with your DM", "", [])}</div>`,
-    on: () => each("[data-e]", ({ e }) => (e[0] == "b" ? (S.bq = +e[1]) : (S.eq = +e))),
-  };
-}
 // ---- Story: name, details and backstory ----
 // Family lists follow the species; drow have their own
 const nameSet = () => {
@@ -627,7 +638,7 @@ const nameSet = () => {
     l = x.L[S.l[S.s] || 0];
   return NM[l && l.n == "Drow" ? "Drow" : x.n];
 };
-const DIE = `<svg class="die" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 21 6.8v10.4L12 22.5 3 17.2V6.8ZM12 6.5 17.2 15.5H6.8ZM12 1.5v5M21 6.8l-9-.3-9 .3M3 17.2l3.8-1.7L3 6.8M21 17.2l-3.8-1.7L21 6.8M12 22.5 6.8 15.5M12 22.5l5.200-7"/></svg>`;
+const DIE = `<svg class="die" viewBox="0 0 14 13" aria-hidden="true"><path d="M6 0h2v1h-2zM4 1h2v1h-2zM8 1h2v1h-2zM2 2h2v1h-2zM10 2h2v1h-2zM0 3h2v1h-2zM6 3h2v1h-2zM12 3h2v1h-2zM0 4h1v1h-1zM5 4h1v1h-1zM8 4h1v1h-1zM13 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM13 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM9 6h1v1h-1zM13 6h1v1h-1zM0 7h1v1h-1zM3 7h1v1h-1zM10 7h1v1h-1zM13 7h1v1h-1zM0 8h1v1h-1zM2 8h10v1h-10zM13 8h1v1h-1zM0 9h2v1h-2zM4 9h1v1h-1zM9 9h1v1h-1zM12 9h2v1h-2zM2 10h2v1h-2zM5 10h1v1h-1zM8 10h1v1h-1zM10 10h2v1h-2zM4 11h6v1h-6zM6 12h2v1h-2z"/></svg>`;
 const pick = (a) => a[rnd(a.length)];
 function oneName() {
   const N = nameSet(),
@@ -777,6 +788,7 @@ function build(si, li, bi, ci, lv = 1, rand = false) {
   S.ab.own = null;
   S.eq = rand ? rnd(EQ[CL[ci][0]].k.length) : 0;
   S.bq = 0;
+  S.own = {};
   // order matters: features look at scores and skills, spells look at features
   recAb();
   recSkills(rand);

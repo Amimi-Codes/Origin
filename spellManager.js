@@ -284,7 +284,7 @@ function spl(n) {
     rec = REC[a.w] || [],
     cnt = (cantrip) => sel.filter((n) => !lv(n) == cantrip).length,
     full = (x) => (x[1] ? cnt(false) >= a.s : cnt(true) >= a.c),
-    ic = (i, t, c = "") => `<span class="ic ${c}" data-t="${t}">${i}</span>`,
+    ic = (i, t, c = "", n = "") => `<span class="ic ${c}" data-t="${t}">${px(i)}${n}</span>`,
     pool = SPL.filter(a.f),
     lvls = [...new Set(pool.map((x) => x[1]))],
     named = (x) => !!S.q && x[0].toLowerCase().includes(S.q.trim().toLowerCase());
@@ -296,7 +296,7 @@ function spl(n) {
   const card = (x) => {
     const on = sel.includes(x[0]),
       r = x[3] == "Self" ? ["🧍", "Self"] : x[3] == "Touch" ? ["🤜", "Touch"] : ["🏹", "Ranged · " + x[3]];
-    return `<div class="sc ${on ? "on" : ""} ${!on && full(x) ? "full" : ""}" data-n="${x[0]}" tabindex="0" role="button" aria-pressed="${on}"><div class="sh"><b>${x[0]}</b><em>${rec.includes(x[0]) ? "★ " : ""}${ord(x[1])}</em></div><div class="ics">${ic(r[0], r[1])}${x[4] ? ic(EL[x[4]] || "💢", cap(x[4])) : ""}${x[5] ? ic("🎲 " + x[5], x[6] == "heal" ? "Healing dice" : "Damage / effect dice", "d") : ""}${ic(TY[x[6]], cap(x[6]))}${x[7] ? ic("🌀", "Concentration") : ""}${x[13] ? ic("🕯️", "Ritual") : ""}</div><p class="ds">${x[11]}</p><p class="gf"><b>Good for:</b> ${GF[x[0]] || x[11]}</p><div class="inf">⏱ ${x[8]} · 🎯 ${x[9]} · ⌛ ${x[10]}</div></div>`;
+    return `<div class="sc ${on ? "on" : ""} ${!on && full(x) ? "full" : ""}" data-n="${x[0]}" tabindex="0" role="button" aria-pressed="${on}"><div class="sh"><b>${x[0]}</b><em>${rec.includes(x[0]) ? "★ " : ""}${ord(x[1])}</em></div><div class="ics">${ic(r[0], r[1])}${x[4] ? ic(EL[x[4]] || "💢", cap(x[4])) : ""}${x[5] ? ic("🎲", x[6] == "heal" ? "Healing dice" : "Damage / effect dice", "d", x[5]) : ""}${ic(TY[x[6]], cap(x[6]))}${x[7] ? ic("🌀", "Concentration") : ""}${x[13] ? ic("🕯️", "Ritual") : ""}</div><p class="ds">${x[11]}</p><p class="gf"><b>Good for:</b> ${GF[x[0]] || x[11]}</p><div class="inf">${px("⏱")} ${x[8]} · ${px("🎯")} ${x[9]} · ${px("⌛")} ${x[10]}</div></div>`;
   };
   const chip = (on, d, t) => `<button class="chip ${on ? "on" : ""}" aria-pressed="${on}" ${d}>${t}</button>`;
   return {
@@ -311,7 +311,7 @@ function spl(n) {
         (n) => {
           const x = spell(n);
           S.sd = n;
-          $("det").innerHTML = `<div class="k">${n}</div><p>${x[11]}</p><p class="gf"><b>Good for:</b> ${GF[n] || ""}</p><div class="inf">⏱ ${x[8]} · 🎯 ${x[9]} · ⌛ ${x[10]} · ${x[3]}</div>`;
+          $("det").innerHTML = `<div class="k">${n}</div><p>${x[11]}</p><p class="gf"><b>Good for:</b> ${GF[n] || ""}</p><div class="inf">${px("⏱")} ${x[8]} · ${px("🎯")} ${x[9]} · ${px("⌛")} ${x[10]} · ${x[3]}</div>`;
         },
         "Hover over a spell to see its info.",
       );

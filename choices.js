@@ -49,7 +49,7 @@ function choices() {
     x = SP[S.s],
     b = BG[S.b],
     ab = (CAST[c] || {}).a || ["INT", "WIS", "CHA"].sort((p, q) => S.ab.s[q] - S.ab.s[p])[0],
-    kit = (eqOpts()[S.eq] || [0, 0, 0, []])[3],
+    kit = myKit()[3],
     out = [],
     add = (g, id, t, n, opts, rec, why) => {
       opts = opts.map((o) => (Array.isArray(o) ? o : [o, ""]));
@@ -78,7 +78,7 @@ function choices() {
     add("Species", "hf", "Versatile: origin feat", 1, ORIGIN.filter((f) => f[0] != bgFeat() || ["Skilled", "Magic Initiate"].includes(f[0])), CAST[c] ? ["Lucky", "Tough", "Alert"] : ["Tough", "Alert", "Lucky"], "Humans get a second origin feat on top of their background's.");
     if (O("hf")[0]) origin("Species", "hu", O("hf")[0]);
   }
-  add("Species", "lang", "Languages", 2, LANGS, [{ Elf: "Elvish", Dwarf: "Dwarvish", Gnome: "Gnomish", Goliath: "Giant", Halfling: "Halfling", Orc: "Orc", Dragonborn: "Draconic" }[x.n] || "Elvish", "Dwarvish", "Halfling"], "You know Common plus two more.");
+  add("Species", "lang", "Languages", 2, LANGS, [], "You know Common plus two more.");
   // ---- background ----
   const tool = { "One Artisan’s Tools": ARTISAN, "One Musical Instrument": MUSIC, "One Gaming Set": GAMES }[b[6]];
   if (tool) add("Background", "tool", `${b[0]}: ${b[6].slice(4).toLowerCase()}`, 1, tool, [tool == ARTISAN ? "Smith's Tools" : tool[0]], "You're proficient with it, and it comes with your gear.");
@@ -88,7 +88,7 @@ function choices() {
   if (c == "Monk") add("Class", "mtool", "Artisan's tools or instrument", 1, [...ARTISAN, ...MUSIC], ["Flute"]);
   if (c == "Cleric") add("Class", "order", "Divine Order", 1, [["Protector", "Martial weapons and heavy armor."], ["Thaumaturge", "One more cantrip, and add your WIS modifier (at least +1) to Arcana and Religion checks."]], ["Thaumaturge"]);
   if (c == "Druid") add("Class", "porder", "Primal Order", 1, [["Magician", "One more cantrip, and add your WIS modifier (at least +1) to Arcana and Nature checks."], ["Warden", "Martial weapons and medium armor."]], ["Magician"]);
-  if (c == "Rogue") add("Class", "rlang", "Extra language", 1, [...LANGS, ...RARE].filter((l) => !O("lang").includes(l)), ["Undercommon"]);
+  if (c == "Rogue") add("Class", "rlang", "Extra language", 1, [...LANGS, ...RARE].filter((l) => !O("lang").includes(l)));
   const stN = c == "Fighter" ? 1 + (sub() == "Champion" && lv >= 7) : ["Paladin", "Ranger"].includes(c) && lv >= 2 ? 1 : 0;
   add("Class", "fs", "Fighting Style", stN, [...STYLES, ...(c == "Paladin" ? [["Blessed Warrior", "Two Cleric cantrips, cast with Charisma."]] : []), ...(c == "Ranger" ? [["Druidic Warrior", "Two Druid cantrips, cast with Wisdom."]] : [])], c == "Ranger" || (kit || []).includes("Longbow") ? ["Archery", "Defense"] : ["Defense", "Great Weapon Fighting"]);
   const wm = { Barbarian: { 1: 2, 4: 3, 10: 4 }, Fighter: { 1: 3, 4: 4, 10: 5 }, Paladin: { 1: 2 }, Ranger: { 1: 2 }, Rogue: { 1: 2 } }[c];
@@ -127,7 +127,7 @@ function choices() {
   const exN = { Bard: { 2: 2, 9: 4 }, Rogue: { 1: 2, 6: 4 }, Ranger: { 2: 1, 9: 3 }, Wizard: { 2: 1 } }[c];
   if (exN)
     add("Class", "exp", c == "Wizard" ? "Scholar: Expertise" : "Expertise", upTo(exN), allSkills().filter((n) => c != "Wizard" || ["Arcana", "History", "Investigation", "Medicine", "Nature", "Religion"].includes(n)).map((n) => [n, SKL.find((s) => s[0] == n)[2]]), { Bard: ["Persuasion", "Performance", "Deception", "Perception"], Rogue: ["Stealth", "Sleight of Hand", "Perception", "Acrobatics"], Ranger: ["Perception", "Stealth", "Survival"], Wizard: ["Arcana", "Investigation"] }[c], "Your proficiency bonus counts double in these skills.");
-  if (c == "Ranger" && lv >= 2) add("Class", "rlang2", "Deft Explorer: languages", 2, [...LANGS, ...RARE].filter((l) => !O("lang").includes(l)), ["Sylvan", "Goblin", "Giant", "Orc"]);
+  if (c == "Ranger" && lv >= 2) add("Class", "rlang2", "Deft Explorer: languages", 2, [...LANGS, ...RARE].filter((l) => !O("lang").includes(l)));
   // Feats at the Ability Score Improvement levels
   const tr = armorTraining(),
     taken = genFeats();
@@ -180,7 +180,7 @@ function recChoices(rand) {
     for (const c of open) {
       // ability scores, feats and casting abilities stay sensible even for a random hero
       const all = c.opts.map((o) => o[0]),
-        pool = rand && !/^a\d|^kin$/.test(c.id) && !c.t.endsWith("spellcasting ability") ? shuffle(all) : [...c.rec, ...all];
+        pool = /lang/.test(c.id) || (rand && !/^a\d|^kin$/.test(c.id) && !c.t.endsWith("spellcasting ability")) ? shuffle(all) : [...c.rec, ...all];
       S.o[c.id] = [...new Set([...O(c.id), ...pool.filter((n) => all.includes(n))])].slice(0, c.n);
     }
   }
@@ -228,10 +228,12 @@ function maxHP() {
 function speed() {
   const x = SP[S.s],
     l = x.L[S.l[S.s] || 0],
-    o = eqOpts()[S.eq] || [],
+    o = myKit(),
     worn = Array.isArray(o[2]) && o[2][0] != 10,
-    heavy = worn && !o[2][1];
-  return ((l && l.sp) || x.sp) + (cls() == "Barbarian" && S.lv >= 5 && !heavy) * 10 + (cls() == "Monk" && !worn ? upTo({ 2: 10, 6: 15, 10: 20 }) : 0) + (cls() == "Ranger" && S.lv >= 6 && !heavy) * 10 + hasFeat("Speedy") * 10;
+    heavy = worn && !o[2][1],
+    // chain mail, splint and plate slow you down if you're not strong enough
+    drag = heavy && fin("STR") < ({ 16: 13, 17: 15, 18: 15 }[o[2][0]] || 0);
+  return ((l && l.sp) || x.sp) + (cls() == "Barbarian" && S.lv >= 5 && !heavy) * 10 + (cls() == "Monk" && !worn && !(o[2] || [])[2] ? upTo({ 2: 10, 6: 15, 10: 20 }) : 0) + (cls() == "Ranger" && S.lv >= 6 && !heavy) * 10 + hasFeat("Speedy") * 10 - drag * 10;
 }
 const initiative = () => md("DEX") + hasFeat("Alert") * pb() + (sub() == "Gloom Stalker" ? Math.max(0, md("WIS")) : 0);
 function acOf(o) {
@@ -243,14 +245,16 @@ function acOf(o) {
   if (c == "Barbarian") ac = 10 + dex + md("CON");
   if (c == "Monk") ac = 10 + dex + md("WIS");
   if (sub() == "Draconic Sorcery" || sub() == "College of Dance") ac = 10 + dex + md("CHA");
-  if (!worn) return ac;
+  // a shield works without armor too, but not with a Monk's or dancer's style
+  const sh = (Array.isArray(ar) && ar[2]) || 0;
+  if (!worn) return sh && (c == "Monk" || sub() == "College of Dance") ? Math.max(ac, 10 + dex + sh) : ac + sh;
   const cap = ar[1] == 2 && hasFeat("Medium Armor Master") ? 3 : ar[1],
     suit = ar[0] + (cap ? Math.min(dex, cap) : 0) + O("fs").includes("Defense") + ar[2];
   // unarmored defense beats light armor for some subclasses
   return c == "Bard" || c == "Sorcerer" ? Math.max(suit, ac) : suit;
 }
 // Weapon attacks from the class kit and the background kit
-function attacks(o = eqOpts()[S.eq]) {
+function attacks(o = myKit()) {
   const c = cls(),
     names = [...new Set([...o[3], ...(S.bq ? [] : BGEAR[BG[S.b][0]][1])])],
     known = [...O("wm"), ...ASIL().flatMap((l) => O(`a${l}w`))],
@@ -262,7 +266,7 @@ function attacks(o = eqOpts()[S.eq]) {
       pact = O("inv").includes("Pact of the Blade") && !ranged,
       best = (...a) => Math.max(...a.map(md)),
       mod = pact ? best("CHA", "STR") : st == "D" ? md("DEX") : st == "F" || monk ? best("STR", "DEX") : md("STR"),
-      hit = mod + pb() + (ranged && O("fs").includes("Archery") ? 2 : 0),
+      hit = mod + (wields(n) ? pb() : 0) + (ranged && O("fs").includes("Archery") ? 2 : 0),
       plus = mod + (O("fs").includes("Dueling") && !ranged && !tag.includes("2") ? 2 : 0) + (O("fs").includes("Thrown Weapon Fighting") && tag.includes("t") ? 2 : 0) + (hasFeat("Great Weapon Master") && tag.includes("h") ? pb() : 0),
       die = monk && +dmg.slice(2) < mDie ? "1d" + mDie : dmg;
     return { n, hit, dmg: die + (plus ? sg(plus) : ""), type, rng: RNG[n] || "", mas: known.includes(n) ? mas : "" };

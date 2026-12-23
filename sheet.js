@@ -291,7 +291,7 @@ function sheet() {
   spFix();
   const d = S.d,
     c = CL[S.c],
-    kit = eqOpts()[S.eq],
+    kit = myKit(),
     PB = pb(),
     U = uses(),
     who = `${spName().replace(/ · \w+/, "")} ${c[0]}`,
@@ -343,7 +343,7 @@ function sheet() {
     `<div class="spw shw noprint"><div class="col">${steps()}<div class="p acts"><div class="idh"><div class="face">${picture}</div><div><h2>${esc(d.nm) || "Unnamed hero"}</h2><p>Level ${S.lv} ${who}<br>${BG[S.b][0]}${sub() ? " · " + sub() : ""}<br>Played by ${esc(d.pl)}</p></div></div>
 ${PHONE.matches ? "" : '<div id="rests"></div>'}<button class="cta" id="prt">View as PDF</button>
 <div class="k gap">Portrait</div><div class="chips"><button class="chip ${!S.img && !S.blank ? "on" : ""}" data-pic="art">Origin art</button><button class="chip ${S.img ? "on" : ""}" id="upl">Upload an image</button><button class="chip ${!S.img && S.blank ? "on" : ""}" data-pic="blank">Leave blank to draw</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div><p class="note" id="pmsg" role="status">${S.img ? "Using your image. It stays on your device." : ""}</p>
-${unmet().length ? `<p class="note">Check with your DM: ${unmet().join("; ")}.</p>` : ""}<div class="row end">${S.rand ? `<button class="nav" id="again">${DIE} Another hero</button>` : ""}${PHONE.matches ? "" : '<button class="nav" data-tav>◀ Back to the tavern</button>'}</div></div></div>
+${PHONE.matches ? "" : `<div class="k gap">Music</div>${turntable()}`}${unmet().length ? `<p class="note">Check with your DM: ${unmet().join("; ")}.</p>` : ""}<div class="row end">${S.rand ? `<button class="nav" id="again">${DIE} Another hero</button>` : ""}${PHONE.matches ? "" : '<button class="nav" data-tav>◀ Back to the tavern</button>'}</div></div></div>
 <div class="dash" id="dash"></div></div><div class="pages" id="pages" aria-hidden="true"></div>`;
   dash(list, a0, groups, U, dice);
   // ---- lay out the pages ----
@@ -517,7 +517,7 @@ function dash(list, a0, groups, U, dice) {
     pass = 10 + skill("Perception", "WIS"),
     max = maxHP(),
     hp = Math.min(S.hp == null ? max : S.hp, max),
-    kit = eqOpts()[S.eq],
+    kit = myKit(),
     known = allSkills(),
     ex = experts(),
     // anything that stops you casting hides the spells it stops
@@ -544,15 +544,19 @@ function dash(list, a0, groups, U, dice) {
       hows[n] = how;
       return `<li><button data-sp="${esc(n)}" ${tip(`<b>${n}${z[7] ? " ★" : ""}</b><em>${z[1] ? "Level " + z[1] : "Cantrip"} · ${z[8]} · ${tn.range} · ${z[10]}</em>${z[11] || ""}<small>Click to read the full spell</small>`)}><span>${n}${z[7] ? "&nbsp;★" : ""}</span></button><em>${rolls(how, n)}</em>${z[1] ? `<button class="go1" data-sp="${esc(n)}" aria-label="Cast ${esc(n)}">Cast</button>` : ""}${/^free/.test(free) ? track("Free " + n, +(/free (\d)/.exec(free) || [0, 1])[1]) : ""}</li>`;
     };
+  // weapons: the beast's own attacks take their place while transformed
+  const arms = b ? [] : attacks(kit),
+    n2 = attacksPer(),
+    armRow = (w) => `<li class="arm">${px(w.n)}<span><b>${w.n}</b><small>${[w.rng || "Melee", w.mas && `<i tabindex="0" ${tip(`<b>${w.mas}</b>On a hit, ${MAST[w.mas]}.`)}>${w.mas}</i>`].filter(Boolean).join(" · ")}</small></span><em>${rolls(`${sg(w.hit)} to hit · ${w.dmg} ${w.type}`, w.n)}</em></li>`;
   // big sections fold up on phones, and stay how you left them
   const open = (S.open = S.open || { "Ability scores": true }),
     sec = (t, n, html) => (PHONE.matches ? `<details data-sec="${t}" ${open[t] ? "open" : ""}><summary><h3>${t}</h3><span>${n}</span></summary>${html}</details>` : `<h3>${t}</h3>${html}`),
     dab = `<div class="dab">${AB.map((a) => `<button class="dbx" ${roll(AN2[a][0], mod(a), `<em>${shift(a) ? `${b[0]} form · yours is ${sg(md(a))}` : `Score ${fin(a)}`}</em>${AN2[a][1]}`)}><h3>${a}</h3><strong>${sg(mod(a))}</strong><span>${b && AB.indexOf(a) < 3 ? "beast form" : `score ${fin(a)}`}</span></button>`).join("")}</div>`;
-  $("dash").innerHTML = `${PHONE.matches ? document.querySelector(".acts .idh").outerHTML + '<div class="p" id="rests"></div>' : ""}${PHONE.matches ? `<section class="cbx">${sec("Ability scores", "", dab)}</section>` : dab}
+  $("dash").innerHTML = `${PHONE.matches ? document.querySelector(".acts .idh").outerHTML + `<div class="p">${turntable()}</div><div class="p" id="rests"></div>` : ""}${PHONE.matches ? `<section class="cbx">${sec("Ability scores", "", dab)}</section>` : dab}
 <div class="dvi">${stat("Armor Class", b ? formAC(b) : acOf(kit), GL["Armor class"])}${stat("Initiative", sg(init), GL.Initiative, init)}${stat("Speed", b ? b[7].split(",")[0] : speed() + " ft", (b ? `<em>${b[7]}</em>` : "") + GL.Speed)}${stat("Proficiency", sg(PB), "Added to every roll you're proficient in. It's already in the numbers here.")}${stat("Passive Perception", pass, "What you notice without looking for it. Your DM uses this one.")}
 <div class="dbx dhp" ${tip(`<b>Hit points</b>${GL["Hit points"]}`)}><button id="hm" aria-label="Lose a hit point">−</button><div><strong><input id="hp" inputmode="numeric" aria-label="Current hit points" value="${hp}"><i>/ ${max}</i></strong><span>Hit points${S.tp ? ` <b>+${S.tp} temp</b>` : ""}</span></div><button id="hu" aria-label="Regain a hit point">+</button></div></div>
 <div class="dco"><section class="cbx">${sec("Saving throws", "", `<ul class="dl two3">${AB.map((a) => { const on = saveProfs().includes(a); return line(a, sg(save(a)), on ? "●" : "○", roll(`${AN2[a][0]} save`, save(a), sum(a, save(a), on ? PB : 0, "proficient"))); }).join("")}</ul>`)}${sec("Skills", "", `<ul class="dl">${SKL.map(([n, a, t]) => { const e = ex.has(n), k = known.includes(n); return line(n, sg(skill(n, a)), e ? "◆" : k ? "●" : "○", roll(n, skill(n, a), sum(a, skill(n, a), k ? PB * (e ? 2 : 1) : 0, e ? "expertise" : "proficient") + t)); }).join("")}</ul><p class="key">● proficient${ex.size ? " &nbsp; ◆ expertise" : ""}</p>`)}</section>
-${list.length ? `<section class="cbx dsp">${b ? sec(b[0] + " form", "", `<div class="wsf"><p class="key">AC ${formAC(b)} · ${b[7]}${b[8] ? " · " + b[8] : ""}</p>${b[9].split(/ (?=<b>)/).map((t) => `<p>${rolls(t, b[0] + " " + /<b>(.*?)\.?</.exec(t)[1])}</p>`).join("")}<button class="nav" data-act="Wild Shape">Return to normal form</button></div>`) : ""}${barred ? `<p class="key">You can't cast spells ${barred}, so they're hidden for now.</p>` : ""}${able.length ? sec(cast() ? "Spells" : "Magic", able.length, `<p class="key">Save DC <b>${8 + PB + md(a0)}</b> · attack <b>${sg(PB + md(a0))}</b></p>${slots ? `<p class="slots">${slots}</p>` : ""}${[0, 1, 2, 3, 4, 5, 6].map((L) => [L, able.filter((x) => info(x[0])[1] == L)]).filter((g) => g[1].length).map(([L, g]) => `<h4>${L ? ord(L) : "Cantrips"}</h4><ul class="dl">${g.map(spellRow).join("")}</ul>`).join("")}`) : ""}</section>` : ""}
+${arms.length || list.length || b ? `<section class="cbx dsp">${b ? sec(b[0] + " form", "", `<div class="wsf"><p class="key">AC ${formAC(b)} · ${b[7]}${b[8] ? " · " + b[8] : ""}</p>${b[9].split(/ (?=<b>)/).map((t) => `<p>${rolls(t, b[0] + " " + /<b>(.*?)\.?</.exec(t)[1])}</p>`).join("")}<button class="nav" data-act="Wild Shape">Return to normal form</button>${barred && list.length ? `<p class="key">You can't cast spells ${barred}, so they're hidden for now.</p>` : ""}</div>`) : sec("Weapons", arms.length, `<p class="key">${n2 > 1 ? `${n2} attacks each turn` : "One attack each turn"}</p><ul class="dl">${arms.map(armRow).join("")}</ul>`)}${barred && !b && list.length ? `<p class="key">You can't cast spells ${barred}, so they're hidden for now.</p>` : ""}${able.length ? sec(cast() ? "Spells" : "Magic", able.length, `<p class="key">Save DC <b>${8 + PB + md(a0)}</b> · attack <b>${sg(PB + md(a0))}</b></p>${slots ? `<p class="slots">${slots}</p>` : ""}${[0, 1, 2, 3, 4, 5, 6].map((L) => [L, able.filter((x) => info(x[0])[1] == L)]).filter((g) => g[1].length).map(([L, g]) => `<h4>${L ? ord(L) : "Cantrips"}</h4><ul class="dl">${g.map(spellRow).join("")}</ul>`).join("")}`) : ""}</section>` : ""}
 <section class="cbx dfe">${sec("Features", "", `${feats.map(([h, r]) => `<h4>${h}</h4><ul class="dl">${r.map(([n, t]) => `<li class="fx"><div class="nor" tabindex="0" ${tip(`<b>${n}</b>${boldDice(t)}`)}><span>${n}</span><small>${rolls(t, n)}</small></div>${track(n, U[n] || 0)}${actBtn(h, n, t, U)}</li>`).join("")}</ul>`).join("")}`)}</section></div>`;
   document.querySelectorAll("[data-sec]").forEach((e) => (e.ontoggle = () => (open[e.dataset.sec] = e.open)));
   const redo = () => {
