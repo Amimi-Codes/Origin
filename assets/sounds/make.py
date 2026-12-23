@@ -1,6 +1,9 @@
-# Makes the sounds from scratch: python3 make.py (needs numpy and ffmpeg)
+# Makes the sounds: python3 make.py [names, or all of them] (needs numpy and ffmpeg)
+# The violins, violas, cellos, basses, flutes and percussion in adventure and square are
+# recordings from VSCO 2: Community Edition by Versilian Studios / Sam Gossner (public
+# domain, CC0). Point VSCO at a copy of https://github.com/sgossner/VSCO-2-CE
 # Every tune is original. launch.js loops each from 0.1 s for the length printed here.
-import subprocess, numpy as np
+import glob, os, re, subprocess, sys, numpy as np
 
 SR = 44100
 rng = np.random.default_rng(7)
@@ -53,10 +56,82 @@ def tone(f, dur, amps, attack=0.05, release=0.2, vib=0.004, voices=1):
     return x / voices * np.clip(t / attack, 0, 1) * np.clip((dur + release - t) / release, 0, 1)
 
 
-STRINGS = [1, 0.5, 0.33, 0.22, 0.15, 0.1, 0.07]
-HORN = [0.8, 1, 0.6, 0.35, 0.16, 0.08]
 CHOIR = [1, 0.45, 0.3, 0.06, 0.03]
-RECORDER = [1, 0.12, 0.2, 0.03, 0.04]
+VSCO = os.environ.get("VSCO", "/home/user/sgossner/vsco-2-ce")
+
+
+def record(path):
+    """one recording, from the moment it starts to sound"""
+    cmd = ["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"]
+    x = np.frombuffer(subprocess.run(cmd, capture_output=True, check=True).stdout, "f4").astype(float)
+    return x[max(0, np.argmax(np.abs(x) > 0.06 * np.abs(x).max()) - 200) :]
+
+
+class Hits:
+    """a drum or shaker: a different recording each time, so it never sounds like a machine"""
+
+    def __init__(self, *names):
+        self.takes = [record(p) for n in names for p in sorted(glob.glob(f"{glob.escape(VSCO)}/{n}.wav"))]
+        assert self.takes, names
+        self.takes = [x / np.abs(x).max() for x in self.takes]
+        self.n = 0
+
+    def __call__(self, secs=9):
+        self.n += 1
+        x = self.takes[self.n % len(self.takes)][: int(secs * SR)].copy()
+        x[-300:] *= np.linspace(1, 0, 300)
+        return x
+
+
+class Players:
+    """an instrument: the nearest recorded note, shifted to pitch and evened out in loudness"""
+
+    def __init__(self, folder, loud, octave=1, ring=0.12):
+        self.takes, self.ring, self.n = {}, ring, 0
+        for p in sorted(glob.glob(f"{glob.escape(VSCO)}/{folder}/*.wav")):
+            m = re.search(r"_([A-G]#?)(\d)_(\w+)", p)
+            if re.match(loud, m[3]):
+                self.takes.setdefault(hz(m[1] + str(int(m[2]) + octave)), []).append(p)
+        assert self.takes, folder
+
+    def __call__(self, f, dur):
+        near = min(self.takes, key=lambda g: abs(np.log(g / f)))
+        takes = self.takes[near]
+        self.n += 1
+        i = self.n % len(takes)
+        if isinstance(takes[i], str):
+            x = record(takes[i])
+            takes[i] = x / np.sqrt((x[: SR // 3] ** 2).mean()) * 0.18
+        x, n = takes[i], int((dur + self.ring) * SR)
+        x = np.interp(np.arange(n) * f / near, np.arange(len(x)), x, right=0)
+        out = int(self.ring * SR)
+        x[-out:] *= np.linspace(1, 0, out) ** 1.5
+        return x
+
+
+def bowed(long, short, bite=0.6):
+    """long notes get a bite of the bow at the front; quick ones are all bite"""
+
+    def voice(f, d):
+        b = short(f, min(d, 0.3))
+        if d < 0.28:
+            return b
+        x = long(f, d) * np.clip(T(d + long.ring)[: int((d + long.ring) * SR)] / 0.05, 0, 1)
+        x[: len(b)] += b[: len(x)] * bite
+        return x
+
+    return voice
+
+
+def clap():
+    """a few people clapping, never quite together"""
+    x = np.zeros(int(0.2 * SR))
+    for _ in range(6):
+        i, t = int(rng.uniform(0, 0.014) * SR), T(0.12)
+        n = np.convolve(rng.normal(0, 1, len(t)), np.ones(9) / 9, "same")
+        n -= np.convolve(n, np.ones(45) / 45, "same")
+        x[i : i + len(t)] += n * np.exp(-t / rng.uniform(0.008, 0.022))
+    return x / np.abs(x).max()
 
 
 def bell(f, dur, ring=0.6):
@@ -130,14 +205,14 @@ def tavern():
                 hold += 1
             at = start + i * BEAT + rng.uniform(0, 0.008)
             soft = 1.0 if i % 3 == 0 else 0.75
-            put(mix, at, lute(hz(n), 0.35 + hold * 0.3, 0.75), 0.42 * soft, -0.25)
-            if full:  # the whistle joins in, and doubles an octave up at the end
-                put(mix, at, whistle(hz(n) * (2 if full == 2 else 1), hold * BEAT * 0.9), 0.1 if full == 2 else 0.15, 0.35)
+            put(mix, at, lute(hz(n), 0.35 + hold * 0.3, 0.75), 0.2 * soft, -0.25)
+            # the whistle has the tune, and jumps an octave up at the end
+            put(mix, at, whistle(hz(n) * (2 if full == 2 else 1), hold * BEAT * 0.9), 0.1 if full == 2 else 0.15, 0.2)
         for h, c in enumerate(chords.replace("|", " ").split()):
             at, tones = start + h * 3 * BEAT, CH[c].split()
-            put(mix, at, lute(hz(tones[0]), 0.9, 0.35), 0.5, 0.05)
+            put(mix, at, lute(hz(tones[0]), 0.9, 0.35), 0.3, 0.05)
             for k, n in enumerate(tones[1:]):  # a quick strum on the last beat
-                put(mix, at + 2 * BEAT + k * 0.012, lute(hz(n), 0.45, 0.5), 0.17, 0.2)
+                put(mix, at + 2 * BEAT + k * 0.012, lute(hz(n), 0.45, 0.5), 0.08, 0.2)
             if full:
                 put(mix, at, drum(1 if h % 2 == 0 else 0.6), 0.42)
                 put(mix, at + 2 * BEAT, drum(0.35), 0.3)
@@ -164,60 +239,119 @@ def finish(name, mix, secs, wet, level):
 
 
 def adventure():
-    """setting out: horns over galloping strings, D major with a wide open C chord"""
-    beat = 60 / 104
+    """setting out: violins over galloping violas and cellos, with war drums, snare and cymbals, D major"""
+    beat = 60 / 120
     a = """D4 1.5, E4 .5, F#4 1, A4 1 | A4 2.5, G4 .5, F#4 1 | G4 1.5, F#4 .5, E4 1, G4 1 | D4 3, D4 .5, E4 .5
     | F#4 1.5, G4 .5, A4 1, B4 1 | D5 2, B4 1, G4 1 | """
     b = """D5 1.5, C#5 .5, B4 2 | B4 1, A4 1, G4 1, B4 1 | A4 1.5, G4 .5, F#4 2 | E4 3, F#4 .5, G4 .5
     | D5 1.5, E5 .5, F#5 2 | E5 1, D5 1, B4 2 | G4 1, A4 1, B4 1, E5 1 | C#5 2, A4 2"""
-    tune = a + "A4 1.5, B4 .5, C#5 1, E5 1 | A4 4 | " + b + " | " + a + "A4 1, C#5 1, E5 1, C#5 1 | D5 4"
+    a1, a2 = a + "A4 1.5, B4 .5, C#5 1, E5 1 | A4 4", a + "A4 1, C#5 1, E5 1, C#5 1 | D5 4"
     chords = "D D C G Bm G A A  Bm G D A Bm G Em A  D D C G Bm G A D".split()
-    ch = {"D": "D2 A2 D3 F#3 A3", "C": "C2 G2 C3 E3 G3", "G": "G2 D3 G3 B3 D4", "Bm": "B1 F#2 B2 D3 F#3", "A": "A1 E2 A2 C#3 E3", "Em": "E2 B2 E3 G3 B3"}
+    ch = {"D": "D2 A2 D3 F#3 A3", "C": "C2 G2 C3 E3 G3", "G": "G2 D3 G3 B3 D4", "Bm": "B2 F#3 B3 D4 F#4", "A": "A2 E3 A3 C#4 E4", "Em": "E2 B2 E3 G3 B3"}
     mix = np.zeros((2, int(round(len(chords) * 4 * beat * SR))))
-    play(mix, tune, beat, lambda f, d: tone(f, d * 0.92, HORN, 0.06, 0.18, 0.003, 2), 0.2, -0.15)
+    S = "Strings/"
+    violins = bowed(Players(S + "Violin Section/susVib", "v2"), Players(S + "Violin Section/Spic", "v2"))
+    violas, cellos = Players(S + "Viola Section/spic", "v2"), Players(S + "Cello Section/spic", "v2", ring=0.2)
+    low = bowed(Players(S + "Cello Section/susvib", "v3"), cellos, 0.4)
+    G = "VSCO 1 Percussion/drums/other/ethnic/giant/"
+    war, tap = Hits(G + "mallet/*_f_*", G + "mallet/*_ff_*"), Hits(G + "sticks/*_f_*", G + "sticks/*_mf_*")
+    bass, snare = Hits("Percussion/BDrumNewhit_v6*"), Hits("Percussion/Snare2-HitSN_v5*", "Percussion/Snare2-HitSN_v7*")
+    tamb, crash = Hits("VSCO 1 Percussion/varWood/tambourine_[dD]own*"), Hits("Percussion/cymbal-crash1_mf*")
+    swell = Hits("Percussion/susCymb1-cresc-Short*")
+    top = np.argmax(np.convolve(np.abs(swell.takes[0]), np.ones(2000), "same")) / SR
+    for part, tune in enumerate((a1, b, a2)):
+        at = part * 32 * beat
+        play(mix, tune, beat, violins, 0.5, -0.35, at)
+        play(mix, tune, beat, lambda f, d: low(f / 2, d), 0.3, 0.3, at)  # cellos sing along below
+        if part:  # and more violins above
+            play(mix, tune, beat, lambda f, d: violins(f * 2, d), 0.24, -0.6, at)
+        put(mix, at, crash(4), 0.42, 0.2)
+        put(mix, at - top, swell(), 0.25, -0.2)
     for i, c in enumerate(chords):
         at, n = i * 4 * beat, [hz(x) for x in ch[c].split()]
-        big = 8 <= i < 16
-        for k, f in enumerate(n[1:]):
-            put(mix, at, tone(f * (2 if big else 1), 4 * beat, STRINGS, 0.35, 0.5, 0.004, 3), 0.055, (k - 1.5) * 0.4)
-        put(mix, at, tone(n[0] * 2, 4 * beat, STRINGS, 0.08, 0.3, 0.003, 2), 0.13)
-        for k, j in enumerate((0, 2, 2, 1, 2, 2, 0, 2, 2, 1, 2, 2, 0, 2, 1, 2)):  # the gallop
-            put(mix, at + k * beat / 4, tone(n[j + 1] * 2, beat * 0.13, STRINGS, 0.01, 0.07, 0, 2), 0.1 if k % 4 == 0 else 0.055, 0.45)
-        put(mix, at, drum(1), 0.45)
-        put(mix, at + 2 * beat, drum(0.7), 0.35)
-        put(mix, at + 3.5 * beat, drum(0.5), 0.3)
-        if i % 8 == 7:
+        for k, j in enumerate((0, 0, 2, 0, 1, 0, 2, 1)):  # cellos drive in eighths
+            put(mix, at + k * beat / 2, cellos(n[j], 0.2), 0.62 if k % 4 == 0 else 0.44, 0.35)
+        for q in range(4):  # violas gallop: long, short-short
+            for k, j in ((0, 2), (2, 3), (3, 4)):
+                put(mix, at + (q + k / 4) * beat, violas(n[j], 0.12), 0.4 if k == 0 else 0.28, 0.55)
+        put(mix, at, low(n[0], 3.8 * beat), 0.16, 0.1)
+        put(mix, at, bass(1.5), 0.75)
+        for t, g in ((0, 0.6), (1.5, 0.35), (2, 0.5), (3, 0.3), (3.5, 0.42)):
+            put(mix, at + t * beat, war(1.2), g * 1.6, -0.1)
+        for t, g in ((0.5, 0.1), (0.75, 0.13), (1, 0.24), (1.75, 0.1), (2.5, 0.11), (2.75, 0.14), (3, 0.26), (3.25, 0.09), (3.5, 0.13), (3.75, 0.16)):
+            if i >= 2:
+                put(mix, at + t * beat, snare(0.5), g * 1.6, 0.15)
+        for t in (1, 3):
+            put(mix, at + t * beat, tamb(0.5), 0.36, 0.6)
+        if i % 8 == 7:  # a drum run into the next part
             for k in range(8):
-                put(mix, at + (2 + k / 4) * beat, drum(0.3 + k * 0.08), 0.3)
-    finish("adventure", mix, 1.6, 0.4, 0.7)
+                put(mix, at + (2 + k / 4) * beat, tap(0.6), 0.3 + 0.08 * k, -0.4 + k * 0.1)
+    finish("adventure", mix, 1.5, 0.28, 0.8)
 
 
 def square():
-    """market day: recorder, hammered dulcimer and lute, G major"""
-    beat = 60 / 120
-    a = """G4 1, B4 .5, C5 .5, D5 1, B4 1 | C5 1, E5 1, D5 .5, C5 .5, B4 .5, A4 .5 | B4 1, D5 1, G4 1, B4 1 | A4 1, B4 .5, A4 .5, F#4 1, D4 1
-    | G4 1, B4 .5, C5 .5, D5 1, G5 1 | E5 1, C5 1, E5 .5, D5 .5, C5 1 | B4 .5, C5 .5, D5 1, A4 .5, B4 .5, F#4 1 | G4 3, - 1"""
-    b = """E5 1, G5 1, F#5 .5, E5 .5, D5 1 | D5 1, B4 1, F#5 1, D5 1 | E5 .5, D5 .5, C5 1, E5 1, G5 1 | D5 2, B4 2
-    | C5 1, A4 .5, B4 .5, C5 1, E5 1 | D5 .5, C5 .5, B4 .5, A4 .5, D5 1, F#5 1 | E5 1, G5 1, F#5 1, A5 1 | G5 3, - 1"""
-    ca, cb = "G G C C G G D D G G C C G D G G", "Em Em Bm Bm C C G G Am Am D D C D G G"
-    ch = {"G": "G2 G3 B3 D4", "C": "C3 G3 C4 E4", "D": "D3 F#3 A3 D4", "Em": "E2 G3 B3 E4", "Bm": "B2 F#3 B3 D4", "Am": "A2 E3 A3 C4"}
-    form = [(a, ca, 0), (a, ca, 1), (b, cb, 0), (b, cb, 1)]
-    mix = np.zeros((2, int(round(len(form) * 32 * beat * SR))))
-    for p, (tune, chords, full) in enumerate(form):
-        at = p * 32 * beat
-        play(mix, tune, beat, lambda f, d: tone(f, d * 0.85, RECORDER, 0.03, 0.07, 0.004), 0.2, -0.3, at)
-        if full:  # the dulcimer joins, each note struck twice
-            play(mix, tune, beat, lambda f, d: pluck(f * 2, 0.5, 0.9), 0.13, 0.4, at)
-            play(mix, tune, beat, lambda f, d: pluck(f, 0.7, 0.9), 0.2, 0.4, at)
-        for h, c in enumerate(chords.split()):
-            t0, n = at + h * 2 * beat, ch[c].split()
-            put(mix, t0, lute(hz(n[0]), 0.9, 0.3), 0.42)
-            for k, x in enumerate(n[1:]):
-                put(mix, t0 + beat + k * 0.01, lute(hz(x), 0.4, 0.55), 0.16, 0.15)
-            put(mix, t0, drum(0.6), 0.3)
-            put(mix, t0 + beat, jingle(), 0.09, 0.5)
-            put(mix, t0 + 1.5 * beat, jingle(), 0.04, 0.5)
-    finish("square", mix, 0.9, 0.25, 0.54)
+    """a street dance: fiddle and flutes over tambourine, claps, stamps and hand drums, D minor"""
+    beat = 60 / 168
+    a = """A4 .5, C#5 .5, D5 .5, E5 .5, F5 1, D5 1 | E5 .5, F5 .5, E5 .5, D5 .5, C#5 1, A4 1
+    | Bb4 .5, D5 .5, G5 .5, F5 .5, E5 .5, D5 .5, E5 .5, F5 .5 | E5 .5, D5 .5, C#5 .5, Bb4 .5, A4 2
+    | A4 .5, C#5 .5, D5 .5, E5 .5, F5 1, A5 1 | G5 .5, A5 .5, G5 .5, F5 .5, E5 1, C5 1
+    | F5 .5, E5 .5, D5 .5, C#5 .5, D5 .5, E5 .5, F5 .5, C#5 .5 | D5 1, A4 1, D5 2"""
+    b = """A5 1.5, Bb5 .5, A5 .5, G5 .5, F5 1 | G5 1.5, A5 .5, G5 .5, F5 .5, E5 1
+    | F5 .5, E5 .5, F5 .5, G5 .5, A5 .5, F5 .5, D5 1 | E5 .5, F5 .5, E5 .5, D5 .5, C#5 2
+    | D6 1.5, C6 .5, Bb5 .5, A5 .5, G5 1 | C6 1.5, Bb5 .5, A5 .5, G5 .5, F5 1
+    | Bb5 .5, A5 .5, G5 .5, F5 .5, E5 .5, G5 .5, C#5 .5, E5 .5 | D5 1, D5 1, D5 2"""
+    ca, cb = "Dm Dm A A Gm Gm A A Dm Dm C C Dm A Dm Dm", "Dm Dm C C Dm Dm A A Gm Gm F F Gm A Dm Dm"
+    ch = {"Dm": "D2 A2 A3 D4 F4", "A": "A2 E2 A3 C#4 E4", "Gm": "G2 D2 G3 Bb3 D4", "C": "C2 G2 G3 C4 E4", "F": "F2 C2 A3 C4 F4"}
+    # tune, chords, how many are playing; None is the tambourine on its own
+    form = [(None, 2, 0), (a, ca, 1), (a, ca, 2), (b, cb, 2), (b, cb, 3), (None, 4, 3), (a, ca, 2), (b, cb, 3)]
+    bars = sum(x[1] if x[0] is None else 8 for x in form)
+    mix = np.zeros((2, int(round(bars * 4 * beat * SR))))
+    S, W = "Strings/", "VSCO 1 Percussion/varWood/"
+    fiddle = bowed(Players(S + "Solo Violin/Arco Vib", "f", octave=0), Players(S + "Solo Violin/spic", "v2"), 0.8)
+    flute = Players("Woodwinds/Flute/stac", "v2|v3")
+    violas, violins = Players(S + "Viola Section/spic", "v2"), Players(S + "Violin Section/Spic", "v2")
+    basses = Players(S + "Solo Contrabass/Pizz", "v1|v3", ring=0.2)
+    hit, shake = Hits(W + "tambourine_[dD]own*"), Hits(W + "tambourine_up*")
+    trill, stamp = Hits("Percussion/Tamb1-Roll_v3*"), Hits("Percussion/BDrumNewhit_v5*")
+    G = "VSCO 1 Percussion/drums/other/ethnic/giant/hand/"
+    big, small = Hits(G + "*_f_*", G + "*_ff_*"), Hits("Percussion/Quinto-HitN_v3*", "Percussion/Conga-HitN_v3*")
+    at = 0
+    for tune, chords, crowd in form:
+        n = chords if tune is None else 8
+        for i in range(n):
+            t0 = at + i * 4 * beat
+            for k in range(8):  # the tambourine: accents fall 3 + 3 + 2, shaken in between
+                loud = k in (0, 3, 6)
+                put(mix, t0 + k * beat / 2, (hit if loud else shake)(0.5), 0.5 if loud else 0.26, 0.25)
+                if crowd >= 2:
+                    put(mix, t0 + (k + 0.5) * beat / 2, shake(0.3), 0.12, 0.35)
+            for t, g in ((0, 0.6), (1.5, 0.4), (3, 0.5)):
+                put(mix, t0 + t * beat, big(0.6), g, -0.2)
+            for t, g in ((0.5, 0.12), (1, 0.2), (2, 0.24), (2.5, 0.14), (3.5, 0.24)):
+                if crowd or i:
+                    put(mix, t0 + t * beat, small(0.5), g, -0.5)
+            if crowd or tune is None:
+                put(mix, t0, stamp(0.8), 0.42)
+                put(mix, t0 + 2 * beat, stamp(0.8), 0.3)
+            for t in (1, 3) if crowd < 3 else (1, 2.5, 3):
+                if crowd != 1:
+                    put(mix, t0 + t * beat, clap(), 0.3, rng.uniform(-0.5, 0.5))
+        if tune is None or crowd == 3:  # shaken hard into the next part
+            put(mix, at + (n * 4 - 4) * beat, trill(4 * beat) * np.linspace(0.3, 1, int(4 * beat * SR)), 0.3, 0.3)
+        if tune:
+            play(mix, tune, beat, fiddle, 0.5, -0.1, at)
+            if crowd >= 2:
+                play(mix, tune, beat, lambda f, d: flute(f * (2 if tune is a else 1), min(d, 0.4)), 0.2, 0.45, at)
+            if crowd == 3:
+                play(mix, tune, beat, lambda f, d: violins(f / 2, min(d, 0.3)), 0.3, -0.5, at)
+            for h, c in enumerate(chords.split()):
+                t0, x = at + h * 2 * beat, [hz(y) for y in ch[c].split()]
+                put(mix, t0, basses(x[h % 2], 0.4), 0.75)
+                for t in (1, 1.5) if h % 2 else (1,):  # off the beat
+                    for k, f in enumerate(x[2:]):
+                        put(mix, t0 + t * beat, violas(f, 0.12), 0.25, 0.5 - k * 0.15)
+        at += n * 4 * beat
+    finish("square", mix, 0.8, 0.16, 0.8)
 
 
 def mystery():
@@ -235,7 +369,7 @@ def mystery():
             put(mix, at, tone(f, 4 * beat, CHOIR, 1.1, 1.3, 0.006, 4), 0.1, (k - 1) * 0.6)
         put(mix, at, tone(n[0], 4 * beat, [1, 0.5, 0.2], 0.6, 1.0, 0, 2), 0.075)
         for k, j in enumerate((0, 1, 2, 3, 4, 3, 2, 1)):
-            put(mix, at + k * beat / 2, pluck(n[j] * 2, 2.2, 0.25), 0.2 if k == 0 else 0.13, 0.3)
+            put(mix, at + k * beat / 2, pluck(n[j] * 2, 2.2, 0.25), 0.1 if k == 0 else 0.06, 0.3)
     finish("mystery", mix, 2.6, 0.7, 0.65)
 
 
@@ -316,10 +450,6 @@ def fairy():
     save("fairy", room(mix, 1.0, 0.45), 0.5, 80)
 
 
-tavern()
-adventure()
-square()
-mystery()
-portal()
-fairy()
-mimic()
+for name in sys.argv[1:] or "tavern adventure square mystery portal fairy mimic".split():
+    rng = np.random.default_rng(7)
+    globals()[name]()

@@ -57,16 +57,16 @@ document.querySelectorAll(".portal").forEach((p) =>
   }),
 );
 // ---- sounds (made by assets/sounds/make.py): a tune in the tavern, a shimmer
-// over each portal, bells going in, and then each portal's own music, half as loud ----
+// over each portal, bells going in, and then each portal's own music, a little quieter ----
 const noise = {},
-  LOOPS = { tavern: 38.4, adventure: 55.385, square: 64, mystery: 58.182 }, // seconds
+  LOOPS = { tavern: 38.4, adventure: 48, square: 77.1429, mystery: 58.1818 }, // seconds
   BEHIND = { build: "adventure", ready: "square", quick: "mystery", random: "tavern" };
 let air,
   want = m ? BEHIND[m] : "tavern",
-  loud = m ? 0.15 : 0.3,
+  loud = m ? 0.225 : 0.3,
   song = {};
 const load = (f) =>
-  (noise[f] ||= fetch(`assets/sounds/${f}.mp3`)
+  (noise[f] ||= fetch(`assets/sounds/${f}.mp3?v=13`)
     .then((r) => r.arrayBuffer())
     .then((b) => air.decodeAudioData(b))
     .then((b) => ((noise[f] = b), music()))
@@ -117,7 +117,7 @@ if (window.AudioContext) {
 // into the portal: bells, while one tune gives way to the next
 function swirl(mode) {
   want = BEHIND[mode];
-  loud = 0.15;
+  loud = 0.225;
   if (!air) return;
   load(want);
   air.resume().then(() => play("portal", 0.6));
