@@ -115,10 +115,7 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
     S.q = "";
     S.sk = 0;
     rd();
-    // on phones the open dropdown can end up off screen
-    const h = document.querySelector(".open"),
-      y = h && h.getBoundingClientRect().top;
-    if (h && (y < 0 || y > innerHeight - 80)) scrollBy(0, y - 12);
+    if (PHONE.matches) scrollTo(0, 0);
   };
 const look = (i = S.s, rb) => {
   const x = SP[i],
@@ -134,9 +131,11 @@ const spName = (i = S.s) => {
     l = x.L[S.l[i] || 0];
   return l ? l.n + (/Elf|Gnome|Giant/.test(l.n) ? "" : " " + x.n) : x.n;
 };
+// what an ability is for: shown when you point at it or tap it
+const abTip = (a) => `<div class="tip"><b>${AN2[a][0]}</b>${USE[a]}</div>`;
 const rg = (a, c) => {
   const k = c[3].indexOf(a);
-  return `<div class="ring ${k == 0 ? "a" : k == 1 ? "b" : ""}" style="--p:${k == 0 ? 100 : k == 1 ? 72 : 20}"><i>${a}<small>${k == 0 ? "Primary" : k == 1 ? "Support" : ""}</small></i></div>`;
+  return `<div tabindex="0" class="ring ${k == 0 ? "a" : k == 1 ? "b" : ""}" style="--p:${k == 0 ? 100 : k == 1 ? 72 : 20}"><i>${a}<small>${k == 0 ? "Primary" : k == 1 ? "Support" : ""}</small></i>${abTip(a)}</div>`;
 };
 const many = (n, one, more) => `${n} more ${n == 1 ? one : more || one + "s"}`;
 const hero = (icon) => `<div class="hero">${ch(look(S.s, S.p.c == null && S.t < 2 ? null : CL[S.c][5]))}${icon ? `<div class="badge">${icon}</div>` : ""}</div>`;
@@ -155,6 +154,9 @@ function safe(f) {
   [S.s, S.c, S.b, S.o, S.ks, S.sel] = was;
   return r;
 }
+// Phones show one dropdown at a time as a page of its own
+const PHONE = matchMedia("(max-width: 900px), (max-height: 499px)");
+PHONE.addEventListener("change", () => rd());
 const looking = (n) => PK[n] && S.p[PK[n]] !== S[PK[n]];
 const picker = (n, v, draw) => ({ id: "pick", t: n, v: S.p[PK[n]] == null ? "" : v, left: S.p[PK[n]] == null ? [`a ${n.toLowerCase()}`] : [], draw });
 const ROWS = {
@@ -210,7 +212,7 @@ function goTo(n) {
 function steps() {
   const ok = ST.map((n) => !need(n).length),
     all = ok.every(Boolean);
-  return `<div class="p sts"><div class="k">Character creation</div><div class="bar"><i style="width:${(ST.filter((_, i) => S.seen[i + 1] && ok[i] && (i < ST.length - 1 || all)).length / ST.length) * 100}%"></i></div><div class="st">${ST.map((n, i) => {
+  return `<div class="p sts"><div class="k">Character creation${PHONE.matches ? '<button class="nav" data-tav>◀ Tavern</button>' : ""}</div><div class="bar"><i style="width:${(ST.filter((_, i) => S.seen[i + 1] && ok[i] && (i < ST.length - 1 || all)).length / ST.length) * 100}%"></i></div><div class="st">${ST.map((n, i) => {
     const k = i + 1,
       seen = !!S.seen[k],
       fine = ok[i] && (n != "Summary" || all);
@@ -225,7 +227,7 @@ function onward(R, r) {
   const end = S.seen[ST.length] && ST.every((x) => x == n || !need(x).length),
     dest = end ? "Summary" : ST[S.t],
     open = (x) => x != r && x.left.length,
-    then = R.slice(R.indexOf(r) + 1).find(open) || R.find(open),
+    then = PHONE.matches ? R[R.indexOf(r) + 1] : R.slice(R.indexOf(r) + 1).find(open) || R.find(open),
     label = then ? `Next: ${then.t} ▶` : dest == "Summary" ? "See my character ▶" : `Continue to ${dest.toLowerCase()} ▶`;
   const more = r && r.next && r.next();
   if (more) return ["Next choice ▶", more];
@@ -241,8 +243,20 @@ function choose() {
   const k = PK[ST[S.t - 1]];
   S.p[k] = S[k];
   sm();
-  show(null);
+  if (!PHONE.matches) return show(null);
+  const next = rows(ST[S.t - 1])[1];
+  next ? show(next.id) : goTo(ST[S.t]);
 }
+// Phones: back one page, into the step before if need be
+function back() {
+  const R = rows(ST[S.t - 1]),
+    i = R.findIndex((r) => r.id == S.row);
+  if (i > 0) return show(R[i - 1].id);
+  const n = ST[S.t - 2];
+  to(n, rows(n).at(-1).id);
+}
+// Anywhere past the first choice there's something to lose, so ask
+const tavern = () => (S.p.s == null || confirm("Go back to the tavern? This hero isn't saved, so save the PDF first if you want to keep it.")) && location.reload();
 // where the keyboard was, so a redraw doesn't lose it
 const spot = (e) => {
   if (!e || !$("v").contains(e)) return "";
@@ -257,14 +271,15 @@ function page() {
     inner = document.querySelector(".ab"),
     top = inner && inner.dataset.of == S.t + S.row ? inner.scrollTop : 0,
     R = rows(ST[S.t - 1]);
-  if (S.row == null || (S.row && !R.some((r) => r.id == S.row))) S.row = (R.find((r) => r.left.length) || R[0]).id;
+  if (S.row == null || (!S.row && PHONE.matches) || (S.row && !R.some((r) => r.id == S.row))) S.row = (R.find((r) => r.left.length) || R[0]).id;
   const r = R.find((x) => x.id == S.row),
     d = r ? r.draw(r) : { body: "" },
     [label, go, wait] = onward(R, r);
   $("v").innerHTML = `<div class="spw"><div class="col">${steps()}${d.side || hero(["", CL[S.c][1], BG[S.b][1]][S.t - 1])}</div>
-<div class="p acc">${R.map((x) => `<section class="ac ${x == r ? "open" : ""}"><h3><button class="ah" data-row="${x.id}" aria-expanded="${x == r}"><b>${x.t}</b><span>${x.v || ""}</span><em class="${x.left.length ? "" : "ok"}">${x.left.length ? "To do" : "✔"}</em></button></h3>${x == r ? `<div class="ab" data-of="${S.t + S.row}">${d.body}</div>` : ""}</section>`).join("")}
-<div class="foot">${d.bar || ""}<div class="abv"><div class="say" id="say2" role="alert"></div><button class="cta ${wait ? "wait" : ""}" id="go">${label}</button></div></div></div></div>`;
+<div class="p acc">${PHONE.matches ? `<section class="ac open"><h2>${r.t}</h2><div class="ab">${d.body}</div></section>` : R.map((x) => `<section class="ac ${x == r ? "open" : ""}"><h3><button class="ah" data-row="${x.id}" aria-expanded="${x == r}"><b>${x.t}</b><span>${x.v || ""}</span><em class="${x.left.length ? "" : "ok"}">${x.left.length ? "To do" : "✔"}</em></button></h3>${x == r ? `<div class="ab" data-of="${S.t + S.row}">${d.body}</div>` : ""}</section>`).join("")}
+<div class="foot">${d.bar || ""}${PHONE.matches && (S.t > 1 || r != R[0]) ? '<button class="nav" id="bk" aria-label="Back one page">◀ Back</button>' : ""}<div class="abv"><div class="say" id="say2" role="alert"></div><button class="cta ${wait ? "wait" : ""}" id="go">${label}</button></div></div></div></div>`;
   $("go").onclick = go;
+  if ($("bk")) $("bk").onclick = back;
   document.querySelectorAll("[data-row]").forEach(
     (b) =>
       (b.onclick = () => show(b.dataset.row == S.row ? "" : b.dataset.row)),
@@ -300,7 +315,7 @@ const each = (q, f) => document.querySelectorAll(q).forEach((b) => (b.onclick = 
 function grid(what, k, list, text, tile, info, on) {
   const show = list.map((x, i) => [x, i]).filter(([x]) => hits(...text(x)));
   return {
-    body: `<div class="pick"><div>${find(what)}<div class="cl ${k == "s" ? "faces" : ""}">${show.map(([x, i]) => `<button class="ci ${i == S[k] ? "on" : ""}" data-i="${i}" aria-pressed="${i == S[k]}">${tile(x, i)}</button>`).join("") || `<p class="note none">No ${what} match “${esc(S.q)}”.</p>`}</div></div><div class="info">${info}</div></div>`,
+    body: `<div class="pick"><div>${find(what)}<div class="cl ${k == "s" ? "faces" : ""}">${show.map(([x, i]) => `<button class="ci ${i == S[k] ? "on" : ""}" data-i="${i}" aria-pressed="${i == S[k]}">${tile(x, i)}</button>`).join("") || `<p class="note none">No ${what} match “${esc(S.q)}”.</p>`}</div></div>${PHONE.matches ? hero(k == "s" ? "" : list[S[k]][1]) : ""}<div class="info">${info}</div></div>`,
     on() {
       each(".ab [data-i]", (d) => (S[k] = +d.i));
       if (on) on();
@@ -322,7 +337,7 @@ function sp() {
       `<h2>${x.n}</h2><p>${x.s}</p>${x.L.length ? `<div class="k">${x.lh}</div><div class="chips">${x.L.map((q, i) => `<button class="chip ${i == li ? "on" : ""}" aria-pressed="${i == li}" data-l="${i}">${q.n}</button>`).join("")}</div>${l.d ? `<p>${l.d}</p>` : ""}` : ""}<div class="boxes">${box(spd + " ft", "Speed", "#f3c26b")}${box(x.z.replace(" or ", " / "), "Size", "#e0793a")}${box(dv ? dv + " ft" : "—", "Darkvision", "#9fe0d0")}${box(res, "Resist", "#e58fb6")}</div><ul class="tr">${[...x.tr, ...((l && l.x) || [])].map((t) => `<li><b>${t[0]}</b>${t[1] ? " · " + t[1] : ""}</li>`).join("")}</ul>`,
       () => each("[data-l]", (d) => ((S.l[S.s] = +d.l), sm())),
     ),
-    side: `${hero()}<a class="nav back" href="./">◀ Want a different start? Back to the tavern</a>`,
+    side: `${hero()}<button class="nav back" data-tav>◀ Want a different start? Back to the tavern</button>`,
   };
 }
 const icon = (q) => `<span>${q[1]}</span><b>${q[0]}</b>`;
@@ -332,7 +347,7 @@ function bg() {
     "backgrounds", "b", BG,
     (q) => [q[0], q[2], q[3], q[3].map((a) => AN2[a][0]), q[4], q[5], q[6]],
     icon,
-    `<h2>${b[0]}</h2><p>${b[2]}</p><div class="k">Ability scores · +2/+1 or +1/+1/+1</div><div class="boxes three">${b[3].map((a) => box(a, AN2[a][0], "#f3c26b")).join("")}</div>
+    `<h2>${b[0]}</h2><p>${b[2]}</p><div class="k">Ability score bonuses · +2/+1 or +1/+1/+1${q("Ability bonus")}</div><div class="boxes three">${b[3].map((a) => `<div class="bx abx" tabindex="0"><b>${a}</b><span>${AN2[a][0]}</span>${abTip(a)}</div>`).join("")}</div>
 <ul class="tr"><li><b>Origin Feat</b>${q("Origin Feat")} · ${b[4]}. ${(ORIGIN.find((f) => f[0] == bgFeat()) || ["", ""])[1]}</li><li><b>Skills</b> · ${b[5].join(", ")}</li><li><b>Tool</b> · ${b[6]}</li></ul>`,
   );
 }
@@ -346,7 +361,7 @@ function cl() {
     icon,
     `<div class="k">${role}</div><h2>${c[0]}</h2><p>${c[2]}</p><div class="row"><div class="lvl"><button id="lm" aria-label="Lower level">−</button><span>Level ${S.lv}</span><button id="lp" aria-label="Higher level">+</button></div><button class="nav" id="lu">View level up traits</button></div>
 <div class="k gap">Class features</div><div class="ft">${f.map((t) => `<div class="fi ${t[0] > S.lv ? "lk" : ""}" tabindex="0"><span>${t[1]}</span><div class="tip"><b>${t[2]}</b><em>Level ${t[0]}</em>${t[3]}</div></div>`).join("")}</div>
-<div class="pill">Hit Point Die: ${die.toUpperCase()}${q("Hit Point Die")}</div><div class="k">Best ability scores</div><div class="rings">${AB.map((a) => rg(a, c)).join("")}</div>`,
+<div class="pill">Hit Point Die: ${die.toUpperCase()}${q("Hit Point Die")}</div><div class="k">Recommended stat distribution</div><div class="rings">${AB.map((a) => rg(a, c)).join("")}</div>`,
     () => {
       each("#lm", () => ((S.lv = Math.max(1, S.lv - 1)), sm()));
       each("#lp", () => ((S.lv = Math.min(12, S.lv + 1)), sm()));
@@ -384,6 +399,7 @@ $("x2").onclick = () => $("m2").classList.remove("on");
 $("v").addEventListener("click", (e) => {
   const b = e.target.closest("[data-st]");
   if (b) goTo(ST[b.dataset.st - 1]);
+  if (e.target.closest("[data-tav]")) tavern();
 });
 const AN2 = {
     STR: ["Strength", "Athletics · melee power"],
@@ -407,15 +423,29 @@ const pri = () => {
   const r = [...CL[S.c][3], "CON", "DEX", "WIS", "CHA", "INT", "STR"];
   return r.filter((a, i) => r.indexOf(a) == i);
 };
+// The standard scores (15, 14, 13, 12, 10, 8), arranged so the totals come out
+// best once the background bonus is in. Bonuses the player picked stay put
+const WEIGHT = [12, 7, 5, 3, 2, 1];
 function recAb() {
   const o = S.ab,
-    T = [15, 14, 13, 12, 10, 8],
     P = pri(),
-    best = P.filter((a) => BG[S.b][3].includes(a));
-  P.forEach((a, i) => (o.s[a] = T[i]));
-  o.m = 21;
-  o.p2 = best[0];
-  o.p1 = best[1];
+    L = BG[S.b][3],
+    best = P.filter((a) => L.includes(a));
+  if (o.own !== S.b) {
+    o.m = 21;
+    [o.p2, o.p1] = best;
+  }
+  const plus = bon();
+  let top = -1;
+  (function place(left, got) {
+    if (left.length) return left.forEach((n) => place(left.filter((x) => x != n), [...got, n]));
+    // what counts is the modifier; the score itself only settles ties
+    const v = got.reduce((t, n, i) => t + WEIGHT[i] * (Math.floor((n + plus(P[i])) / 2) + (n + plus(P[i])) / 100), 0);
+    if (v > top) {
+      top = v;
+      P.forEach((a, i) => (o.s[a] = got[i]));
+    }
+  })([15, 14, 13, 12, 10, 8], []);
 }
 function abl() {
   const o = S.ab,
@@ -435,12 +465,13 @@ function abl() {
     side: `${hero(c[1])}<div class="p"><div class="boxes three">${box(maxHP(), "Hit points", "#e58fb6")}${box(acOf(eqOpts()[S.eq] || eqOpts()[0]), "Armor class", "#f3c26b")}${box(sg(initiative()), "Initiative", "#9fe0d0")}</div></div>`,
     body: `<div class="abs"><div><div class="k">Points remaining</div><div class="pips">${Array.from({ length: 27 }, (_, i) => `<i class="${i < 27 - left ? "u" : ""}"></i>`).join("")}</div><div class="note"><b style="color:var(--g)">${left}</b> of 27 · scores range 8–15 before bonuses</div>
 <div class="row"><button class="nav" id="rc">★ Recommended for ${c[0]}</button><button class="nav" id="rs">Reset</button></div>
-<div class="k gap">${BG[S.b][0]} bonus</div><div class="chips">${chip('data-m="21"', o.m == 21, "+2 / +1")}${chip('data-m="111"', o.m == 111, "+1 / +1 / +1")}</div>${o.m == 21 ? to2(2) + to2(1) : `<div class="note">+1 to ${L.join(", ")}</div>`}</div><div>${AB.map(row).join("")}</div></div>`,
+<div class="k gap">${BG[S.b][0]} bonus${q("Ability bonus")}</div><div class="chips">${chip('data-m="21"', o.m == 21, "+2 / +1")}${chip('data-m="111"', o.m == 111, "+1 / +1 / +1")}</div>${o.m == 21 ? to2(2) + to2(1) : `<div class="note">+1 to ${L.join(", ")}</div>`}</div><div>${AB.map(row).join("")}</div></div>`,
     on() {
       each("[data-d]", ({ d }) => (o.s[d.slice(0, 3)] += d[3] == "+" ? 1 : -1));
-      each("[data-m]", (d) => (o.m = +d.m));
+      each("[data-m]", (d) => ((o.m = +d.m), (o.own = S.b)));
       each("[data-p]", ({ p }) => {
         const [k, a] = p.split(":");
+        o.own = S.b;
         if (k == 2) o.p2 = a;
         else {
           if (a == o.p2) o.p2 = o.p1;
@@ -679,10 +710,11 @@ ${PERS.map(([k, t]) => `<div class="fr"><label class="k" for="f-${k}">${t}</labe
         $("go").textContent = label;
         $("go").classList.toggle("wait", !!wait);
         const h = document.querySelector('[data-row="story"]');
+        if (!wait) hush();
+        if (!h) return;
         h.children[1].textContent = d.nm || "";
         h.children[2].textContent = wait ? "To do" : "✔";
         h.children[2].classList.toggle("ok", !wait);
-        if (!wait) hush();
       };
       $("nm").oninput = (e) => {
         d.nm = e.target.value;
@@ -748,6 +780,7 @@ function build(si, li, bi, ci, lv = 1, rand = false) {
   S.o = {};
   S.rand = rand;
   S.img = null;
+  S.ab.own = null;
   S.eq = rand ? rnd(EQ[CL[ci][0]].k.length) : 0;
   S.bq = 0;
   // order matters: features look at scores and skills, spells look at features
@@ -824,7 +857,7 @@ rd();
 // One shared bubble that opens below whatever you point at. It lives outside the
 // panels, so nothing can cut it off, and it stays inside the window.
 function help(e) {
-  const o = e.target.closest && e.target.closest(".q, .fi, .ic[data-t], [data-tip]"),
+  const o = e.target.closest && e.target.closest(".q, .fi, .ring, .abx, .ic[data-t], [data-tip]"),
     tip = $("tip");
   tip.classList.toggle("on", !!o);
   if (!o) return;

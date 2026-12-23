@@ -80,7 +80,7 @@ function wild() {
   if (S.fd && !pg.items.flat().some(([, g]) => g.some((b) => b[0] == S.fd))) S.fd = null;
   return {
     bar: pg.bar,
-    side: `<div class="p"><div class="k">Your forms</div><p class="pk">${sel.length ? sel.join(" · ") : "Pick your forms →"}</p><p class="note">${sub() ? sub() + " · " : ""}Forms up to CR ${crText(formCR())}</p></div><div class="p det" id="det"></div>`,
+    side: `<div class="p"><div class="k">Your forms</div>${sel.length ? `<p class="pk">${sel.join(" · ")}</p>` : ""}<p class="note">${sub() ? sub() + " · " : ""}Forms up to CR ${crText(formCR())}</p></div><div class="p det" id="det"></div>`,
     body: `<p>Which beasts can you turn into? You can swap one after every long rest.${S.lv < 8 ? " Flying forms open up at level 8." : ""}</p><div class="tools"><div class="chips">${chip(cr == "all", 'data-ff="all"', "All")}${crs.map((c) => chip(cr == c, `data-ff="${c}"`, "CR " + crText(c))).join("")}</div><div class="chips">${homes.map((h) => chip(!S.fh[h], `data-fh="${h}"`, `${HOME[h][0]} ${HOME[h][1]}`)).join("")}</div><div class="row"><span class="pill">Chosen ${sel.length}/${n}</span><button class="nav" id="rcf">★ Recommended</button></div></div>
 <div class="sg wl">${pg.items.flat().map(([t, g]) => `<h3 class="grp">${t}</h3>${g.map(card).join("")}`).join("") || '<p class="note none">Turn on Land, Swims or Flies to see beasts.</p>'}</div>`,
     on() {
