@@ -788,6 +788,8 @@ function build(si, li, bi, ci, lv = 1, rand = false) {
   S.p = { s: si, c: ci, b: bi };
   S.tk = {};
   S.hp = S.ws = null;
+  S.rage = false;
+  S.cast = {};
   S.tp = S.hd = 0;
   rollStory();
   S.seen = Object.fromEntries(ST.map((_, i) => [i + 1, 1]));
@@ -855,9 +857,12 @@ rd();
 // panels, so nothing can cut it off, and it stays inside the window.
 function help(e) {
   const o = e.target.closest && e.target.closest(".q, .fi, .ring, .abx, .ic[data-t], [data-tip]"),
-    tip = $("tip");
-  tip.classList.toggle("on", !!o);
-  if (!o) return;
+    tip = $("tip"),
+    // a feature whose whole text is already on screen needs no bubble
+    txt = o && o.matches(".nor") && o.querySelector("small"),
+    show = o && !(txt && txt.scrollHeight <= txt.clientHeight + 1);
+  tip.classList.toggle("on", !!show);
+  if (!show) return;
   const t = o.querySelector(".tip");
   tip.classList.toggle("lg", !!o.dataset.tip);
   if (t) tip.innerHTML = t.innerHTML;

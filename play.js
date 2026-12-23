@@ -14,7 +14,7 @@ const loadDice = () =>
       (f) =>
         new Promise((ok, no) => {
           const s = document.createElement("script");
-          s.src = `assets/dice/${f}.js?v=5`;
+          s.src = `assets/dice/${f}.js?v=7`;
           s.async = false; // in this order
           s.onload = ok;
           s.onerror = no;
@@ -29,8 +29,8 @@ async function throwReal(set) {
   try {
     if (calm) throw 0;
     await loadDice();
-    DICE.sound_on();
-    $("felt").classList.add("on");
+    // the first throw waits for the sound, but never long
+    await Promise.race([DICE.sound_on(), new Promise((ok) => setTimeout(ok, 1500))]);
     table ||= new DICE.dice_box($("felt"));
     table.setDice(set.map((d) => "1d" + d).join("+"));
     return await new Promise((ok) => table.start_throw(null, (r) => ok(r.result)));
@@ -39,7 +39,7 @@ async function throwReal(set) {
   }
 }
 function clearDice() {
-  if (table?.rolling) return;
+  if (throwDice.busy) return;
   $("tray").classList.remove("on");
   $("felt").classList.remove("on");
 }
@@ -50,6 +50,7 @@ async function throwDice(what, text, note = () => "") {
   clearTimeout(trayT);
   const tray = $("tray");
   tray.classList.remove("on");
+  $("felt").classList.add("on");
   const parts = text.split(" plus ").map((t) => {
       const [, n, d, m, type] = /(\d*)d(\d+)(?: ?([+−-] ?\d+))?(?: (\w+))?/.exec(t);
       return { d: +d, n: +n || 1, m: num(m || "0"), type: type || "" };
@@ -68,11 +69,22 @@ async function throwDice(what, text, note = () => "") {
 }
 document.addEventListener("click", (e) => {
   const r = e.target.closest("[data-roll], [data-dice]");
-  if (!r) return e.target.closest("#hdr") || clearDice();
+  if (!r) return;
   const { roll, mod, dice, for: what } = r.dataset;
   if (dice) throwDice(what, dice);
   else throwDice(roll, `1d20${+mod ? sg(+mod) : ""}`, (n) => (n == 20 ? `Natural 20!${/ attack$/.test(roll) ? " Critical hit: roll the damage dice twice." : ""}` : n == 1 ? `Natural 1${/ attack$/.test(roll) ? ": a miss" : ""}` : ""));
 });
+// While dice are out they cover the page: a click or key only puts them away
+document.getElementById("felt").onclick = document.getElementById("tray").onclick = clearDice;
+document.addEventListener(
+  "keydown",
+  (e) => {
+    if (!$("felt").classList.contains("on") || !["Enter", " ", "Escape"].includes(e.key)) return;
+    e.preventDefault();
+    clearDice();
+  },
+  true,
+);
 // What a short rest brings back. A long rest brings back everything
 const REST1 = ["Wild Shape", "Channel Divinity", "Second Wind", "Rage", "Psionic Power"],
   restAll = () => [
@@ -81,22 +93,207 @@ const REST1 = ["Wild Shape", "Channel Divinity", "Second Wind", "Rage", "Psionic
     ...(S.lv >= 6 ? ["Warding Flare"] : []),
     ...(cls() == "Warlock" ? [1, 2, 3, 4, 5, 6].map((n) => `Level ${n} slot`) : []),
   ];
-// The rest and Wild Shape buttons next to the character
-function rests(b, max, hp, con, U, redo) {
-  const box = $("rests"),
-    left = formN() ? Math.max(0, U["Wild Shape"] - (S.tk["Wild Shape"] || 0)) : 0,
-    ups = S.lv * (moon() ? 3 : 1),
-    shut = () => $("m2").classList.remove("on"),
-    pop = (t, html) => {
-      $("m2t").textContent = t;
-      $("m2b").innerHTML = html;
-      $("m2").classList.add("on");
+const shut = () => $("m2").classList.remove("on"),
+  pop = (t, html) => {
+    $("m2t").textContent = t;
+    $("m2b").innerHTML = html;
+    $("m2").classList.add("on");
+  },
+  spend = (k, n = 1) => (S.tk[k] = (S.tk[k] || 0) + n),
+  refund = (k, n = 1) => (S.tk[k] = Math.max(0, (S.tk[k] || 0) - n)),
+  usedUp = (k) => S.tk[k] || 0,
+  // back to your own body: the form's temporary hit points go with it
+  normal = () => {
+    if (S.ws) S.tp = 0;
+    S.ws = null;
+    S.rage = false;
+  },
+  slotKey = (L) => `Level ${L} slot`,
+  slotName = (L) => `${["1st", "2nd", "3rd", "4th", "5th", "6th"][L - 1]} level slot`,
+  // [level, how many are left] for every slot this character has
+  slotsLeft = () => [...slotStr()].map((n, i) => [i + 1, n - Math.min(n, usedUp(slotKey(i + 1)))]).filter(([L]) => +slotStr()[L - 1]);
+// ---- casting ----
+// Adds what a bigger slot gives to the dice in a text. up is the spell's
+// "bigger slot" line, k how many levels bigger
+function bump(t, up, k) {
+  if (k < 1 || !/per level above/.test(up)) return t;
+  const [body, ...rest] = t.split(/(?=<b>Using a Higher)/),
+    all = /\b(both|all)\b/i.test(up),
+    more = {},
+    next = {};
+  for (const [, n, s] of up.matchAll(/(\d+)d(\d+)/g)) {
+    const have = [...new Set([...body.matchAll(/\d+d\d+/g)].map((m) => m[0]).filter((d) => d.split("d")[1] == s))];
+    for (const d of all ? have : [have[(next[s] = (next[s] ?? -1) + 1)]]) more[d] = n * k;
+  }
+  const flat = +(/(?:d\d+ \+ |^\+)(\d+)(?: temporary HP)? per level/.exec(up) || [0, 0])[1] * k;
+  let done = !flat;
+  return [
+    body
+      .replace(/(\d+)d(\d+)/g, (d, n, s) => (more[d] ? `${+n + more[d]}d${s}` : d))
+      .replace(/(d\d+ ?\+ ?)(\d+)/g, (m, d, n) => (done ? m : ((done = true), d + (+n + flat)))),
+    ...rest,
+  ].join("");
+}
+// The full spell, with a choice of slot. Casting ticks the slot off
+function castPop(x, a0, how, redo) {
+  const [n, , from, free] = x,
+    z = info(n),
+    tn = tune(x, a0),
+    up = (/<b>Using a Higher-Level Spell Slot\.<\/b> (.*)/.exec(tune(x, a0, true).text) || ["", ""])[1],
+    arcanum = cls() == "Warlock" && z[1] == 6,
+    // [level, label, left, what it uses up]
+    ways = () => [
+      ...(/^free/.test(free) ? [[z[1], "Free use", +(/free (\d)/.exec(free) || [0, 1])[1] - usedUp("Free " + n), "Free " + n]] : []),
+      ...(free == "at will" ? [[z[1], "At will", 1]] : []),
+      ...(arcanum ? [[6, "Mystic Arcanum", 1 - usedUp("Mystic Arcanum"), "Mystic Arcanum"]] : slotsLeft().filter(([L]) => L >= z[1]).map(([L, left]) => [L, slotName(L), left, slotKey(L)])),
+      ...(z[13] ? [[z[1], "Ritual, 10 minutes longer", 1]] : []),
+    ];
+  let sel = Math.max(0, ways().findIndex((w) => (S.cast?.[n] ? w[1] == S.cast[n] : w[2] > 0))),
+    note = "";
+  const draw = () => {
+    const w = ways(),
+      now = w[sel],
+      k = now ? now[0] - z[1] : 0,
+      text = bump(up ? tn.text.split("<b>Using a Higher")[0] : tn.text, up, k);
+    pop(
+      n,
+      `<p class="note">${z[1] ? "Level " + z[1] : "Cantrip"} · ${z[8]} · ${tn.range} · ${z[7] ? "concentration, " : ""}${z[10]}</p>${
+        z[1]
+          ? `<div class="cst"><span class="k">Cast with</span><div class="chips">${w.map(([, t, left, key], i) => `<button class="chip ${i == sel ? "on" : ""}" data-w="${i}" aria-pressed="${i == sel}" ${left > 0 || i == sel ? "" : "disabled"}>${t}${key ? ` <i>${Math.max(0, left)} left</i>` : ""}</button>`).join("") || "You don't have a slot big enough for this spell."}</div>${up && w.length ? `<p><b>Bigger slot:</b> ${up}</p>` : ""}<div class="row"><button class="cta" id="cgo" ${now && now[2] > 0 ? "" : "disabled"}>${now && now[2] <= 0 ? "None left" : "Cast"}</button><span class="crl" role="status">${note && `${note} ${rolls(bump(how, up, k), n)}`}</span></div></div>`
+          : ""
+      }<div class="full">${text.trim().split("\n").map((p) => `<p>${rolls(p.replace(" | ", ": "), n)}</p>`).join("")}</div>`,
+    );
+    document.querySelectorAll("[data-w]").forEach((e) => (e.onclick = () => ((sel = +e.dataset.w), (note = ""), draw())));
+    if ($("cgo"))
+      $("cgo").onclick = () => {
+        const [, t, left, key] = now;
+        if (key) spend(key);
+        (S.cast ||= {})[n] = t;
+        note = `<b>Cast!</b> ${key ? `${left - 1} left.` : ""}`;
+        redo();
+        draw();
+      };
+  };
+  draw();
+}
+// ---- features that spend or trade something ----
+// Simple costs, read from the feature's own text: [what, how many]
+function cost(h, n, t) {
+  const m = /^(\d) points?\./.exec(t);
+  if (m) return ["Font of Magic", +m[1]];
+  if (h == "Maneuvers") return ["Combat Superiority", 1];
+  if (n == "Tactical Mind") return ["Second Wind", 1];
+  if (n == "Cutting Words") return ["Bardic Inspiration", 1];
+  if (n != "Channel Divinity" && /^Channel Divinity/.test(t)) return ["Channel Divinity", 1];
+  if (/spend Wild Shape/i.test(t)) return ["Wild Shape", 1];
+  if (/spend (a |2 )?focus/i.test(t)) return ["Monk's Focus", /spend 2/i.test(t) ? 2 : 1];
+  if (/spend a sorcery point/i.test(t)) return ["Font of Magic", 1];
+}
+const UNIT = { "Font of Magic": "sorcery point", "Monk's Focus": "focus point", "Wild Shape": "Wild Shape use", "Combat Superiority": "superiority die", "Bardic Inspiration": "Bardic Inspiration", "Channel Divinity": "Channel Divinity use", "Second Wind": "Second Wind use" },
+  units = (k, n) => `${n} ${n == 1 ? UNIT[k] : UNIT[k].replace(/die$/, "dice").replace(/(use|point)$/, "$1s")}`,
+  TRADES = ["Wild Companion", "Wild Resurgence", "Font of Magic", "Font of Inspiration", "Magical Cunning", "Arcane Recovery", "Natural Recovery", "Sorcerous Restoration", "Sorcery Incarnate", "Bastion of Law", "Uncanny Metabolism", "Second Wind", "Rage"],
+  actBtn = (h, n, t, U) => {
+    const left = (U[n] || 0) - usedUp(n),
+      go = (word, off) => `<button class="nav act" data-act="${esc(n)}" ${off ? "disabled" : ""}>${word}</button>`;
+    if (n == "Wild Shape") return S.ws ? go("Return to normal form") : go("Wild Shape", left < 1);
+    if (n == "Rage") return S.rage ? go("End rage") : go("Rage", left < 1);
+    return TRADES.includes(n) || cost(h, n, t) ? go("Use", U[n] && left < 1 && n != "Font of Magic") : "";
+  };
+// What each trade offers: [heading, why not (if you can't), [[label, what it does]]]
+function trades(h, n, t, U, max) {
+  const L = S.lv,
+    left = (k) => (U[k] || 0) - usedUp(k),
+    slots = (run, ok = () => true, tag = () => "") => slotsLeft().map(([l, c]) => [`${slotName(l)}${tag(l)}`, `${c} left`, c > 0 && ok(l), () => (spend(slotKey(l)), run(l))]),
+    some = (k, c, run = () => {}) => [units(k, c), `${left(k)} left`, left(k) >= c, () => (spend(k, c), run())],
+    heal = async (dice) => {
+      const got = await throwDice(n, dice);
+      if (got != null) S.hp = Math.min(max, (S.hp ?? max) + got);
     };
+  const c = cost(h, n, t);
+  if (c) return [["Spend", "", [some(...c)]]];
+  if (n == "Wild Companion") return [["Cast Find Familiar with", "", [some("Wild Shape", 1), ...slots(() => {})]]];
+  if (n == "Wild Resurgence")
+    return [
+      ["Get a Wild Shape use back for", left("Wild Shape") > 0 ? "Only when you have no Wild Shape uses left." : "", slots(() => refund("Wild Shape"))],
+      ["Get a 1st level slot back for", usedUp(n) ? "You've done this since your last long rest." : !usedUp(slotKey(1)) ? "You haven't used any 1st level slots." : "", [some("Wild Shape", 1, () => (refund(slotKey(1)), (S.tk[n] = 1)))]],
+    ];
+  if (n == "Font of Magic")
+    return [
+      ["Get sorcery points for", usedUp(n) ? "" : "You already have all your sorcery points.", slots((l) => refund(n, l), () => true, (l) => ` → ${l} point${l > 1 ? "s" : ""}`)],
+      ["Get a spell slot back for", "", [[1, 2, 2], [2, 3, 3], [3, 5, 5], [4, 6, 7], [5, 7, 9]].filter(([l, , at]) => L >= at && +slotStr()[l - 1]).map(([l, p]) => [`${p} points → ${slotName(l)}`, usedUp(slotKey(l)) ? `${left(n)} points left` : "none used", usedUp(slotKey(l)) > 0 && left(n) >= p, () => (spend(n, p), refund(slotKey(l)))])],
+    ];
+  if (n == "Font of Inspiration") return [["Get one Bardic Inspiration back for", usedUp("Bardic Inspiration") ? "" : "You haven't used any Bardic Inspiration.", slots(() => refund("Bardic Inspiration"))]];
+  if (n == "Sorcery Incarnate") return [["Start Innate Sorcery for", left("Innate Sorcery") > 0 ? "You still have Innate Sorcery uses, so use one of those first." : "", [some("Font of Magic", 2)]]];
+  if (n == "Bastion of Law") return [["Make a ward of", "", [1, 2, 3, 4, 5].map((p) => [`${p}d8`, units("Font of Magic", p), left("Font of Magic") >= p, () => spend("Font of Magic", p)])]];
+  if (n == "Magical Cunning") {
+    const l = slotStr().length,
+      back = Math.min(usedUp(slotKey(l)), Math.ceil(slotStr()[l - 1] / 2));
+    return [["Get back", back ? "" : "You haven't used any Pact Magic slots.", [[`${back} pact slot${back == 1 ? "" : "s"}`, "once per long rest", back > 0, () => (refund(slotKey(l), back), spend(n))]]]];
+  }
+  if (n == "Sorcerous Restoration") {
+    const back = Math.min(usedUp("Font of Magic"), Math.floor(L / 2));
+    return [["After a short rest, get back", back ? "" : "You haven't used any sorcery points.", [[units("Font of Magic", back), "once per long rest", back > 0, () => (refund("Font of Magic", back), spend(n))]]]];
+  }
+  if (n == "Uncanny Metabolism") {
+    const d = upTo({ 1: 6, 5: 8, 11: 10 });
+    return [["When you roll initiative", "", [[`All focus points and 1d${d}+${L} HP`, "once per long rest", true, () => ((S.tk["Monk's Focus"] = 0), spend(n), heal(`1d${d}+${L}`))]]]];
+  }
+  if (n == "Second Wind") return [["Heal with", "", [[`1d10+${L} HP`, `${left(n)} left`, true, () => (spend(n), heal(`1d10+${L}`))]]]];
+  if (n == "Rage") return [["You can't cast spells until it ends", "", [["Start a rage", `${left(n)} left`, true, () => (spend(n), (S.rage = true))]]]];
+  // Arcane and Natural Recovery: pick used slots, up to a total
+  return [[`Get back slots worth up to ${Math.ceil(L / 2)} level${L > 2 ? "s" : ""} in total`, "", [...slotStr()].flatMap((c, i) => (i < 5 ? Array.from({ length: Math.min(+c, usedUp(slotKey(i + 1))) }, () => [slotName(i + 1), "", true, () => refund(slotKey(i + 1)), i + 1]) : [])), Math.ceil(L / 2)]];
+}
+function act(h, n, t, U, redo) {
+  const max = maxHP();
+  if (n == "Wild Shape") return S.ws ? (normal(), redo()) : pickForm(redo);
+  if (n == "Rage" && S.rage) return (S.rage = false), redo();
+  const g = trades(h, n, t, U, max),
+    flat = g.flatMap(([, no, o, total]) => o.map((x) => [...x.slice(0, 2), !no && x[2], x[3], x[4], total])),
+    ready = flat.filter((x) => x[2]),
+    many = flat.some((x) => x[5]);
+  let on = ready.length == 1 ? [flat.indexOf(ready[0])] : [];
+  const sum = () => on.reduce((a, i) => a + flat[i][4], 0),
+    draw = () => {
+      let i = 0;
+      pop(n, `<p>${t}</p>${g.map(([head, no, o]) => `<div class="cst"><span class="k">${head}</span>${no ? `<p class="note">${no}</p>` : ""}<div class="chips">${o.map(([label, tag]) => { const j = i++, x = flat[j], hit = on.includes(j); return `<button class="chip ${hit ? "on" : ""}" data-o="${j}" aria-pressed="${hit}" ${x[2] && (hit || !many || sum() + x[4] <= x[5]) ? "" : "disabled"}>${label}${tag ? ` <i>${tag}</i>` : ""}</button>`; }).join("") || (many ? "You haven't used any slots you can get back." : "")}</div></div>`).join("")}<div class="row"><button class="nav" id="ano">Cancel</button><button class="cta" id="ayes" ${on.length ? "" : "disabled"}>Confirm</button></div>`);
+      document.querySelectorAll("[data-o]").forEach((e) => (e.onclick = () => { const j = +e.dataset.o; on = many ? (on.includes(j) ? on.filter((y) => y != j) : [...on, j]) : [j]; draw(); }));
+      $("ano").onclick = shut;
+      $("ayes").onclick = async () => {
+        shut();
+        const did = on.map((j) => flat[j][3]());
+        if (many) spend(n);
+        redo();
+        await Promise.all(did);
+        redo();
+      };
+    };
+  draw();
+}
+// Pick a form to turn into
+function pickForm(redo) {
+  const ups = S.lv * (moon() ? 3 : 1);
+  pop("Choose a form", `<p class="note">You take on the beast's body and keep your own hit points, mind and skills. You also gain ${ups} temporary hit points.</p><div class="sg wl">${forms().map(beast).map((f) => `<button class="sc" data-ws="${f[0]}"><div class="sh"><b>${f[0]} ${moves(f)}</b><em>CR ${crText(f[1])}</em></div><p class="st1">${f[2]} · AC ${formAC(f)} · ${f[7]}</p><p class="br">${brief(f)}</p></button>`).join("")}</div>`);
+  document.querySelectorAll("[data-ws]").forEach(
+    (e) =>
+      (e.onclick = () => {
+        S.ws = e.dataset.ws;
+        spend("Wild Shape");
+        S.tp = Math.max(S.tp || 0, ups);
+        if (S.open) S.open[S.ws + " form"] = true;
+        shut();
+        redo();
+      }),
+  );
+}
+// The rest buttons next to the character
+function rests(max, con, redo) {
   loadDice().catch(() => {});
-  box.innerHTML = `<div class="rst"><button class="nav" id="srest">Short rest</button><button class="nav" id="lrest">Long rest</button>${formN() ? (b ? '<button class="nav wide" id="unws">Return to normal form</button>' : `<button class="nav wide" id="ws" ${left ? "" : "disabled"}>Wild Shape (${left} left)</button>`) : ""}</div>${b ? `<p class="note">You're in ${b[0]} form for up to ${Math.floor(S.lv / 2)} hour${S.lv < 4 ? "" : "s"}.</p>` : ""}`;
+  $("rests").innerHTML = `<div class="rst"><button class="nav" id="srest">Short rest</button><button class="nav" id="lrest">Long rest</button></div>`;
   $("lrest").onclick = () => {
+    normal();
     S.tk = {};
-    S.hp = S.ws = null;
+    S.cast = {};
+    S.hp = null;
     S.tp = S.hd = 0;
     redo();
     tell("Long rest done: hit points, hit dice, spell slots and features are all back.");
@@ -119,6 +316,7 @@ function rests(b, max, hp, con, U, redo) {
       short();
     };
     $("sdone").onclick = () => {
+      S.rage = false;
       for (const k of back) S.tk[k] = REST1.includes(k) ? S.tk[k] - 1 : 0;
       shut();
       redo();
@@ -126,20 +324,4 @@ function rests(b, max, hp, con, U, redo) {
     };
   };
   $("srest").onclick = short;
-  if ($("unws")) $("unws").onclick = () => ((S.ws = null), redo());
-  if ($("ws"))
-    $("ws").onclick = () => {
-      pop("Choose a form", `<p class="note">You take on the beast's body and keep your own hit points, mind and skills. You also gain ${ups} temporary hit points.</p><div class="sg wl">${forms().map(beast).map((f) => `<button class="sc" data-ws="${f[0]}"><div class="sh"><b>${f[0]} ${moves(f)}</b><em>CR ${crText(f[1])}</em></div><p class="st1">${f[2]} · AC ${formAC(f)} · ${f[7]}</p><p class="br">${brief(f)}</p></button>`).join("")}</div>`);
-      document.querySelectorAll("[data-ws]").forEach(
-        (e) =>
-          (e.onclick = () => {
-            S.ws = e.dataset.ws;
-            S.tk["Wild Shape"] = (S.tk["Wild Shape"] || 0) + 1;
-            S.tp = Math.max(S.tp || 0, ups);
-            if (S.open) S.open[S.ws + " form"] = true;
-            shut();
-            redo();
-          }),
-      );
-    };
 }

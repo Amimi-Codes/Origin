@@ -335,7 +335,7 @@ function sheet() {
 <section class="cbx"><h3>Death saves</h3><p>Successes <span class="dot">○○○</span><br>Failures &nbsp;<span class="dot">○○○</span></p></section>
 <section class="cbx"><p>Proficiency bonus <b>${sg(PB)}</b><br>Passive Perception <b>${10 + skillMod("Perception")}</b><br>Heroic Inspiration <span class="dot">☐</span><br>Potions of Healing <span class="dot">○○○</span></p></section>
 <section class="cbx"><h3>Weapons</h3>${attacks(kit).map((w) => `<p class="wp"><b>${w.n}</b> ${sg(w.hit)} · <strong>${w.dmg} ${w.type}</strong>${w.rng ? ` (${w.rng})` : ""}${w.mas ? ` · <i>${w.mas}</i>` : ""}</p>`).join("") || "<p>________________</p>"}${attacksPer() > 1 ? `<p class="key">${attacksPer()} attacks per Attack action</p>` : ""}</section></div>
-<section class="cbx mid"><h3>Saving throws</h3><ul class="ln">${AB.map((a) => `<li><span><u>${saveProfs().includes(a) ? "●" : "○"}</u> ${a}</span><b>${sg(saveMod(a))}</b></li>`).join("")}</ul><h3>Skills</h3><ul class="ln">${SKL.map(([n]) => `<li><span><u>${experts().has(n) ? "◆" : allSkills().includes(n) ? "●" : "○"}</u> ${n}</span><b>${sg(skillMod(n))}</b></li>`).join("")}</ul><p class="key">○ Untrained: ability modifier only.<br>● Proficient: you're trained, so ${sg(PB)} is added.${experts().size ? `<br>◆ Expertise: ${sg(PB * 2)} is added.` : ""}<br>Bonuses are already in the numbers.</p></section>
+<section class="cbx mid"><h3>Saving throws</h3><ul class="ln">${AB.map((a) => `<li><span><u>${saveProfs().includes(a) ? "●" : "○"}</u> ${a}</span><b>${sg(saveMod(a))}</b></li>`).join("")}</ul><h3>Skills</h3><ul class="ln">${SKL.map(([n]) => `<li><span><u>${experts().has(n) ? "◆" : allSkills().includes(n) ? "●" : "○"}</u> ${n}</span><b>${sg(skillMod(n))}</b></li>`).join("")}</ul><p class="key">○ Untrained: ability modifier only.<br>● Proficient: ${sg(PB)} is added.${experts().size ? `<br>◆ Expertise: ${sg(PB * 2)} is added.` : ""}<br>Bonuses are already in the numbers.</p></section>
 <div class="rt">${spellBox()}<section class="cbx ft1"><h3>Class &amp; species features</h3><div class="fbody">${longer}</div></section></div></div></div>`;
   $("v").innerHTML =
     `<div class="spw shw noprint"><div class="col">${steps()}<div class="p acts"><div class="idh"><div class="face">${picture}</div><div><h2>${esc(d.nm) || "Unnamed hero"}</h2><p>Level ${S.lv} ${who}<br>${BG[S.b][0]}${sub() ? " · " + sub() : ""}<br>Played by ${esc(d.pl)}</p></div></div>
@@ -518,6 +518,11 @@ function dash(list, a0, groups, U, dice) {
     kit = eqOpts()[S.eq],
     known = allSkills(),
     ex = experts(),
+    // anything that stops you casting hides the spells it stops
+    barred = hp == 0 ? "at 0 hit points" : S.rage ? "while raging" : b ? "in this form" : "",
+    able = barred ? list.filter((x) => barred == "in this form" && x[2] == "Circle of the Moon") : list,
+    feats = b ? groups.filter(([h]) => h != `${spName()} traits`).map(([h, r]) => [h, r.filter(([n]) => n != "Wild Companion")]) : groups,
+    hows = {},
     // where a number comes from: ability, training, and anything left over
     sum = (a, total, train, word) => {
       const rest = total - mod(a) - train;
@@ -534,18 +539,19 @@ function dash(list, a0, groups, U, dice) {
         tn = tune(x, a0),
         n1 = z[5] ? dice(z) + (tn.add || (z[6] == "heal" && md(m) + tn.heal) ? sg(tn.add || md(m) + tn.heal) : "") : "",
         how = [z[9] == "Attack roll" ? `${sg(PB + md(m))} to hit` : / save/.test(z[9]) ? `DC ${8 + PB + md(m)} ${z[9].replace(" save", "")}` : "", n1 && (z[6] == "heal" ? `heal ${n1}` : `${n == "Eldritch Blast" && S.lv > 4 ? (S.lv > 10 ? "3 × " : "2 × ") : ""}${n1} ${z[4] == "varies" ? "" : z[4]}`), tn.range].filter(Boolean).join(" · ");
-      return `<li class="${b && x[2] != "Circle of the Moon" ? "dim" : ""}"><button data-sp="${esc(n)}" ${tip(`<b>${n}${z[7] ? " ★" : ""}</b><em>${z[1] ? "Level " + z[1] : "Cantrip"} · ${z[8]} · ${tn.range} · ${z[10]}</em>${z[11] || ""}<small>Click to read the full spell</small>`)}><span>${n}${z[7] ? " ★" : ""}</span></button><em>${rolls(how, n)}</em>${/^free/.test(free) ? track("Free " + n, +(/free (\d)/.exec(free) || [0, 1])[1]) : ""}</li>`;
+      hows[n] = how;
+      return `<li><button data-sp="${esc(n)}" ${tip(`<b>${n}${z[7] ? " ★" : ""}</b><em>${z[1] ? "Level " + z[1] : "Cantrip"} · ${z[8]} · ${tn.range} · ${z[10]}</em>${z[11] || ""}<small>Click to read the full spell</small>`)}><span>${n}${z[7] ? "&nbsp;★" : ""}</span></button><em>${z[1] ? boldDice(how) : rolls(how, n)}</em>${z[1] ? `<button class="go1" data-sp="${esc(n)}" aria-label="Cast ${esc(n)}">Cast</button>` : ""}${/^free/.test(free) ? track("Free " + n, +(/free (\d)/.exec(free) || [0, 1])[1]) : ""}</li>`;
     };
   // big sections fold up on phones, and stay how you left them
   const open = (S.open = S.open || { "Ability scores": true }),
     sec = (t, n, html) => (PHONE.matches ? `<details data-sec="${t}" ${open[t] ? "open" : ""}><summary><h3>${t}</h3><span>${n}</span></summary>${html}</details>` : `<h3>${t}</h3>${html}`),
     dab = `<div class="dab">${AB.map((a) => `<button class="dbx" ${roll(AN2[a][0], mod(a), `<em>${shift(a) ? `${b[0]} form · yours is ${sg(md(a))}` : `Score ${fin(a)}`}</em>${AN2[a][1]}`)}><h3>${a}</h3><strong>${sg(mod(a))}</strong><span>${b && AB.indexOf(a) < 3 ? "beast form" : `score ${fin(a)}`}</span></button>`).join("")}</div>`;
   $("dash").innerHTML = `${PHONE.matches ? document.querySelector(".acts .idh").outerHTML + '<div class="p" id="rests"></div>' : ""}${PHONE.matches ? `<section class="cbx">${sec("Ability scores", "", dab)}</section>` : dab}
-<div class="dvi">${stat("Armor Class", b ? formAC(b) : acOf(kit), GL["Armor class"])}${stat("Initiative", sg(init), GL.Initiative, init)}${stat("Speed", b ? b[7].split(",")[0] : speed() + " ft", (b ? `<em>${b[7]}</em>` : "") + GL.Speed)}${stat("Proficiency", sg(PB), "Added to every roll you're trained in. It's already in the numbers here.")}${stat("Passive Perception", pass, "What you notice without looking for it. Your DM uses this one.")}
+<div class="dvi">${stat("Armor Class", b ? formAC(b) : acOf(kit), GL["Armor class"])}${stat("Initiative", sg(init), GL.Initiative, init)}${stat("Speed", b ? b[7].split(",")[0] : speed() + " ft", (b ? `<em>${b[7]}</em>` : "") + GL.Speed)}${stat("Proficiency", sg(PB), "Added to every roll you're proficient in. It's already in the numbers here.")}${stat("Passive Perception", pass, "What you notice without looking for it. Your DM uses this one.")}
 <div class="dbx dhp" ${tip(`<b>Hit points</b>${GL["Hit points"]}`)}><button id="hm" aria-label="Lose a hit point">−</button><div><strong><input id="hp" inputmode="numeric" aria-label="Current hit points" value="${hp}"><i>/ ${max}</i></strong><span>Hit points${S.tp ? ` <b>+${S.tp} temp</b>` : ""}</span></div><button id="hu" aria-label="Regain a hit point">+</button></div></div>
-<div class="dco"><section class="cbx">${sec("Saving throws", "", `<ul class="dl two3">${AB.map((a) => { const on = saveProfs().includes(a); return line(a, sg(save(a)), on ? "●" : "○", roll(`${AN2[a][0]} save`, save(a), sum(a, save(a), on ? PB : 0, "trained"))); }).join("")}</ul>`)}${sec("Skills", "", `<ul class="dl">${SKL.map(([n, a, t]) => { const e = ex.has(n), k = known.includes(n); return line(n, sg(skill(n, a)), e ? "◆" : k ? "●" : "○", roll(n, skill(n, a), sum(a, skill(n, a), k ? PB * (e ? 2 : 1) : 0, e ? "expertise" : "trained") + t)); }).join("")}</ul><p class="key">● trained${ex.size ? " &nbsp; ◆ expertise" : ""}</p>`)}</section>
-${list.length ? `<section class="cbx dsp">${b ? sec(b[0] + " form", "", `<div class="wsf"><p class="key">AC ${formAC(b)} · ${b[7]}${b[8] ? " · " + b[8] : ""}</p>${b[9].split(/ (?=<b>)/).map((t) => `<p>${rolls(t, b[0] + " " + /<b>(.*?)\.?</.exec(t)[1])}</p>`).join("")}</div>`) : ""}${sec(cast() ? "Spells" : "Magic", list.length, `<p class="key">Save DC <b>${8 + PB + md(a0)}</b> · attack <b>${sg(PB + md(a0))}</b></p>${b ? `<p class="key">You can't cast ${moon() ? "most " : ""}spells in this form${moon() ? ", only your Circle of the Moon ones" : ""}.</p>` : ""}${slots ? `<p class="slots">${slots}</p>` : ""}${[0, 1, 2, 3, 4, 5, 6].map((L) => [L, list.filter((x) => info(x[0])[1] == L)]).filter((g) => g[1].length).map(([L, g]) => `<h4>${L ? ord(L) : "Cantrips"}</h4><ul class="dl">${g.map(spellRow).join("")}</ul>`).join("")}`)}</section>` : ""}
-<section class="cbx dfe">${sec("Features", "", `${groups.map(([h, r]) => `<h4>${h}</h4><ul class="dl">${r.map(([n, t]) => `<li class="fx"><div class="nor" tabindex="0" ${tip(`<b>${n}</b>${boldDice(t)}`)}><span>${n}</span><small>${rolls(t, n)}</small></div>${track(n, U[n] || 0)}</li>`).join("")}</ul>`).join("")}`)}</section></div>`;
+<div class="dco"><section class="cbx">${sec("Saving throws", "", `<ul class="dl two3">${AB.map((a) => { const on = saveProfs().includes(a); return line(a, sg(save(a)), on ? "●" : "○", roll(`${AN2[a][0]} save`, save(a), sum(a, save(a), on ? PB : 0, "proficient"))); }).join("")}</ul>`)}${sec("Skills", "", `<ul class="dl">${SKL.map(([n, a, t]) => { const e = ex.has(n), k = known.includes(n); return line(n, sg(skill(n, a)), e ? "◆" : k ? "●" : "○", roll(n, skill(n, a), sum(a, skill(n, a), k ? PB * (e ? 2 : 1) : 0, e ? "expertise" : "proficient") + t)); }).join("")}</ul><p class="key">● proficient${ex.size ? " &nbsp; ◆ expertise" : ""}</p>`)}</section>
+${list.length ? `<section class="cbx dsp">${b ? sec(b[0] + " form", "", `<div class="wsf"><p class="key">AC ${formAC(b)} · ${b[7]}${b[8] ? " · " + b[8] : ""}</p>${b[9].split(/ (?=<b>)/).map((t) => `<p>${rolls(t, b[0] + " " + /<b>(.*?)\.?</.exec(t)[1])}</p>`).join("")}<button class="nav" data-act="Wild Shape">Return to normal form</button></div>`) : ""}${barred ? `<p class="key">You can't cast ${able.length ? "your other " : ""}spells ${barred}, so they're hidden for now.</p>` : ""}${able.length ? sec(cast() ? "Spells" : "Magic", able.length, `<p class="key">Save DC <b>${8 + PB + md(a0)}</b> · attack <b>${sg(PB + md(a0))}</b></p>${slots ? `<p class="slots">${slots}</p>` : ""}${[0, 1, 2, 3, 4, 5, 6].map((L) => [L, able.filter((x) => info(x[0])[1] == L)]).filter((g) => g[1].length).map(([L, g]) => `<h4>${L ? ord(L) : "Cantrips"}</h4><ul class="dl">${g.map(spellRow).join("")}</ul>`).join("")}`) : ""}</section>` : ""}
+<section class="cbx dfe">${sec("Features", "", `${feats.map(([h, r]) => `<h4>${h}</h4><ul class="dl">${r.map(([n, t]) => `<li class="fx"><div class="nor" tabindex="0" ${tip(`<b>${n}</b>${boldDice(t)}`)}><span>${n}</span><small>${rolls(t, n)}</small></div>${track(n, U[n] || 0)}${actBtn(h, n, t, U)}</li>`).join("")}</ul>`).join("")}`)}</section></div>`;
   document.querySelectorAll("[data-sec]").forEach((e) => (e.ontoggle = () => (open[e.dataset.sec] = e.open)));
   const redo = () => {
       const top = [...document.querySelectorAll(".dsp, .dfe")].map((e) => e.scrollTop),
@@ -558,24 +564,21 @@ ${list.length ? `<section class="cbx dsp">${b ? sec(b[0] + " form", "", `<div cl
     setHP = (n) => {
       if (!isNaN(n)) S.hp = Math.max(0, Math.min(max, n));
       // dropping unconscious ends the form
-      if (S.hp === 0) S.ws = null;
+      if (S.hp === 0) normal();
       redo();
     };
   const on = (q, f) => $("dash").querySelectorAll(q).forEach((e) => (e.onclick = () => f(e.dataset)));
   on("[data-tk]", ({ tk, to: n }) => ((S.tk[tk] = +n), redo()));
-  on("[data-sp]", ({ sp: n }) => {
-    const x = list.find((y) => y[0] == n),
-      z = info(n),
-      tn = tune(x, a0);
-    $("m2t").textContent = n;
-    $("m2b").innerHTML = `<p class="note">${z[1] ? "Level " + z[1] : "Cantrip"} · ${z[8]} · ${tn.range} · ${z[7] ? "concentration, " : ""}${z[10]}</p><div class="full">${tn.text.trim().split("\n").map((p) => `<p>${rolls(p.replace(" | ", ": "), n)}</p>`).join("")}</div>`;
-    $("m2").classList.add("on");
+  on("[data-sp]", ({ sp: n }) => castPop(list.find((y) => y[0] == n), a0, hows[n], redo));
+  on("[data-act]", ({ act: n }) => {
+    const [h, , t] = feats.flatMap(([h, r]) => r.map(([m, t]) => [h, m, t])).find((f) => f[1] == n);
+    act(h, n, t, U, redo);
   });
   // temporary hit points go first
   $("hm").onclick = () => (S.tp ? (S.tp--, redo()) : setHP(hp - 1));
   $("hu").onclick = () => setHP(hp + 1);
   $("hp").onchange = (e) => setHP(parseInt(e.target.value));
-  rests(b, max, hp, mod("CON"), U, redo);
+  rests(max, mod("CON"), redo);
 }
 // Shrink the chosen picture in the browser; it never leaves the device
 function portrait(file) {
