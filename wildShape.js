@@ -90,7 +90,9 @@ function wild() {
           else if (moves(beast(k)) && !S.asked) askDM(k, add);
           else add(k);
         };
-        e.onkeydown = (x) => (x.key == "Enter" || x.key == " ") && (x.preventDefault(), e.onclick());
+        e.onkeydown = (x) => {
+          if (x.key == "Enter" || x.key == " ") x.preventDefault(), e.onclick();
+        };
       });
       each("[data-ff]", (d) => ((S.ff = isNaN(d.ff) ? d.ff : +d.ff), (S.pg = {})));
       each("[data-fh]", (d) => ((S.fh[d.fh] = !S.fh[d.fh]), (S.pg = {})));

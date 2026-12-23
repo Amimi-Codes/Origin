@@ -187,7 +187,17 @@ function fillPages() {
       const all = split(space);
       return all.length > 1 ? split(space - barH) : all;
     };
-  let pages = tryIt();
+  // a short list gets bigger text, as long as it still fits on one page
+  let pages;
+  if (style && key.startsWith("ft")) {
+    g.classList.add("roomy");
+    pages = tryIt();
+    if (pages.length > 1) {
+      g.classList.remove("roomy");
+      pages = null;
+    }
+  }
+  pages ||= tryIt();
   // slimmer cards, but only when that saves a page
   if (style && pages.length > 1) {
     const roomy = pages;
@@ -315,7 +325,9 @@ function spl(n) {
           rd();
           sm();
         };
-        e.onkeydown = (k) => (k.key == "Enter" || k.key == " ") && (k.preventDefault(), e.onclick());
+        e.onkeydown = (k) => {
+          if (k.key == "Enter" || k.key == " ") k.preventDefault(), e.onclick();
+        };
       });
       each("[data-sk]", (b) => ((S.sk = +b.sk), (S.sl = "all")));
       each("[data-sl]", (b) => ((S.sl = b.sl == "all" ? "all" : +b.sl), (S.pg = {})));

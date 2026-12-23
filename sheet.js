@@ -576,6 +576,15 @@ ${list.length ? `<section class="cbx dsp">${b ? sec(b[0] + " form", "", `<div cl
     const [h, , t] = feats.flatMap(([h, r]) => r.map(([m, t]) => [h, m, t])).find((f) => f[1] == n);
     act(h, n, t, U, redo);
   });
+  $("dash").querySelectorAll(".fx [data-dice]").forEach(
+    (e) =>
+      (e.onclick = (ev) => {
+        ev.stopPropagation();
+        const n = e.dataset.for,
+          [h, , t] = feats.flatMap(([h, r]) => r.map(([m, t]) => [h, m, t])).find((f) => f[1] == n);
+        useDice(h, n, t, U, e.dataset.dice, redo);
+      }),
+  );
   // temporary hit points go first
   $("hm").onclick = () => (S.tp ? (S.tp--, redo()) : setHP(hp - 1));
   $("hu").onclick = () => setHP(hp + 1);

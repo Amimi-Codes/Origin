@@ -566,7 +566,7 @@ function ask(list) {
     big = c.opts.some((o) => o[1].length > 110),
     tag = (n) => (c.lock && c.lock.includes(n) ? (c.own.includes(n) ? "✔ Background" : "✔ Taken") : c.rec.slice(0, c.k ? 9 : c.n).includes(n) ? "★" : "");
   return {
-    body: `<div class="qs ${L.length > 1 ? "" : "one"}">${L.length > 1 ? `<div class="list">${L.map((x) => `<button class="cq ${x == c ? "on" : ""} ${full(x) ? "ok" : ""}" data-ch="${x.id}"><span>${x.t}</span><b>${full(x) ? "✔" : got(x).length + "/" + x.n}</b></button>`).join("")}<button class="nav" id="ra" ${left ? "" : "disabled"}>★ Recommend the rest</button></div>` : ""}
+    body: `<div class="qs ${L.length > 1 ? "" : "one"} ${L.length > 10 ? "many" : ""}">${L.length > 1 ? `<div class="list">${L.map((x) => `<button class="cq ${x == c ? "on" : ""} ${full(x) ? "ok" : ""}" data-ch="${x.id}"><span>${x.t}${L.length < 11 && got(x).length ? `<i>${got(x).join(", ")}</i>` : ""}</span><b>${full(x) ? "✔" : got(x).length + "/" + x.n}</b></button>`).join("")}<button class="nav" id="ra" ${left ? "" : "disabled"}>★ Recommend the rest</button></div>` : ""}
 <div><div class="tools"><h4>${c.t} <span class="pill">${sel.length}/${c.n}</span></h4><button class="nav" id="r1">★ Recommended</button></div>${c.why ? `<p>${c.why}</p>` : ""}
 <div class="sg ${big ? "wide2" : ""}" data-pages="ft${c.id}">${c.opts.map(([n, d]) => `<button class="sc qa ${sel.includes(n) ? "on" : sel.length >= c.n && c.n > 1 ? "full" : ""} ${c.lock && c.lock.includes(n) ? "lock" : ""}" data-op="${esc(n)}" aria-pressed="${sel.includes(n)}"><div class="sh"><b>${n}</b><em>${tag(n)}</em></div>${d ? `<p>${d}</p>` : ""}</button>`).join("")}</div></div></div>`,
     on() {
@@ -796,27 +796,13 @@ function build(si, li, bi, ci, lv = 1, rand = false) {
   need("Background").length ? to("Background", "story") : to("Summary");
 }
 // Randomized Character: everything is a surprise except the ability scores,
-// which still suit the class so the hero is playable. Asks who's playing first
+// which still suit the class so the hero is playable
 function askRandom() {
-  let lv = 1;
   $("m2t").textContent = "Randomized Character";
-  $("m2b").innerHTML = `<label class="k" for="rnm">Your name</label><input class="in" id="rnm" maxlength="40" autocomplete="given-name" placeholder="Who's playing?" value="${esc(S.d.pl || "")}"><span class="k rlk">Character level</span><div class="lvls">${Array.from({ length: 12 }, (_, i) => `<button class="sc qa" data-lv="${i + 1}"><b>${i + 1}</b></button>`).join("")}</div><p class="note">New to D&amp;D? Pick level 1.</p><button class="cta" id="rgo">${DIE} Create my hero</button>`;
-  const all = document.querySelectorAll("[data-lv]"),
-    mark = () => {
-      all.forEach((b) => (b.classList.toggle("on", b.dataset.lv == lv), b.setAttribute("aria-pressed", b.dataset.lv == lv)));
-      $("rgo").disabled = !$("rnm").value.trim();
-    };
-  all.forEach((b) => (b.onclick = () => ((lv = +b.dataset.lv), mark())));
-  $("rnm").oninput = mark;
-  $("rnm").onkeydown = (e) => e.key == "Enter" && $("rgo").click();
-  $("rgo").onclick = () => {
-    S.d.pl = $("rnm").value.trim();
+  askLevel("", null, (lv) => {
     S.lv = lv;
     randomHero();
-  };
-  mark();
-  $("m2").classList.add("on");
-  $("rnm").focus();
+  });
 }
 // Dealt like cards: nothing comes up again until everything has had a turn
 function deal(what, n) {
@@ -851,13 +837,30 @@ function quiz(i = 0, ans = []) {
   if (i) $("qb").onclick = () => quiz(i - 1, ans.slice(0, -1));
   $("m2").classList.add("on");
 }
-// Last question for quick build and ready-made characters: starting level
+// Last question before a character is made for you: who's playing, and the level
 function askLevel(head, back, done) {
+  let lv = 1;
   $("m2b").innerHTML =
-    `${head}<h3 class="qq">What level is your adventure starting at?</h3><p class="note">New to D&amp;D or starting a new campaign? Pick level 1. If you're joining a game already underway, ask your DM.</p><div class="lvls">${Array.from({ length: 12 }, (_, i) => `<button class="sc qa" data-lv="${i + 1}"><b>${i + 1}</b>${i ? "" : "<small>Recommended</small>"}</button>`).join("")}</div><button class="nav" id="qb" style="margin-top:14px">◀ Back</button>`;
-  document.querySelectorAll("[data-lv]").forEach((b) => (b.onclick = () => done(+b.dataset.lv)));
-  $("qb").onclick = back;
+    `${head}<label class="k" for="rnm">Your name</label><input class="in" id="rnm" maxlength="40" autocomplete="given-name" placeholder="Who's playing?" value="${esc(S.d.pl || "")}"><span class="k rlk">Character level</span><div class="lvls">${Array.from({ length: 12 }, (_, i) => `<button class="sc qa" data-lv="${i + 1}"><b>${i + 1}</b></button>`).join("")}</div><p class="note">New to D&amp;D or starting a new campaign? Pick level 1. If you're joining a game already underway, ask your DM.</p><button class="cta" id="rgo">${DIE} Create my hero</button>${back ? '<button class="nav" id="qb" style="margin-top:14px">◀ Back</button>' : ""}`;
+  const all = document.querySelectorAll("[data-lv]"),
+    mark = () => {
+      all.forEach((b) => (b.classList.toggle("on", b.dataset.lv == lv), b.setAttribute("aria-pressed", b.dataset.lv == lv)));
+      $("rgo").disabled = !$("rnm").value.trim();
+    };
+  all.forEach((b) => (b.onclick = () => ((lv = +b.dataset.lv), mark())));
+  $("rnm").oninput = mark;
+  // no short form here: a handler that returns false swallows the key
+  $("rnm").onkeydown = (e) => {
+    if (e.key == "Enter") $("rgo").click();
+  };
+  $("rgo").onclick = () => {
+    S.d.pl = $("rnm").value.trim();
+    done(lv);
+  };
+  if (back) $("qb").onclick = back;
+  mark();
   $("m2").classList.add("on");
+  $("rnm").focus();
 }
 // Answers -> [species, lineage, background, class] indexes
 function fromQuiz(ans) {
@@ -881,12 +884,13 @@ function fromQuiz(ans) {
 const fit = () =>
   document.documentElement.style.setProperty("--z", Math.min(innerWidth / 1280, innerHeight / 680));
 let sized;
-addEventListener("resize", () => {
-  fit();
-  // the pages depend on the room there is
+// the pages depend on the room there is, and on the size of the letters
+const repage = () => {
   clearTimeout(sized);
-  if (!PHONE.matches && document.querySelector("[data-pages]")) sized = setTimeout(rd, 120);
-});
+  sized = setTimeout(() => !PHONE.matches && document.querySelector("[data-pages]") && rd(), 120);
+};
+addEventListener("resize", () => (fit(), repage()));
+document.fonts?.addEventListener("loadingdone", repage);
 fit();
 rd();
 

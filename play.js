@@ -3,10 +3,22 @@
 const DMG = "acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder",
   ROLL = new RegExp(`([+−-]\\d+) to hit|\\b\\d*d\\d+(?: ?[+−-] ?\\d+)?(?: (?:${DMG})\\b)?(?: plus \\d*d\\d+ (?:${DMG})\\b)?`, "gi"),
   num = (t) => +t.replace("−", "-").replace(/ /g, "");
-// Turns "+5 to hit" and "2d6 + 3 piercing" inside a text into buttons.
-// A roll to hit remembers the damage that follows it
-const rolls = (t, what) =>
-  t.replace(ROLL, (m, hit, i) => (hit ? `<button class="rl" data-roll="${esc(what)} attack" data-mod="${num(hit)}" data-then="${([...t.slice(i + m.length).matchAll(ROLL)][0] || [""])[0].replace(/.*to hit/, "")}">${m}</button>` : `<button class="rl" data-dice="${m}" data-for="${esc(what)}">${m}</button>`));
+// Turns "2d6 + 3 piercing" inside a text into a button. A roll to hit in front of
+// it is only shown: rolling the damage rolls both. save: "DC 14 CON", if there is one
+const rolls = (t, what, save = (/^DC \d+ [A-Z]{3}/.exec(t) || [""])[0]) => {
+  let at = "";
+  return t.replace(ROLL, (m, hit, i) => {
+    if (hit) {
+      const next = [...t.slice(i + m.length).matchAll(ROLL)][0];
+      if (!next || next[1]) return `<button class="rl" data-roll="${esc(what)} attack" data-mod="${num(hit)}">${m}</button>`;
+      at = ` data-hit="${num(hit)}"`;
+      return `<b class="hit">${m}</b>`;
+    }
+    const b = `<button class="rl" data-dice="${m}" data-for="${esc(what)}"${at || (save ? ` data-save="${save}"` : "")}>${m}</button>`;
+    at = "";
+    return b;
+  });
+};
 let trayT, table;
 // The 3D dice (github.com/sarahRosannaBusch/dice, MIT) load once a character is ready to play
 const loadDice = () =>
@@ -15,7 +27,7 @@ const loadDice = () =>
       (f) =>
         new Promise((ok, no) => {
           const s = document.createElement("script");
-          s.src = `assets/dice/${f}.js?v=9`;
+          s.src = `assets/dice/${f}.js?v=10`;
           s.async = false; // in this order
           s.onload = ok;
           s.onerror = no;
@@ -45,8 +57,8 @@ function clearDice() {
   $("felt").classList.remove("on");
 }
 // Rolls something like "2d6 + 3 piercing plus 1d6 poison", shows it and gives back the total
-// next: a button for the roll that follows, like damage after a hit
-async function throwDice(what, text, note = () => "", next = () => "") {
+// hit: an attack bonus, rolled along with the damage. save: "DC 14 CON", shown beside it
+async function throwDice(what, text, note = () => "", { hit = null, save = "" } = {}) {
   if (throwDice.busy) return null;
   throwDice.busy = true;
   clearTimeout(trayT);
@@ -57,44 +69,41 @@ async function throwDice(what, text, note = () => "", next = () => "") {
       const [, n, d, m, type] = /(\d*)d(\d+)(?: ?([+−-] ?\d+))?(?: (\w+))?/.exec(t);
       return { d: +d, n: +n || 1, m: num(m || "0"), type: type || "" };
     }),
-    got = await throwReal(parts.flatMap((p) => Array(p.n).fill(p.d)));
-  for (const p of parts) p.got = got.splice(0, p.n);
+    dice = parts.flatMap((p) => Array(p.n).fill(p.d)),
+    got = await throwReal([...(hit == null ? [] : [20]), ...dice]),
+    d20 = hit == null ? 0 : got.shift(),
+    // a critical hit throws the damage dice a second time
+    more = d20 == 20 ? await throwReal(dice) : [];
+  for (const p of parts) {
+    p.got = [...got.splice(0, p.n), ...more.splice(0, p.n)];
+    p.n = p.got.length;
+  }
   const sum = (p) => p.got.reduce((a, x) => a + x, p.m),
     total = Math.max(0, parts.reduce((a, p) => a + sum(p), 0)),
     says = note(parts[0].got[0]),
-    kinds = parts.map((p) => (parts.length > 1 ? sum(p) + " " : "") + p.type).join(" + ");
-  tray.innerHTML = `<b>${esc(what)}</b><p><strong>${total}</strong> ${kinds}</p><p class="how">${parts.map((p) => `${p.n > 1 ? p.n : ""}d${p.d}: ${p.got.join(" + ")}${p.m ? ` <i>${sg(p.m)}</i>` : ""}`).join("<br>")}</p>${says ? `<em>${says}</em>` : ""}${next(parts[0].got[0])}`;
+    kinds = parts.map((p) => (parts.length > 1 ? sum(p) + " " : "") + p.type).join(" + "),
+    [, dc, ab] = /DC (\d+) (\w+)/.exec(save) || [],
+    box = (t, big, unit, how, extra = "") => `<div>${t ? `<u>${t}</u>` : ""}<p><strong>${big}</strong> ${unit}</p><p class="how">${how}</p>${extra ? `<em>${extra}</em>` : ""}</div>`;
+  tray.innerHTML = `<b>${esc(what)}</b><div class="rr">${hit == null ? "" : box("To hit", d20 + hit, "", `d20: ${d20} <i>${sg(hit)}</i>`, { 20: "Critical hit!", 1: "Natural 1: a miss" }[d20])}${dc ? box("Target saves", dc, ab, "to beat") : ""}${box(hit != null || dc ? "Damage" : "", total, kinds, parts.map((p) => `${p.n > 1 ? p.n : ""}d${p.d}: ${p.got.join(" + ")}${p.m ? ` <i>${sg(p.m)}</i>` : ""}`).join("<br>"))}</div>${says ? `<em>${says}</em>` : ""}`;
   tray.classList.add("on");
-  tray.querySelector("button")?.focus({ preventScroll: true });
-  trayT = setTimeout(clearDice, tray.querySelector("button") ? 20000 : 9000);
+  trayT = setTimeout(clearDice, 12000);
   throwDice.busy = false;
   return total;
 }
 document.addEventListener("click", (e) => {
   const r = e.target.closest("[data-roll], [data-dice]");
   if (!r) return;
-  const { roll, mod, dice, then, for: what } = r.dataset;
-  if (dice) throwDice(what, dice);
-  else throwD20(roll, +mod, then);
+  const { roll, mod, dice, hit, save, for: what } = r.dataset;
+  if (dice) return throwDice(what, dice, undefined, { hit: hit == null ? null : +hit, save });
+  const atk = / attack$/.test(roll);
+  throwDice(roll, `1d20${+mod ? sg(+mod) : ""}`, (n) => (n == 20 ? `Natural 20!${atk ? " Critical hit." : ""}` : n == 1 ? `Natural 1${atk ? ": a miss" : ""}` : ""));
 });
-function throwD20(what, mod, then = "", extra = "") {
-  const hit = / attack$/.test(what);
-  return throwDice(
-    what,
-    `1d20${mod ? sg(mod) : ""}`,
-    (n) => [n == 20 ? `Natural 20!${hit ? ` Critical hit: ${then ? "damage dice are doubled." : "roll the damage dice twice."}` : ""}` : n == 1 ? `Natural 1${hit ? ": a miss" : ""}` : "", extra].filter(Boolean).join("<br>"),
-    (n) => {
-      const d = n == 20 ? then.replace(/(\d+)d/g, (_, c) => `${c * 2}d`) : then;
-      return d && n != 1 ? `<button class="nav" data-dice="${d}" data-for="${esc(what.replace(/ attack$/, ""))}">If it hits: ${d}</button>` : "";
-    },
-  );
-}
 // While dice are out they cover the page: a click or key only puts them away
 document.getElementById("felt").onclick = document.getElementById("tray").onclick = clearDice;
 document.addEventListener(
   "keydown",
   (e) => {
-    if (!$("felt").classList.contains("on") || !["Enter", " ", "Escape"].includes(e.key) || (e.key != "Escape" && e.target.closest("#tray button"))) return;
+    if (!$("felt").classList.contains("on") || !["Enter", " ", "Escape"].includes(e.key)) return;
     e.preventDefault();
     clearDice();
   },
@@ -165,6 +174,7 @@ function castPop(x, a0, how, redo) {
     ];
   let sel = Math.max(0, ways().findIndex((w) => (S.cast?.[n] ? w[1] == S.cast[n] : w[2] > 0)));
   const toHit = (/[+−-]\d+ to hit/.exec(how) || [])[0],
+    save = (/^DC \d+ [A-Z]{3}/.exec(how) || [""])[0],
     draw = () => {
     const w = ways(),
       now = w[sel],
@@ -176,7 +186,7 @@ function castPop(x, a0, how, redo) {
         z[1]
           ? `<div class="cst"><span class="k">Cast with</span><div class="chips">${w.map(([, t, left, key], i) => `<button class="chip ${i == sel ? "on" : ""}" data-w="${i}" aria-pressed="${i == sel}" ${left > 0 || i == sel ? "" : "disabled"}>${t}${key ? ` <i>${Math.max(0, left)} left</i>` : ""}</button>`).join("") || "You don't have a slot big enough for this spell."}</div>${up && w.length ? `<p><b>Bigger slot:</b> ${up}</p>` : ""}<div class="row"><button class="cta" id="cgo" ${now && now[2] > 0 ? "" : "disabled"}>${now && now[2] <= 0 ? "None left" : "Cast"}</button></div></div>`
           : ""
-      }<div class="full">${(toHit ? text.replace(/(spell attack|ranged attack roll)\b/, `$1 (${toHit})`) : text).trim().split("\n").map((p) => `<p>${rolls(p.replace(" | ", ": "), n)}</p>`).join("")}</div>`,
+      }<div class="full">${(toHit ? text.replace(/(spell attack|ranged attack roll)\b/, `$1 (${toHit})`) : text).trim().split("\n").map((p) => `<p>${rolls(p.replace(" | ", ": "), n, save)}</p>`).join("")}</div>`,
     );
     document.querySelectorAll("[data-w]").forEach((e) => (e.onclick = () => ((sel = +e.dataset.w), draw())));
     if ($("cgo"))
@@ -192,8 +202,7 @@ function castPop(x, a0, how, redo) {
           // two kinds of damage at once are rolled together
           both = /(\d+d\d+) (\w+) damage and (\d+d\d+) (\w+) damage/.exec(text),
           dice = both ? `${both[1]} ${both[2].toLowerCase()} plus ${both[3]} ${both[4].toLowerCase()}` : [...line.replace(/[+−-]\d+ to hit/, "").matchAll(ROLL)].map((m) => m[0])[0];
-        if (hit) throwD20(`${n} attack`, num(hit[1]), dice, used);
-        else if (dice) throwDice(n, dice, () => used);
+        if (dice) throwDice(n, dice, () => (n == "Scorching Ray" ? `Ray 1 of ${3 + k}: click its damage on the summary for the others.<br>` : "") + used, { hit: hit ? num(hit[1]) : null, save });
         else tell(`${n} cast. ${used}.`);
       };
   };
@@ -214,7 +223,7 @@ function cost(h, n, t) {
 }
 const UNIT = { "Font of Magic": "sorcery point", "Monk's Focus": "focus point", "Wild Shape": "Wild Shape use", "Combat Superiority": "superiority die", "Bardic Inspiration": "Bardic Inspiration", "Channel Divinity": "Channel Divinity use", "Second Wind": "Second Wind use" },
   units = (k, n) => `${n} ${n == 1 ? UNIT[k] : UNIT[k].replace(/die$/, "dice").replace(/(use|point)$/, "$1s")}`,
-  TRADES = ["Wild Companion", "Wild Resurgence", "Font of Magic", "Font of Inspiration", "Magical Cunning", "Arcane Recovery", "Natural Recovery", "Sorcerous Restoration", "Sorcery Incarnate", "Bastion of Law", "Uncanny Metabolism", "Second Wind", "Rage"],
+  TRADES = ["Wild Companion", "Wild Resurgence", "Font of Magic", "Font of Inspiration", "Magical Cunning", "Arcane Recovery", "Natural Recovery", "Sorcerous Restoration", "Sorcery Incarnate", "Bastion of Law", "Uncanny Metabolism", "Second Wind", "Rage", "Warrior of the Gods", "Healing Light"],
   actBtn = (h, n, t, U) => {
     const left = (U[n] || 0) - usedUp(n),
       go = (word, off) => `<button class="nav act" data-act="${esc(n)}" ${off ? "disabled" : ""}>${word}</button>`;
@@ -234,6 +243,12 @@ function trades(h, n, t, U, max) {
       const got = await throwDice(n, dice);
       if (got != null) S.hp = Math.min(max, (S.hp ?? max) + got);
     };
+  // pools of dice: pick how many to roll
+  if (n == "Warrior of the Gods" || n == "Healing Light") {
+    const most = Math.min(left(n), n == "Healing Light" ? Math.max(1, md("CHA")) : 99),
+      d = n == "Healing Light" ? 6 : 12;
+    return [["Dice to roll", "", Array.from({ length: most }, (_, i) => [`${i + 1}d${d}`, "", true, () => (spend(n, i + 1), d == 12 ? heal(`${i + 1}d12`) : throwDice(n, `${i + 1}d6`))])]];
+  }
   const c = cost(h, n, t);
   if (c) return [["Spend", "", [some(...c)]]];
   if (n == "Wild Companion") return [["Cast Find Familiar with", "", [some("Wild Shape", 1), ...slots(() => {})]]];
@@ -268,8 +283,26 @@ function trades(h, n, t, U, max) {
   // Arcane and Natural Recovery: pick used slots, up to a total
   return [[`Get back slots worth up to ${Math.ceil(L / 2)} level${L > 2 ? "s" : ""} in total`, "", [...slotStr()].flatMap((c, i) => (i < 5 ? Array.from({ length: Math.min(+c, usedUp(slotKey(i + 1))) }, () => [slotName(i + 1), "", true, () => refund(slotKey(i + 1)), i + 1]) : [])), Math.ceil(L / 2)]];
 }
+// Dice inside a feature's text. Rolling them uses the feature up, unless rolling is free
+async function useDice(h, n, t, U, dice, redo) {
+  const free = n == "Portent" || n == "Deflect Attacks",
+    c = !free && cost(h, n, t),
+    key = c ? c[0] : !free && U[n] ? n : "",
+    left = () => U[key] - usedUp(key);
+  if (key && left() < (c ? c[1] : 1)) return tell(`${n}: none left until you rest.`);
+  if (TRADES.includes(n)) return act(h, n, t, U, redo);
+  if (key) spend(key, c ? c[1] : 1);
+  redo();
+  const got = await throwDice(n, dice, () => (key ? `${left()} ${key == n ? "" : UNIT[key].replace(/ use$/, "") + " "}left` : ""));
+  if (n == "Tireless" && got != null) {
+    S.tp = Math.max(S.tp || 0, got);
+    redo();
+  }
+}
 function act(h, n, t, U, redo) {
-  const max = maxHP();
+  const max = maxHP(),
+    dice = [...t.matchAll(ROLL)].map((m) => m[0]).find((m) => /d\d/.test(m));
+  if (dice && cost(h, n, t) && n != "Deflect Attacks") return useDice(h, n, t, U, dice, redo);
   if (n == "Wild Shape") return S.ws ? (normal(), redo()) : pickForm(redo);
   if (n == "Rage" && S.rage) return (S.rage = false), redo();
   const g = trades(h, n, t, U, max),
