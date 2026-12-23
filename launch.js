@@ -67,7 +67,7 @@ let air,
   muted = false,
   song = {};
 const load = (f) =>
-  (noise[f] ||= fetch(`assets/sounds/${f}.mp3?v=15`)
+  (noise[f] ||= fetch(`assets/sounds/${f}.mp3?v=16`)
     .then((r) => r.arrayBuffer())
     .then((b) => air.decodeAudioData(b))
     .then((b) => ((noise[f] = b), music()))

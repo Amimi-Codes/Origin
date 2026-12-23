@@ -61,7 +61,7 @@ const wields = (n) => {
   return t[0] == "s" || ["Barbarian", "Fighter", "Paladin", "Ranger"].includes(c) || O("order")[0] == "Protector" || O("porder")[0] == "Warden" || sub() == "College of Valor" || (c == "Monk" && t.includes("l")) || (c == "Rogue" && (t.includes("l") || WPN[n][2] == "F"));
 };
 const atk = (w) =>
-  `<li><b>${w.n}</b> · ${sg(w.hit)} to hit · ${w.dmg} ${w.type}${w.rng ? " · " + w.rng : ""}</li>`;
+  `<li><b>${w.n}</b> · ${sg(w.hit)} to hit · ${w.dmg} ${w.type}${w.rng ? " · " + w.rng : ""}${w.mas ? ` · <i>${w.mas}</i>` : ""}</li>`;
 const gearSide = () => `${hero()}<div class="p"><div class="boxes two">${box(acOf(myKit()), "Armor class", "#f3c26b")}${box(gold() + " GP", "Gold", "#e0793a")}</div></div>`;
 function gearRows() {
   const l = mine(),

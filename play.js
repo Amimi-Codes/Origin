@@ -27,7 +27,7 @@ const loadDice = () =>
       (f) =>
         new Promise((ok, no) => {
           const s = document.createElement("script");
-          s.src = `assets/dice/${f}.js?v=15`;
+          s.src = `assets/dice/${f}.js?v=16`;
           s.async = false; // in this order
           s.onload = ok;
           s.onerror = no;
@@ -62,8 +62,8 @@ function clearDice() {
   $("felt").classList.remove("on");
 }
 // Rolls something like "2d6 + 3 piercing plus 1d6 poison", shows it and gives back the total
-// hit: an attack bonus, rolled along with the damage. save: "DC 14 CON", shown beside it
-async function throwDice(what, text, note = () => "", { hit = null, save = "" } = {}) {
+// hit: an attack bonus, rolled along with the damage. save: "DC 14 CON", shown beside it. fx: the weapon's mastery
+async function throwDice(what, text, note = () => "", { hit = null, save = "", fx = "" } = {}) {
   if (throwDice.busy) return null;
   throwDice.busy = true;
   clearTimeout(trayT);
@@ -89,7 +89,7 @@ async function throwDice(what, text, note = () => "", { hit = null, save = "" } 
     kinds = parts.map((p) => (parts.length > 1 ? sum(p) + " " : "") + p.type).join(" + "),
     [, dc, ab] = /DC (\d+) (\w+)/.exec(save) || [],
     box = (t, big, unit, how, extra = "", bad = false) => `<div${bad ? ' class="nat1"' : ""}>${t ? `<u>${t}</u>` : ""}<p><strong>${big}</strong> ${unit}</p><p class="how">${how}</p>${extra ? `<em>${extra}</em>` : ""}</div>`;
-  tray.innerHTML = `<b>${esc(what)}</b><div class="rr">${hit == null ? "" : box("To hit", d20 + hit, "", `d20: ${d20} <i>${sg(hit)}</i>`, { 20: "Critical hit!", 1: "Natural 1: a miss" }[d20], d20 == 1)}${dc ? box("Target saves", dc, ab, "to beat") : ""}${box(hit != null || dc ? "Damage" : "", total, kinds, parts.map((p) => `${p.n > 1 ? p.n : ""}d${p.d}: ${p.got.join(" + ")}${p.m ? ` <i>${sg(p.m)}</i>` : ""}`).join("<br>"), "", hit == null && parts[0].d == 20 && parts[0].got[0] == 1)}</div>${says ? `<em${/^Natural 1\b/.test(says) ? ' class="nat1"' : ""}>${says}</em>` : ""}`;
+  tray.innerHTML = `<b>${esc(what)}</b><div class="rr">${hit == null ? "" : box("To hit", d20 + hit, "", `d20: ${d20} <i>${sg(hit)}</i>`, { 20: "Critical hit!", 1: "Natural 1: a miss" }[d20], d20 == 1)}${dc ? box("Target saves", dc, ab, "to beat") : ""}${box(hit != null || dc ? "Damage" : "", total, kinds, parts.map((p) => `${p.n > 1 ? p.n : ""}d${p.d}: ${p.got.join(" + ")}${p.m ? ` <i>${sg(p.m)}</i>` : ""}`).join("<br>"), d20 == (/On a miss/.test(fx) ? 20 : 1) ? "" : fx, hit == null && parts[0].d == 20 && parts[0].got[0] == 1)}</div>${says ? `<em${/^Natural 1\b/.test(says) ? ' class="nat1"' : ""}>${says}</em>` : ""}`;
   tray.classList.add("on");
   trayT = setTimeout(clearDice, 12000);
   throwDice.busy = false;
@@ -98,8 +98,8 @@ async function throwDice(what, text, note = () => "", { hit = null, save = "" } 
 document.addEventListener("click", (e) => {
   const r = e.target.closest("[data-roll], [data-dice]");
   if (!r) return;
-  const { roll, mod, dice, hit, save, for: what } = r.dataset;
-  if (dice) return throwDice(what, dice, undefined, { hit: hit == null ? null : +hit, save });
+  const { roll, mod, dice, hit, save, fx, for: what } = r.dataset;
+  if (dice) return throwDice(what, dice, undefined, { hit: hit == null ? null : +hit, save, fx });
   const atk = / attack$/.test(roll);
   throwDice(roll, `1d20${+mod ? sg(+mod) : ""}`, (n) => (n == 20 ? `Natural 20!${atk ? " Critical hit." : ""}` : n == 1 ? `Natural 1${atk ? ": a miss" : ""}` : ""));
 });

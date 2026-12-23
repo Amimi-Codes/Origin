@@ -3294,7 +3294,7 @@ select.in {
   flex: none;
   width: calc(34 * var(--s));
   height: calc(34 * var(--s));
-  background: url("assets/icons/icons.png?v=15") calc(var(--x) * -34 * var(--s)) calc(var(--y) * -34 * var(--s)) / calc(544 * var(--s)) auto;
+  background: url("assets/icons/icons.png?v=16") calc(var(--x) * -34 * var(--s)) calc(var(--y) * -34 * var(--s)) / calc(544 * var(--s)) auto;
   image-rendering: pixelated;
   vertical-align: middle;
 }
@@ -3353,7 +3353,6 @@ select.in {
 .arm small i {
   color: var(--g);
   font-style: normal;
-  cursor: help;
 }
 .arm {
   padding: 3px 0;
@@ -3395,7 +3394,7 @@ select.in {
   flex: none;
   width: calc(96 * var(--s));
   height: calc(96 * var(--s));
-  background: url("assets/icons/record.png?v=15") 0 0 / calc(2400 * var(--s)) 100%;
+  background: url("assets/icons/record.png?v=16") 0 0 / calc(2400 * var(--s)) 100%;
   image-rendering: pixelated;
   animation: spin 1.8s steps(24) infinite;
 }
@@ -3470,5 +3469,28 @@ select.in {
   }
   .tools:has(#kind) .row {
     margin-left: auto;
+  }
+}
+/* a weapon mastery under its damage */
+.rr em {
+  display: block;
+  margin-top: 4px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.rr > div:has(> em) {
+  flex-shrink: 1;
+}
+@media (max-width: 380px) {
+  .tray {
+    padding-inline: 10px;
+  }
+  .rr {
+    gap: 6px;
+  }
+  .rr > div:not(:only-child) {
+    flex-shrink: 1;
+    min-width: 0;
+    padding-inline: 8px;
   }
 }

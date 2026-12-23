@@ -253,6 +253,18 @@ function acOf(o) {
   // unarmored defense beats light armor for some subclasses
   return c == "Bard" || c == "Sorcerer" ? Math.max(suit, ac) : suit;
 }
+// What a weapon mastery does, with this character's numbers in it
+const effect = (mas, mod, type) =>
+  ({
+    Cleave: "On a hit: attack a second creature within 5 ft of the first. Once a turn; add no ability modifier to that damage.",
+    Graze: `On a miss: it still takes ${Math.max(0, mod)} ${type}.`,
+    Nick: "Your extra attack with a second Light weapon is part of this action, not a bonus action.",
+    Push: "On a hit: push it up to 10 ft away, if it's Large or smaller.",
+    Sap: "On a hit: it has Disadvantage on its next attack before your next turn.",
+    Slow: "On a hit: its speed drops 10 ft until your next turn.",
+    Topple: `On a hit: CON save, DC ${8 + mod + pb()}, or it falls Prone.`,
+    Vex: "On a hit: Advantage on your next attack against it, before the end of your next turn.",
+  })[mas];
 // Weapon attacks from the class kit and the background kit
 function attacks(o = myKit()) {
   const c = cls(),
@@ -269,7 +281,7 @@ function attacks(o = myKit()) {
       hit = mod + (wields(n) ? pb() : 0) + (ranged && O("fs").includes("Archery") ? 2 : 0),
       plus = mod + (O("fs").includes("Dueling") && !ranged && !tag.includes("2") ? 2 : 0) + (O("fs").includes("Thrown Weapon Fighting") && tag.includes("t") ? 2 : 0) + (hasFeat("Great Weapon Master") && tag.includes("h") ? pb() : 0),
       die = monk && +dmg.slice(2) < mDie ? "1d" + mDie : dmg;
-    return { n, hit, dmg: die + (plus ? sg(plus) : ""), type, rng: RNG[n] || "", mas: known.includes(n) ? mas : "" };
+    return { n, hit, dmg: die + (plus ? sg(plus) : ""), type, rng: RNG[n] || "", mas: known.includes(n) ? mas : "", fx: known.includes(n) ? effect(mas, mod, type) : "" };
   });
   if (c == "Monk") list.unshift({ n: "Unarmed Strike", hit: Math.max(md("STR"), md("DEX")) + pb(), dmg: `1d${mDie}${sg(Math.max(md("STR"), md("DEX")))}`, type: "bludgeoning", rng: "", mas: "" });
   return list;
