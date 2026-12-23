@@ -33,7 +33,7 @@ document.querySelectorAll(".portal").forEach((p) =>
   p.addEventListener("click", () => {
     if (busy) return;
     busy = true;
-    swirl();
+    swirl(p.dataset.mode);
     const st = getComputedStyle(p),
       gate = p.querySelector(".gate").getBoundingClientRect();
     soul.style.setProperty("--sx", st.getPropertyValue("--x"));
@@ -56,67 +56,73 @@ document.querySelectorAll(".portal").forEach((p) =>
     }, calm ? 550 : 2350);
   }),
 );
-// ---- sounds: a tune in the tavern, a shimmer over each portal, a swirl going in ----
-// (made by assets/sounds/make.py)
-let air, song, muted = false;
-const noise = {};
-try {
-  muted = localStorage.getItem("origin muted") == "1";
-} catch (e) {}
+// ---- sounds (made by assets/sounds/make.py): a tune in the tavern, a shimmer
+// over each portal, bells going in, and then each portal's own music, half as loud ----
+const noise = {},
+  LOOPS = { tavern: 38.4, adventure: 55.385, square: 64, mystery: 58.182 }, // seconds
+  BEHIND = { build: "adventure", ready: "square", quick: "mystery", random: "tavern" };
+let air,
+  want = m ? BEHIND[m] : "tavern",
+  loud = m ? 0.15 : 0.3,
+  song = {};
+const load = (f) =>
+  (noise[f] ||= fetch(`assets/sounds/${f}.mp3`)
+    .then((r) => r.arrayBuffer())
+    .then((b) => air.decodeAudioData(b))
+    .then((b) => ((noise[f] = b), music()))
+    .catch(() => {}));
 function play(name, vol, rate = 1) {
-  if (muted || !noise[name] || air.state != "running") return;
+  if (!noise[name]?.duration || air.state != "running") return;
   const src = air.createBufferSource(),
     gain = air.createGain();
   src.buffer = noise[name];
   src.playbackRate.value = rate;
   gain.gain.value = vol;
   src.connect(gain).connect(air.destination);
-  if (name == "tavern") Object.assign(src, { loop: true, loopStart: 0.1, loopEnd: 38.5 });
+  if (LOOPS[name]) Object.assign(src, { loop: true, loopStart: 0.1, loopEnd: 0.1 + LOOPS[name] });
   src.start(0, src.loopStart);
-  return gain;
+  return { name, src, vol: gain.gain };
 }
-// Browsers keep a page silent until it's clicked: this waits for that
+function fadeSong() {
+  if (!song.src) return;
+  song.vol.setTargetAtTime(0, air.currentTime, 0.5);
+  song.src.stop(air.currentTime + 4);
+  song = {};
+}
+// Makes what's playing match what's wanted
 function music() {
-  const note = $("music"),
-    begin = () => {
-      if (!busy) song ||= play("tavern", 0.3);
-      note.textContent = song ? "♪ Mute" : "♪ Play music";
-    };
-  begin();
-  if (!muted) air.resume().then(begin);
+  if (busy || !air || air.state != "running") return;
+  load(want);
+  if (song.name != want) {
+    fadeSong();
+    song = play(want, 0) || {};
+  }
+  if (song.src) song.vol.setTargetAtTime(loud, air.currentTime, 0.6);
 }
-if (!launch.hidden && window.AudioContext) {
+if (window.AudioContext) {
   air = new AudioContext();
-  $("music").hidden = false;
-  for (const f of ["fairy", "portal", "tavern"])
-    fetch(`assets/sounds/${f}.mp3`)
-      .then((r) => r.arrayBuffer())
-      .then((b) => air.decodeAudioData(b))
-      .then((b) => ((noise[f] = b), music()))
-      .catch(() => {});
-  $("music").onclick = () => {
-    muted = !!song;
-    if (song) song.disconnect();
-    song = null;
-    try {
-      localStorage.setItem("origin muted", muted ? "1" : "");
-    } catch (e) {}
-    music();
-  };
-  for (const k of ["pointerdown", "keydown"]) launch.addEventListener(k, (e) => e.target.id != "music" && music());
-  document.addEventListener("visibilitychange", () => air && (document.hidden ? air.suspend() : music()));
+  load(want);
+  if (!m) ["fairy", "portal"].forEach(load);
+  // Browsers keep a page silent until it's clicked: these wait for that
+  air.resume().then(music);
+  for (const k of ["pointerdown", "keydown"])
+    document.addEventListener(k, (e) => air.state != "running" && air.resume().then(() => e.target.closest?.(".portal") || music()));
+  document.addEventListener("visibilitychange", () => (document.hidden ? air.suspend() : air.resume().then(music)));
   document.querySelectorAll(".portal").forEach((p, i) => {
     const shimmer = () => busy || play("fairy", 0.3, [1, 1.122, 0.891, 1.335][i]);
     p.addEventListener("pointerenter", (e) => e.pointerType == "mouse" && shimmer());
     p.addEventListener("focus", () => p.matches(":focus-visible") && shimmer());
   });
 }
-// into the portal: the swirl plays while the tune dies away
-function swirl() {
+// into the portal: bells, while one tune gives way to the next
+function swirl(mode) {
+  want = BEHIND[mode];
+  loud = 0.15;
   if (!air) return;
+  load(want);
   air.resume().then(() => play("portal", 0.6));
-  if (song) song.gain.setTargetAtTime(0, air.currentTime, 0.5);
-  setTimeout(() => (air.close(), (air = null)), 4500);
+  if (song.name != want) fadeSong();
+  setTimeout(() => ((busy = false), music()), 2400);
 }
 if (early) early.click();
 function burst(x, y, glow) {

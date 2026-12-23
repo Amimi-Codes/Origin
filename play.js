@@ -19,7 +19,7 @@ const rolls = (t, what, save = (/^DC \d+ [A-Z]{3}/.exec(t) || [""])[0]) => {
     return b;
   });
 };
-let trayT, table, rigged = false;
+let trayT, table;
 // The 3D dice (github.com/sarahRosannaBusch/dice, MIT) load once a character is ready to play
 const loadDice = () =>
   (loadDice.p ||= Promise.all(
@@ -27,7 +27,7 @@ const loadDice = () =>
       (f) =>
         new Promise((ok, no) => {
           const s = document.createElement("script");
-          s.src = `assets/dice/${f}.js?v=11`;
+          s.src = `assets/dice/${f}.js?v=12`;
           s.async = false; // in this order
           s.onload = ok;
           s.onerror = no;
@@ -48,12 +48,12 @@ async function throwReal(set, gold) {
     table ||= new DICE.dice_box($("felt"));
     table.gold = gold;
     table.setDice(set.map((d) => "1d" + d).join("+"));
-    const got = await new Promise((ok) => table.start_throw(rigged && (() => [1]), (r) => ok(r.result)));
+    const got = await new Promise((ok) => table.start_throw(null, (r) => ok(r.result)));
     // a natural 1 bites
     if (set[0] == 20 && got[0] == 1) await mimic(table, table.dices[0], gold).catch(() => {});
     return got;
   } catch (e) {
-    return set.map((d, i) => (rigged && !i ? 1 : rnd(d) + 1));
+    return set.map((d) => rnd(d) + 1);
   }
 }
 function clearDice() {
@@ -88,8 +88,8 @@ async function throwDice(what, text, note = () => "", { hit = null, save = "" } 
     says = note(parts[0].got[0]),
     kinds = parts.map((p) => (parts.length > 1 ? sum(p) + " " : "") + p.type).join(" + "),
     [, dc, ab] = /DC (\d+) (\w+)/.exec(save) || [],
-    box = (t, big, unit, how, extra = "") => `<div>${t ? `<u>${t}</u>` : ""}<p><strong>${big}</strong> ${unit}</p><p class="how">${how}</p>${extra ? `<em>${extra}</em>` : ""}</div>`;
-  tray.innerHTML = `<b>${esc(what)}</b><div class="rr">${hit == null ? "" : box("To hit", d20 + hit, "", `d20: ${d20} <i>${sg(hit)}</i>`, { 20: "Critical hit!", 1: "Natural 1: a miss" }[d20])}${dc ? box("Target saves", dc, ab, "to beat") : ""}${box(hit != null || dc ? "Damage" : "", total, kinds, parts.map((p) => `${p.n > 1 ? p.n : ""}d${p.d}: ${p.got.join(" + ")}${p.m ? ` <i>${sg(p.m)}</i>` : ""}`).join("<br>"))}</div>${says ? `<em>${says}</em>` : ""}`;
+    box = (t, big, unit, how, extra = "", bad = false) => `<div${bad ? ' class="nat1"' : ""}>${t ? `<u>${t}</u>` : ""}<p><strong>${big}</strong> ${unit}</p><p class="how">${how}</p>${extra ? `<em>${extra}</em>` : ""}</div>`;
+  tray.innerHTML = `<b>${esc(what)}</b><div class="rr">${hit == null ? "" : box("To hit", d20 + hit, "", `d20: ${d20} <i>${sg(hit)}</i>`, { 20: "Critical hit!", 1: "Natural 1: a miss" }[d20], d20 == 1)}${dc ? box("Target saves", dc, ab, "to beat") : ""}${box(hit != null || dc ? "Damage" : "", total, kinds, parts.map((p) => `${p.n > 1 ? p.n : ""}d${p.d}: ${p.got.join(" + ")}${p.m ? ` <i>${sg(p.m)}</i>` : ""}`).join("<br>"), "", hit == null && parts[0].d == 20 && parts[0].got[0] == 1)}</div>${says ? `<em${/^Natural 1\b/.test(says) ? ' class="nat1"' : ""}>${says}</em>` : ""}`;
   tray.classList.add("on");
   trayT = setTimeout(clearDice, 12000);
   throwDice.busy = false;
@@ -359,16 +359,7 @@ function pickForm(redo) {
 // The rest buttons next to the character
 function rests(max, con, redo) {
   loadDice().catch(() => {});
-  $("rests").innerHTML = `<div class="rst"><button class="nav" id="srest">Short rest</button><button class="nav" id="lrest">Long rest</button><button class="nav wide" id="nat1">Test a natural 1</button></div>`;
-  // ponytail: for trying out the mimic. Delete this button and `rigged` once it's approved
-  $("nat1").onclick = async () => {
-    if (throwDice.busy) return;
-    rigged = true;
-    // a red ability check, then a gold attack, and so on
-    if ((rests.hit = !rests.hit)) await throwDice("Test check", "1d20+2", (n) => (n == 1 ? "Natural 1" : ""));
-    else await throwDice("Test attack", "1d8 + 3 slashing", undefined, { hit: 5 });
-    rigged = false;
-  };
+  $("rests").innerHTML = `<div class="rst"><button class="nav" id="srest">Short rest</button><button class="nav" id="lrest">Long rest</button></div>`;
   $("lrest").onclick = () => {
     normal();
     S.tk = {};

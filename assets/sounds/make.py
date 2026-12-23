@@ -1,11 +1,11 @@
 # Makes the sounds from scratch: python3 make.py (needs numpy and ffmpeg)
-# The tune is original: a jig in D dorian for lute, whistle and hand drum.
+# Every tune is original. launch.js loops each from 0.1 s for the length printed here.
 import subprocess, numpy as np
 
 SR = 44100
 rng = np.random.default_rng(7)
 NOTE = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
-hz = lambda n: 440 * 2 ** ((NOTE[n[0]] + 12 * int(n[1]) - 57) / 12)
+hz = lambda n: 440 * 2 ** ((NOTE[n[0]] + n.count("#") - n.count("b") + 12 * int(n[-1]) - 57) / 12)
 T = lambda s: np.arange(int(s * SR)) / SR
 
 
@@ -40,6 +40,28 @@ def whistle(f, dur):
     breath = np.convolve(rng.normal(0, 1, len(t)), [0.25, 0, -0.5, 0, 0.25], "same")
     env = np.clip(t / 0.035, 0, 1) * np.clip((dur + 0.06 - t) / 0.06, 0, 1)
     return (x + breath * 0.035) * env
+
+
+def tone(f, dur, amps, attack=0.05, release=0.2, vib=0.004, voices=1):
+    """a held note built from its overtones; more voices make a section"""
+    t = T(dur + release)
+    x = np.zeros(len(t))
+    for v in range(voices):
+        wob = 1 + vib * np.sin(2 * np.pi * (5 + 0.4 * v) * t + v * 2) * np.clip(t / 0.4, 0, 1)
+        ph = 2 * np.pi * np.cumsum(f * (1 + (v - (voices - 1) / 2) * 0.0035) * wob) / SR + rng.uniform(0, 6)
+        x += sum(a * np.sin((k + 1) * ph) for k, a in enumerate(amps) if a and f * (k + 1) < 9000)
+    return x / voices * np.clip(t / attack, 0, 1) * np.clip((dur + release - t) / release, 0, 1)
+
+
+STRINGS = [1, 0.5, 0.33, 0.22, 0.15, 0.1, 0.07]
+HORN = [0.8, 1, 0.6, 0.35, 0.16, 0.08]
+CHOIR = [1, 0.45, 0.3, 0.06, 0.03]
+RECORDER = [1, 0.12, 0.2, 0.03, 0.04]
+
+
+def bell(f, dur, ring=0.6):
+    t = T(dur)
+    return (np.sin(2 * np.pi * f * t) * np.exp(-t / ring) + 0.4 * np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t / ring * 3) + 0.15 * np.sin(2 * np.pi * f * 5.4 * t) * np.exp(-t / ring * 8)) * np.clip(t / 0.002, 0, 1)
 
 
 def drum(hard=1.0):
@@ -125,24 +147,122 @@ def tavern():
     save("tavern", np.hstack([mix, mix[:, : SR // 5]]), 0.8, 96)
 
 
+def play(mix, tune, beat, voice, gain, pan=0.0, at=0.0):
+    """tune: "D4 1.5, E4 .5, ..." with lengths in beats; "-" rests"""
+    for part in tune.replace("|", ",").split(","):
+        n, long = part.split()
+        if n != "-":
+            put(mix, at + rng.uniform(0, 0.01), voice(hz(n), float(long) * beat), gain, pan)
+        at += float(long) * beat
+    return at
+
+
+def finish(name, mix, secs, wet, level):
+    mix = room(mix, secs, wet, loop=True)
+    print(name, round(mix.shape[1] / SR, 3))
+    save(name, np.hstack([mix, mix[:, : SR // 5]]), level, 96)
+
+
+def adventure():
+    """setting out: horns over galloping strings, D major with a wide open C chord"""
+    beat = 60 / 104
+    a = """D4 1.5, E4 .5, F#4 1, A4 1 | A4 2.5, G4 .5, F#4 1 | G4 1.5, F#4 .5, E4 1, G4 1 | D4 3, D4 .5, E4 .5
+    | F#4 1.5, G4 .5, A4 1, B4 1 | D5 2, B4 1, G4 1 | """
+    b = """D5 1.5, C#5 .5, B4 2 | B4 1, A4 1, G4 1, B4 1 | A4 1.5, G4 .5, F#4 2 | E4 3, F#4 .5, G4 .5
+    | D5 1.5, E5 .5, F#5 2 | E5 1, D5 1, B4 2 | G4 1, A4 1, B4 1, E5 1 | C#5 2, A4 2"""
+    tune = a + "A4 1.5, B4 .5, C#5 1, E5 1 | A4 4 | " + b + " | " + a + "A4 1, C#5 1, E5 1, C#5 1 | D5 4"
+    chords = "D D C G Bm G A A  Bm G D A Bm G Em A  D D C G Bm G A D".split()
+    ch = {"D": "D2 A2 D3 F#3 A3", "C": "C2 G2 C3 E3 G3", "G": "G2 D3 G3 B3 D4", "Bm": "B1 F#2 B2 D3 F#3", "A": "A1 E2 A2 C#3 E3", "Em": "E2 B2 E3 G3 B3"}
+    mix = np.zeros((2, int(round(len(chords) * 4 * beat * SR))))
+    play(mix, tune, beat, lambda f, d: tone(f, d * 0.92, HORN, 0.06, 0.18, 0.003, 2), 0.2, -0.15)
+    for i, c in enumerate(chords):
+        at, n = i * 4 * beat, [hz(x) for x in ch[c].split()]
+        big = 8 <= i < 16
+        for k, f in enumerate(n[1:]):
+            put(mix, at, tone(f * (2 if big else 1), 4 * beat, STRINGS, 0.35, 0.5, 0.004, 3), 0.055, (k - 1.5) * 0.4)
+        put(mix, at, tone(n[0] * 2, 4 * beat, STRINGS, 0.08, 0.3, 0.003, 2), 0.13)
+        for k, j in enumerate((0, 2, 2, 1, 2, 2, 0, 2, 2, 1, 2, 2, 0, 2, 1, 2)):  # the gallop
+            put(mix, at + k * beat / 4, tone(n[j + 1] * 2, beat * 0.13, STRINGS, 0.01, 0.07, 0, 2), 0.1 if k % 4 == 0 else 0.055, 0.45)
+        put(mix, at, drum(1), 0.45)
+        put(mix, at + 2 * beat, drum(0.7), 0.35)
+        put(mix, at + 3.5 * beat, drum(0.5), 0.3)
+        if i % 8 == 7:
+            for k in range(8):
+                put(mix, at + (2 + k / 4) * beat, drum(0.3 + k * 0.08), 0.3)
+    finish("adventure", mix, 1.6, 0.4, 0.7)
+
+
+def square():
+    """market day: recorder, hammered dulcimer and lute, G major"""
+    beat = 60 / 120
+    a = """G4 1, B4 .5, C5 .5, D5 1, B4 1 | C5 1, E5 1, D5 .5, C5 .5, B4 .5, A4 .5 | B4 1, D5 1, G4 1, B4 1 | A4 1, B4 .5, A4 .5, F#4 1, D4 1
+    | G4 1, B4 .5, C5 .5, D5 1, G5 1 | E5 1, C5 1, E5 .5, D5 .5, C5 1 | B4 .5, C5 .5, D5 1, A4 .5, B4 .5, F#4 1 | G4 3, - 1"""
+    b = """E5 1, G5 1, F#5 .5, E5 .5, D5 1 | D5 1, B4 1, F#5 1, D5 1 | E5 .5, D5 .5, C5 1, E5 1, G5 1 | D5 2, B4 2
+    | C5 1, A4 .5, B4 .5, C5 1, E5 1 | D5 .5, C5 .5, B4 .5, A4 .5, D5 1, F#5 1 | E5 1, G5 1, F#5 1, A5 1 | G5 3, - 1"""
+    ca, cb = "G G C C G G D D G G C C G D G G", "Em Em Bm Bm C C G G Am Am D D C D G G"
+    ch = {"G": "G2 G3 B3 D4", "C": "C3 G3 C4 E4", "D": "D3 F#3 A3 D4", "Em": "E2 G3 B3 E4", "Bm": "B2 F#3 B3 D4", "Am": "A2 E3 A3 C4"}
+    form = [(a, ca, 0), (a, ca, 1), (b, cb, 0), (b, cb, 1)]
+    mix = np.zeros((2, int(round(len(form) * 32 * beat * SR))))
+    for p, (tune, chords, full) in enumerate(form):
+        at = p * 32 * beat
+        play(mix, tune, beat, lambda f, d: tone(f, d * 0.85, RECORDER, 0.03, 0.07, 0.004), 0.2, -0.3, at)
+        if full:  # the dulcimer joins, each note struck twice
+            play(mix, tune, beat, lambda f, d: pluck(f * 2, 0.5, 0.9), 0.13, 0.4, at)
+            play(mix, tune, beat, lambda f, d: pluck(f, 0.7, 0.9), 0.2, 0.4, at)
+        for h, c in enumerate(chords.split()):
+            t0, n = at + h * 2 * beat, ch[c].split()
+            put(mix, t0, lute(hz(n[0]), 0.9, 0.3), 0.42)
+            for k, x in enumerate(n[1:]):
+                put(mix, t0 + beat + k * 0.01, lute(hz(x), 0.4, 0.55), 0.16, 0.15)
+            put(mix, t0, drum(0.6), 0.3)
+            put(mix, t0 + beat, jingle(), 0.09, 0.5)
+            put(mix, t0 + 1.5 * beat, jingle(), 0.04, 0.5)
+    finish("square", mix, 0.9, 0.25, 0.54)
+
+
+def mystery():
+    """candlelight and old books: harp, music box and a far-off choir, A minor"""
+    beat = 60 / 66
+    tune = """E5 2, C5 1, B4 1 | A4 3, C5 1 | D5 2, F5 1, E5 1 | G#4 4 | E5 2, A5 1, G5 1 | F5 3, D5 1 | E5 2, D5 1, B4 1 | G#4 2, B4 2
+    | C5 2, A4 1, C5 1 | B4 3, G4 1 | A4 2, D5 1, F5 1 | E5 4 | D5 2, F5 1, Bb5 1 | A5 3, F5 1 | E5 2, F5 1, D5 1 | B4 2, G#4 2"""
+    chords = "Am F Dm E Am Bb E E F Em Dm Am Bb F E E".split()
+    ch = {"Am": "A2 E3 A3 C4 E4", "F": "F2 C3 F3 A3 C4", "Dm": "D2 A2 D3 F3 A3", "E": "E2 B2 E3 G#3 B3", "Bb": "Bb2 F3 Bb3 D4 F4", "Em": "E2 B2 E3 G3 B3"}
+    mix = np.zeros((2, int(round(len(chords) * 4 * beat * SR))))
+    play(mix, tune, beat, lambda f, d: bell(f * 2, 2.6, 0.7), 0.13, -0.25)
+    for i, c in enumerate(chords):
+        at, n = i * 4 * beat, [hz(x) for x in ch[c].split()]
+        for k, f in enumerate(n[2:]):
+            put(mix, at, tone(f, 4 * beat, CHOIR, 1.1, 1.3, 0.006, 4), 0.1, (k - 1) * 0.6)
+        put(mix, at, tone(n[0], 4 * beat, [1, 0.5, 0.2], 0.6, 1.0, 0, 2), 0.075)
+        for k, j in enumerate((0, 1, 2, 3, 4, 3, 2, 1)):
+            put(mix, at + k * beat / 2, pluck(n[j] * 2, 2.2, 0.25), 0.2 if k == 0 else 0.13, 0.3)
+    finish("mystery", mix, 2.6, 0.7, 0.65)
+
+
 def portal():
-    """air spinning faster and faster into the portal, then a burst as the soul goes through (0.85 s)"""
-    t = T(2.4)
-    n, mix = len(t), np.zeros((2, len(t)))
-    spin = 2 * np.pi * np.cumsum(2.2 + 9 * np.clip(t / 0.85, 0, 1) ** 2 * np.exp(-np.clip(t - 0.95, 0, 9) * 1.6)) / SR
-    swell = np.where(t < 0.85, (t / 0.85) ** 1.6, np.exp(-(t - 0.85) / 0.45)) * np.clip((2.4 - t) / 0.4, 0, 1)
-    # noise through a filter whose pitch goes round with the spin
-    air = sweep(rng.normal(0, 1, n), 450 + 1500 * swell + 420 * np.sin(spin), 0.22)
-    hum = sum(np.sin(2 * np.pi * np.cumsum(p * (1 + 0.5 * swell) * (1 + 0.012 * np.sin(spin + k))) / SR + k) for k, p in enumerate((98, 147, 196.8, 294)))
-    x = (air * 0.35 + hum * 0.16) * swell
-    pan = 0.75 * np.sin(spin / 2)
-    mix[0], mix[1] = x * np.sqrt((1 - pan) / 2), x * np.sqrt((1 + pan) / 2)
-    b = T(0.7)
-    put(mix, 0.85, np.sin(2 * np.pi * np.cumsum(50 + 90 * np.exp(-b / 0.05)) / SR) * np.exp(-b / 0.2), 0.6)
-    for k in range(16):
-        d = T(0.4)
-        put(mix, 0.88 + rng.uniform(0, 0.55), np.sin(2 * np.pi * rng.choice([1175, 1397, 1760, 2349, 2794]) * d) * np.exp(-d / 0.09), 0.05, rng.uniform(-1, 1))
-    save("portal", room(mix[:, : int(2.0 * SR)], 1.2, 0.35), 0.8, 96)
+    """tiny bells spiralling up, faster and faster, that bloom into a chord as the soul goes through (0.85 s)"""
+    mix = np.zeros((2, int(2.6 * SR)))
+    scale = [x + o for o in "4567" for x in ("D", "F#", "G#", "A", "C#")]  # lydian: the dreamy one
+    n = 26
+    for k in range(n):
+        at, up = 0.85 * (1 - (1 - k / n) ** 1.7), k / n
+        note = hz(scale[int(up * 17) % len(scale)])
+        put(mix, at, bell(note, 0.9, 0.16 + 0.1 * up), 0.1 + 0.12 * up, np.sin(k * 0.9))
+    # a glow that rises underneath and circles round the listener
+    t = T(1.0)
+    for v, note in enumerate(("D4", "A4", "F#5")):
+        f = hz(note) * 2 ** (np.clip(t / 0.85, 0, 1) ** 2 - 1)
+        x = np.sin(2 * np.pi * np.cumsum(f * (1 + 0.006 * np.sin(2 * np.pi * 7 * t + v))) / SR) * (t / 0.85).clip(0, 1) ** 1.5 * np.clip((1.0 - t) / 0.15, 0, 1)
+        turn = np.sin(2 * np.pi * (1.5 * t + 1.5 * t * t) + v * 2.1) * 0.8
+        for c, side in ((0, 1 - turn), (1, 1 + turn)):
+            mix[c, : len(t)] += x * np.sqrt(side / 2) * 0.13
+    for k, note in enumerate("D4 A4 D5 F#5 A5 C#6 E6 G#6".split()):  # the bloom
+        put(mix, 0.85 + k * 0.014, bell(hz(note), 1.7, 0.55), 0.17, (k % 2 * 2 - 1) * 0.5)
+        put(mix, 0.85, tone(hz(note), 0.35, CHOIR, 0.05, 1.1, 0.006, 3), 0.05, (k % 2 * 2 - 1) * 0.7)
+    for _ in range(34):  # stardust drifting down
+        at = rng.uniform(0, 1) ** 1.5
+        put(mix, 0.9 + at, bell(hz(rng.choice(scale[10:])) * (2 - at * 0.8), 0.4, 0.07), 0.05 * (1.2 - at), rng.uniform(-1, 1))
+    save("portal", room(mix, 1.6, 0.5), 0.75, 96)
 
 
 def sweep(x, f, q):
@@ -197,6 +317,9 @@ def fairy():
 
 
 tavern()
+adventure()
+square()
+mystery()
 portal()
 fairy()
 mimic()

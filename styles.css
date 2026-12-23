@@ -2097,10 +2097,10 @@ button:focus-visible {
 .ah::before {
   content: "";
   flex: none;
-  width: 7px;
-  height: 7px;
+  width: 9px;
+  height: 9px;
   border: solid var(--g);
-  border-width: 0 2px 2px 0;
+  border-width: 0 2.5px 2.5px 0;
   rotate: -45deg;
   transition: 0.15s;
 }
@@ -2499,12 +2499,12 @@ button:focus-visible {
     overflow: auto;
   }
   .ah {
-    min-height: 32px;
-    padding: 4px 12px;
-    font-size: 12px;
+    min-height: 42px;
+    padding: 6px 14px;
+    font-size: 13px;
   }
   .ah b {
-    font-size: 13px;
+    font-size: 15px;
   }
   .ac.open {
     flex: 1;
@@ -3114,4 +3114,10 @@ button.sc {
 .fx .nor small:has(.rl) {
   display: block;
   -webkit-line-clamp: none;
+}
+/* a natural 1 */
+.tray .nat1,
+.tray .nat1 strong,
+.tray .nat1 em {
+  color: #ff6666;
 }
