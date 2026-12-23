@@ -61,6 +61,20 @@ def lute():
     return im
 
 
+def anvil():
+    im = Image.new("RGBA", (320, 320))
+    d = ImageDraw.Draw(im)
+    d.polygon([(10, 80), (110, 80), (110, 150), (70, 135), (30, 110)], fill="#8b95a5")  # the horn
+    d.rectangle((100, 70, 310, 150), fill="#8b95a5")
+    d.polygon([(110, 150), (270, 150), (225, 200), (225, 230), (145, 230), (145, 200)], fill="#667080")
+    d.polygon([(145, 225), (225, 225), (280, 260), (280, 290), (90, 290), (90, 260)], fill="#7a8494")
+    d.rectangle((90, 272, 280, 290), fill="#525b69")
+    d.rectangle((100, 70, 310, 92), fill="#dfe6ee")  # light on the face
+    d.rectangle((10, 80, 100, 96), fill="#c3ccd8")
+    d.rectangle((110, 132, 310, 150), fill="#667080")
+    return im
+
+
 def campfire():
     im = Image.new("RGBA", (200, 200))
     d = ImageDraw.Draw(im)
@@ -107,7 +121,7 @@ def emoji(e):
 
 
 def icons():
-    all_ = {**{e: sprite(emoji(e)) for e in EMOJI}, "🪕": sprite(lute()), "Campfire": sprite(campfire()), "⛺": sprite(emoji("⛺")), **{n: Image.open(f"{TILES}/{p}.png").convert("RGBA") for n, p in TILE.items()}}
+    all_ = {**{e: sprite(emoji(e)) for e in EMOJI}, "🪕": sprite(lute()), "Campfire": sprite(campfire()), "⛺": sprite(emoji("⛺")), "Anvil": sprite(anvil()), **{n: Image.open(f"{TILES}/{p}.png").convert("RGBA") for n, p in TILE.items()}}
     c = SIZE + GAP
     im = Image.new("RGBA", (WIDE * c, -(-len(all_) // WIDE) * c))
     for i, s in enumerate(all_.values()):

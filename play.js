@@ -27,7 +27,7 @@ const loadDice = () =>
       (f) =>
         new Promise((ok, no) => {
           const s = document.createElement("script");
-          s.src = `assets/dice/${f}.js?v=18`;
+          s.src = `assets/dice/${f}.js?v=19`;
           s.async = false; // in this order
           s.onload = ok;
           s.onerror = no;

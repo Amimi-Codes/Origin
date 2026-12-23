@@ -2448,6 +2448,9 @@ button:focus-visible {
   display: inline-flex;
   gap: 5px;
 }
+.acts > .wide {
+  margin: 8px 0;
+}
 .p.acts > .note {
   margin: 10px 0 0;
 }
@@ -2719,9 +2722,6 @@ button:focus-visible {
   /* summary: who it is, the numbers, then the PDF and portrait */
   .shw > .col {
     display: contents;
-  }
-  .shw .sts {
-    order: 1;
   }
   .acts .idh {
     display: none;
@@ -3294,7 +3294,7 @@ select.in {
   flex: none;
   width: calc(34 * var(--s));
   height: calc(34 * var(--s));
-  background: url("assets/icons/icons.png?v=18") calc(var(--x) * -34 * var(--s)) calc(var(--y) * -34 * var(--s)) / calc(544 * var(--s)) auto;
+  background: url("assets/icons/icons.png?v=19") calc(var(--x) * -34 * var(--s)) calc(var(--y) * -34 * var(--s)) / calc(544 * var(--s)) auto;
   image-rendering: pixelated;
   vertical-align: middle;
 }
@@ -3394,7 +3394,7 @@ select.in {
   flex: none;
   width: calc(96 * var(--s));
   height: calc(96 * var(--s));
-  background: url("assets/icons/record.png?v=18") 0 0 / 100% calc(2400 * var(--s));
+  background: url("assets/icons/record.png?v=19") 0 0 / 100% calc(2400 * var(--s));
   image-rendering: pixelated;
   animation: spin 1.8s steps(24) infinite;
 }
@@ -3509,7 +3509,8 @@ select.in {
     padding-inline: 8px;
   }
 }
-.rst .px {
+.rst .px,
+.acts .wide .px {
   --s: 0.8px;
   margin: -6px 6px -6px 0;
 }
