@@ -55,7 +55,7 @@ function wild() {
     cr = crs.includes(S.ff) ? S.ff : "all",
     rec = formRec(),
     chip = (on, d, t) => `<button class="chip ${on ? "on" : ""}" aria-pressed="${on}" ${d}>${t}</button>`;
-  // fill pages group by group: a page holds three rows of cards, headings included
+  // fill pages group by group: a page holds four rows of cards, headings included
   const pages = [];
   let room = 0;
   for (const c of crs.filter((c) => cr == "all" || c == cr))
@@ -65,7 +65,7 @@ function wild() {
         const fresh = room < (i ? 1 : 1.3);
         if (fresh) {
           pages.push([]);
-          room = 3.4;
+          room = 4.4;
         }
         if (fresh || !i) {
           pages.at(-1).push([`CR ${crText(c)} · ${HOME[h][0]} ${HOME[h][1]}`, []]);

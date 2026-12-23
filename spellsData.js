@@ -231,7 +231,7 @@ const SPL = [
   ["Commune with Nature",5,"DR","Self","","","utility",0,"1 min","—","Instant","You commune with nature spirits and gain knowledge of the surrounding area.","div",1],
   ["Cone of Cold",5,"DSW","Self","cold","8d8","attack",0,"Action","CON save","Instant","You unleash a blast of cold air.","evo",0],
   ["Conjure Elemental",5,"DW","60 ft","","","attack",1,"Action","—","10 min","You conjure a Large, intangible spirit from the Elemental Planes that appears in an unoccupied space within range.","con",0],
-  ["Contact Other Plane",5,"LW","Self","","","utility",0,"1 min","INT save","1 min","You mentally contact a demigod, the spirit of a long-dead sage, or some other knowledgeable entity from another plane.","div",1],
+  ["Contact Other Plane",5,"LW","Self","","","utility",0,"1 min","—","1 min","You mentally contact a demigod, the spirit of a long-dead sage, or some other knowledgeable entity from another plane.","div",1],
   ["Contagion",5,"CD","Touch","necrotic","11d8","control",0,"Action","CON save","7 days","Your touch inflicts a magical contagion.","nec",0],
   ["Creation",5,"SW","30 ft","","","utility",0,"1 min","—","Special","You pull wisps of shadow material from the Shadowfell to create an object within range.","ill",0],
   ["Dispel Evil and Good",5,"CP","Self","","","defense",1,"Action","CHA save","1 min","For the duration, Celestials, Elementals, Fey, Fiends, and Undead have Disadvantage on attack rolls against you.","abj",0],
