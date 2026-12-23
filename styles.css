@@ -2948,8 +2948,8 @@ body:has(.felt.on) .tip {
   font: 800 12px Nunito;
 }
 .dl button.go1:not(.bub) {
-  margin: 1px 0 1px 7px;
-  padding: 1px 8px;
+  margin: 1px 0 1px 5px;
+  padding: 1px 5px;
   border-radius: 8px;
   border-width: 1px;
   font-size: 11px;
@@ -3039,6 +3039,6 @@ button.sc {
 }
 
 /* keep a gap between a spell name and its details */
-.dl em {
+.dash .dl li > em:not(#z) {
   margin-left: 8px;
 }
