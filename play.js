@@ -27,7 +27,7 @@ const loadDice = () =>
       (f) =>
         new Promise((ok, no) => {
           const s = document.createElement("script");
-          s.src = `assets/dice/${f}.js?v=16`;
+          s.src = `assets/dice/${f}.js?v=17`;
           s.async = false; // in this order
           s.onload = ok;
           s.onerror = no;
@@ -359,7 +359,7 @@ function pickForm(redo) {
 // The rest buttons next to the character
 function rests(max, con, redo) {
   loadDice().catch(() => {});
-  $("rests").innerHTML = `<div class="rst"><button class="nav" id="srest">Short rest</button><button class="nav" id="lrest">Long rest</button></div>`;
+  $("rests").innerHTML = `<div class="rst"><button class="nav" id="srest">${px("Campfire")}Short rest</button><button class="nav" id="lrest">${px("⛺")}Long rest</button></div>`;
   $("lrest").onclick = () => {
     normal();
     S.tk = {};

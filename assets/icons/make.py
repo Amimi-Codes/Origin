@@ -61,6 +61,20 @@ def lute():
     return im
 
 
+def campfire():
+    im = Image.new("RGBA", (200, 200))
+    d = ImageDraw.Draw(im)
+    for a, b, wood in (((22, 176), (178, 128), "#7a431c"), ((22, 128), (178, 176), "#a5612c")):
+        d.line((*a, *b), fill=wood, width=28)
+        for x, y in (a, b):  # the cut ends
+            d.ellipse((x - 14, y - 14, x + 14, y + 14), fill="#e6b878")
+    fire = emoji("🔥")
+    fire = fire.crop(fire.getbbox())
+    fire = fire.resize((round(fire.width * 150 / fire.height), 150))
+    im.alpha_composite(fire, (100 - fire.width // 2, 0))
+    return im
+
+
 def sprite(im, cols=12):
     """Any picture, as a 32 px sprite: flat colours, hard edges, dark outline."""
     im = im.crop(im.getbbox())
@@ -93,7 +107,7 @@ def emoji(e):
 
 
 def icons():
-    all_ = {**{e: sprite(emoji(e)) for e in EMOJI}, "🪕": sprite(lute()), **{n: Image.open(f"{TILES}/{p}.png").convert("RGBA") for n, p in TILE.items()}}
+    all_ = {**{e: sprite(emoji(e)) for e in EMOJI}, "🪕": sprite(lute()), "Campfire": sprite(campfire()), "⛺": sprite(emoji("⛺")), **{n: Image.open(f"{TILES}/{p}.png").convert("RGBA") for n, p in TILE.items()}}
     c = SIZE + GAP
     im = Image.new("RGBA", (WIDE * c, -(-len(all_) // WIDE) * c))
     for i, s in enumerate(all_.values()):

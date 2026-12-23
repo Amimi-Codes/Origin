@@ -3294,7 +3294,7 @@ select.in {
   flex: none;
   width: calc(34 * var(--s));
   height: calc(34 * var(--s));
-  background: url("assets/icons/icons.png?v=16") calc(var(--x) * -34 * var(--s)) calc(var(--y) * -34 * var(--s)) / calc(544 * var(--s)) auto;
+  background: url("assets/icons/icons.png?v=17") calc(var(--x) * -34 * var(--s)) calc(var(--y) * -34 * var(--s)) / calc(544 * var(--s)) auto;
   image-rendering: pixelated;
   vertical-align: middle;
 }
@@ -3394,7 +3394,7 @@ select.in {
   flex: none;
   width: calc(96 * var(--s));
   height: calc(96 * var(--s));
-  background: url("assets/icons/record.png?v=16") 0 0 / calc(2400 * var(--s)) 100%;
+  background: url("assets/icons/record.png?v=17") 0 0 / calc(2400 * var(--s)) 100%;
   image-rendering: pixelated;
   animation: spin 1.8s steps(24) infinite;
 }
@@ -3478,8 +3478,23 @@ select.in {
   font-weight: 700;
   line-height: 1.35;
 }
-.rr > div:has(> em) {
+.rr > div:not(:only-child):has(> em) {
   flex-shrink: 1;
+  max-width: 380px;
+}
+@media (min-width: 560px) {
+  .tray:has(.rr > div + div) {
+    min-width: 440px;
+    max-width: 620px;
+    padding-inline: 28px;
+  }
+  .rr > div:not(:only-child) {
+    min-width: 140px;
+    padding: 10px 18px;
+  }
+  .rr > div + div:not(:only-child):has(> em) {
+    min-width: 340px;
+  }
 }
 @media (max-width: 380px) {
   .tray {
@@ -3492,5 +3507,20 @@ select.in {
     flex-shrink: 1;
     min-width: 0;
     padding-inline: 8px;
+  }
+}
+.rst .px {
+  --s: 0.8px;
+  margin: -6px 6px -6px 0;
+}
+@media (max-width: 559px) {
+  .tray:has(.rr > div + div > em) {
+    width: calc(100vw - 24px);
+  }
+  .rr:has(> div + div > em) {
+    flex-direction: column;
+  }
+  .rr:has(> div + div > em) > div:not(:only-child) {
+    max-width: none;
   }
 }
