@@ -1,4 +1,4 @@
-# Makes the tavern's sounds from scratch: python3 make.py (needs numpy and ffmpeg)
+# Makes the sounds from scratch: python3 make.py (needs numpy and ffmpeg)
 # The tune is original: a jig in D dorian for lute, whistle and hand drum.
 import subprocess, numpy as np
 
@@ -132,13 +132,7 @@ def portal():
     spin = 2 * np.pi * np.cumsum(2.2 + 9 * np.clip(t / 0.85, 0, 1) ** 2 * np.exp(-np.clip(t - 0.95, 0, 9) * 1.6)) / SR
     swell = np.where(t < 0.85, (t / 0.85) ** 1.6, np.exp(-(t - 0.85) / 0.45)) * np.clip((2.4 - t) / 0.4, 0, 1)
     # noise through a filter whose pitch goes round with the spin
-    noise, lo, band = rng.normal(0, 1, n), 0.0, 0.0
-    f = 2 * np.sin(np.pi * (450 + 1500 * swell + 420 * np.sin(spin)) / SR)
-    air = np.empty(n)
-    for i in range(n):
-        lo += f[i] * band
-        band += f[i] * (noise[i] - lo - 0.22 * band)
-        air[i] = band
+    air = sweep(rng.normal(0, 1, n), 450 + 1500 * swell + 420 * np.sin(spin), 0.22)
     hum = sum(np.sin(2 * np.pi * np.cumsum(p * (1 + 0.5 * swell) * (1 + 0.012 * np.sin(spin + k))) / SR + k) for k, p in enumerate((98, 147, 196.8, 294)))
     x = (air * 0.35 + hum * 0.16) * swell
     pan = 0.75 * np.sin(spin / 2)
@@ -149,6 +143,43 @@ def portal():
         d = T(0.4)
         put(mix, 0.88 + rng.uniform(0, 0.55), np.sin(2 * np.pi * rng.choice([1175, 1397, 1760, 2349, 2794]) * d) * np.exp(-d / 0.09), 0.05, rng.uniform(-1, 1))
     save("portal", room(mix[:, : int(2.0 * SR)], 1.2, 0.35), 0.8, 96)
+
+
+def sweep(x, f, q):
+    """noise through a filter whose pitch moves"""
+    lo, b, out = 0.0, 0.0, np.empty(len(x))
+    k = 2 * np.sin(np.pi * np.broadcast_to(f, len(x)) / SR)
+    for i in range(len(x)):
+        lo += k[i] * b
+        b += k[i] * (x[i] - lo - q * b)
+        out[i] = b
+    return out
+
+
+def mimic():
+    """a natural 1, timed to assets/dice/mimic.js: rattle, split, growl, leap, bite at 2.5 s"""
+    mix = np.zeros((2, int(3.6 * SR)))
+    for k in range(17):
+        t = T(0.05)
+        put(mix, 0.06 + k * 0.05 + rng.uniform(0, 0.015), (np.sin(2 * np.pi * rng.uniform(1500, 2600) * t) + rng.normal(0, 1, len(t))) / 2 * np.exp(-t / 0.006), 0.16 + 0.012 * k, rng.uniform(-0.5, 0.5))
+    for k in range(12):
+        t = T(0.03)
+        put(mix, 0.58 + k * 0.032, rng.normal(0, 1, len(t)) * np.exp(-t / 0.004), 0.35 * rng.uniform(0.4, 1), rng.uniform(-0.4, 0.4))
+    t = T(1.25)
+    arc = np.sin(np.pi * t / 1.25)
+    ph = np.cumsum(62 + 46 * np.sin(np.pi * np.clip(t / 1.1, 0, 1)) + 9 * np.sin(2 * np.pi * 23 * t)) / SR
+    src = 2 * (ph % 1) - 1 + 0.6 * (2 * ((ph * 0.503) % 1) - 1) + rng.normal(0, 0.5, len(t))
+    src *= 0.62 + 0.3 * np.sign(np.sin(2 * np.pi * 27 * t + 2 * np.sin(9 * t)))
+    v = sweep(src, 380 + 420 * arc, 0.35) + 0.7 * sweep(src, 1150 + 500 * arc, 0.3) + 0.5 * sweep(src, 140, 0.6)
+    put(mix, 0.9, np.tanh(v * 1.1) * np.clip(t / 0.12, 0, 1) * np.clip((1.25 - t) / 0.35, 0, 1), 0.62)
+    t = T(0.46)
+    put(mix, 2.04, sweep(rng.normal(0, 1, len(t)), 300 + 2400 * (t / 0.46) ** 2, 0.5) * (t / 0.46) ** 2, 0.6)
+    t = T(0.5)
+    put(mix, 2.485, np.sin(2 * np.pi * np.cumsum(42 + 120 * np.exp(-t / 0.03)) / SR) * np.exp(-t / 0.13), 1.3)
+    for k in range(9):
+        t = T(0.06)
+        put(mix, 2.485 + rng.uniform(0, 0.035), (np.sin(2 * np.pi * rng.uniform(900, 3200) * t) + rng.normal(0, 0.8, len(t))) * np.exp(-t / 0.009), 0.42, rng.uniform(-0.8, 0.8))
+    save("mimic", room(mix, 0.8, 0.2), 0.8, 96)
 
 
 def fairy():
@@ -168,3 +199,4 @@ def fairy():
 tavern()
 portal()
 fairy()
+mimic()

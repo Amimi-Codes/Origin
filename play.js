@@ -19,11 +19,11 @@ const rolls = (t, what, save = (/^DC \d+ [A-Z]{3}/.exec(t) || [""])[0]) => {
     return b;
   });
 };
-let trayT, table;
+let trayT, table, rigged = false;
 // The 3D dice (github.com/sarahRosannaBusch/dice, MIT) load once a character is ready to play
 const loadDice = () =>
   (loadDice.p ||= Promise.all(
-    ["three.min", "cannon.min", "teal", "dice"].map(
+    ["three.min", "cannon.min", "teal", "dice", "mimic"].map(
       (f) =>
         new Promise((ok, no) => {
           const s = document.createElement("script");
@@ -48,9 +48,12 @@ async function throwReal(set, gold) {
     table ||= new DICE.dice_box($("felt"));
     table.gold = gold;
     table.setDice(set.map((d) => "1d" + d).join("+"));
-    return await new Promise((ok) => table.start_throw(null, (r) => ok(r.result)));
+    const got = await new Promise((ok) => table.start_throw(rigged && (() => [1]), (r) => ok(r.result)));
+    // a natural 1 bites
+    if (set[0] == 20 && got[0] == 1) await mimic(table, table.dices[0], gold).catch(() => {});
+    return got;
   } catch (e) {
-    return set.map((d) => rnd(d) + 1);
+    return set.map((d, i) => (rigged && !i ? 1 : rnd(d) + 1));
   }
 }
 function clearDice() {
@@ -356,7 +359,16 @@ function pickForm(redo) {
 // The rest buttons next to the character
 function rests(max, con, redo) {
   loadDice().catch(() => {});
-  $("rests").innerHTML = `<div class="rst"><button class="nav" id="srest">Short rest</button><button class="nav" id="lrest">Long rest</button></div>`;
+  $("rests").innerHTML = `<div class="rst"><button class="nav" id="srest">Short rest</button><button class="nav" id="lrest">Long rest</button><button class="nav wide" id="nat1">Test a natural 1</button></div>`;
+  // ponytail: for trying out the mimic. Delete this button and `rigged` once it's approved
+  $("nat1").onclick = async () => {
+    if (throwDice.busy) return;
+    rigged = true;
+    // a red ability check, then a gold attack, and so on
+    if ((rests.hit = !rests.hit)) await throwDice("Test check", "1d20+2", (n) => (n == 1 ? "Natural 1" : ""));
+    else await throwDice("Test attack", "1d8 + 3 slashing", undefined, { hit: 5 });
+    rigged = false;
+  };
   $("lrest").onclick = () => {
     normal();
     S.tk = {};
