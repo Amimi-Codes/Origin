@@ -14,7 +14,7 @@ const loadDice = () =>
       (f) =>
         new Promise((ok, no) => {
           const s = document.createElement("script");
-          s.src = `assets/dice/${f}.js?v=7`;
+          s.src = `assets/dice/${f}.js?v=8`;
           s.async = false; // in this order
           s.onload = ok;
           s.onerror = no;
@@ -44,7 +44,8 @@ function clearDice() {
   $("felt").classList.remove("on");
 }
 // Rolls something like "2d6 + 3 piercing plus 1d6 poison", shows it and gives back the total
-async function throwDice(what, text, note = () => "") {
+// next: a button for the roll that follows, like damage after a hit
+async function throwDice(what, text, note = () => "", next = () => "") {
   if (throwDice.busy) return null;
   throwDice.busy = true;
   clearTimeout(trayT);
@@ -61,9 +62,10 @@ async function throwDice(what, text, note = () => "") {
     total = Math.max(0, parts.reduce((a, p) => a + sum(p), 0)),
     says = note(parts[0].got[0]),
     kinds = parts.map((p) => (parts.length > 1 ? sum(p) + " " : "") + p.type).join(" + ");
-  tray.innerHTML = `<b>${esc(what)}</b><p><strong>${total}</strong> ${kinds}</p><p class="how">${parts.map((p) => `${p.n > 1 ? p.n : ""}d${p.d}: ${p.got.join(" + ")}${p.m ? ` <i>${sg(p.m)}</i>` : ""}`).join("<br>")}</p>${says ? `<em>${says}</em>` : ""}`;
+  tray.innerHTML = `<b>${esc(what)}</b><p><strong>${total}</strong> ${kinds}</p><p class="how">${parts.map((p) => `${p.n > 1 ? p.n : ""}d${p.d}: ${p.got.join(" + ")}${p.m ? ` <i>${sg(p.m)}</i>` : ""}`).join("<br>")}</p>${says ? `<em>${says}</em>` : ""}${next(parts[0].got[0])}`;
   tray.classList.add("on");
-  trayT = setTimeout(clearDice, 9000);
+  tray.querySelector("button")?.focus({ preventScroll: true });
+  trayT = setTimeout(clearDice, tray.querySelector("button") ? 20000 : 9000);
   throwDice.busy = false;
   return total;
 }
@@ -72,14 +74,26 @@ document.addEventListener("click", (e) => {
   if (!r) return;
   const { roll, mod, dice, for: what } = r.dataset;
   if (dice) throwDice(what, dice);
-  else throwDice(roll, `1d20${+mod ? sg(+mod) : ""}`, (n) => (n == 20 ? `Natural 20!${/ attack$/.test(roll) ? " Critical hit: roll the damage dice twice." : ""}` : n == 1 ? `Natural 1${/ attack$/.test(roll) ? ": a miss" : ""}` : ""));
+  else throwD20(roll, +mod);
 });
+function throwD20(what, mod, then = "", extra = "") {
+  const hit = / attack$/.test(what);
+  return throwDice(
+    what,
+    `1d20${mod ? sg(mod) : ""}`,
+    (n) => [n == 20 ? `Natural 20!${hit ? ` Critical hit: ${then ? "damage dice are doubled." : "roll the damage dice twice."}` : ""}` : n == 1 ? `Natural 1${hit ? ": a miss" : ""}` : "", extra].filter(Boolean).join("<br>"),
+    (n) => {
+      const d = n == 20 ? then.replace(/(\d+)d/g, (_, c) => `${c * 2}d`) : then;
+      return d && n != 1 ? `<button class="nav" data-dice="${d}" data-for="${esc(what.replace(/ attack$/, ""))}">If it hits: ${d}</button>` : "";
+    },
+  );
+}
 // While dice are out they cover the page: a click or key only puts them away
 document.getElementById("felt").onclick = document.getElementById("tray").onclick = clearDice;
 document.addEventListener(
   "keydown",
   (e) => {
-    if (!$("felt").classList.contains("on") || !["Enter", " ", "Escape"].includes(e.key)) return;
+    if (!$("felt").classList.contains("on") || !["Enter", " ", "Escape"].includes(e.key) || (e.key != "Escape" && e.target.closest("#tray button"))) return;
     e.preventDefault();
     clearDice();
   },
@@ -148,8 +162,7 @@ function castPop(x, a0, how, redo) {
       ...(arcanum ? [[6, "Mystic Arcanum", 1 - usedUp("Mystic Arcanum"), "Mystic Arcanum"]] : slotsLeft().filter(([L]) => L >= z[1]).map(([L, left]) => [L, slotName(L), left, slotKey(L)])),
       ...(z[13] ? [[z[1], "Ritual, 10 minutes longer", 1]] : []),
     ];
-  let sel = Math.max(0, ways().findIndex((w) => (S.cast?.[n] ? w[1] == S.cast[n] : w[2] > 0))),
-    note = "";
+  let sel = Math.max(0, ways().findIndex((w) => (S.cast?.[n] ? w[1] == S.cast[n] : w[2] > 0)));
   const draw = () => {
     const w = ways(),
       now = w[sel],
@@ -159,19 +172,27 @@ function castPop(x, a0, how, redo) {
       n,
       `<p class="note">${z[1] ? "Level " + z[1] : "Cantrip"} · ${z[8]} · ${tn.range} · ${z[7] ? "concentration, " : ""}${z[10]}</p>${
         z[1]
-          ? `<div class="cst"><span class="k">Cast with</span><div class="chips">${w.map(([, t, left, key], i) => `<button class="chip ${i == sel ? "on" : ""}" data-w="${i}" aria-pressed="${i == sel}" ${left > 0 || i == sel ? "" : "disabled"}>${t}${key ? ` <i>${Math.max(0, left)} left</i>` : ""}</button>`).join("") || "You don't have a slot big enough for this spell."}</div>${up && w.length ? `<p><b>Bigger slot:</b> ${up}</p>` : ""}<div class="row"><button class="cta" id="cgo" ${now && now[2] > 0 ? "" : "disabled"}>${now && now[2] <= 0 ? "None left" : "Cast"}</button><span class="crl" role="status">${note && `${note} ${rolls(bump(how, up, k), n)}`}</span></div></div>`
+          ? `<div class="cst"><span class="k">Cast with</span><div class="chips">${w.map(([, t, left, key], i) => `<button class="chip ${i == sel ? "on" : ""}" data-w="${i}" aria-pressed="${i == sel}" ${left > 0 || i == sel ? "" : "disabled"}>${t}${key ? ` <i>${Math.max(0, left)} left</i>` : ""}</button>`).join("") || "You don't have a slot big enough for this spell."}</div>${up && w.length ? `<p><b>Bigger slot:</b> ${up}</p>` : ""}<div class="row"><button class="cta" id="cgo" ${now && now[2] > 0 ? "" : "disabled"}>${now && now[2] <= 0 ? "None left" : "Cast"}</button></div></div>`
           : ""
       }<div class="full">${text.trim().split("\n").map((p) => `<p>${rolls(p.replace(" | ", ": "), n)}</p>`).join("")}</div>`,
     );
-    document.querySelectorAll("[data-w]").forEach((e) => (e.onclick = () => ((sel = +e.dataset.w), (note = ""), draw())));
+    document.querySelectorAll("[data-w]").forEach((e) => (e.onclick = () => ((sel = +e.dataset.w), draw())));
     if ($("cgo"))
       $("cgo").onclick = () => {
         const [, t, left, key] = now;
         if (key) spend(key);
         (S.cast ||= {})[n] = t;
-        note = `<b>Cast!</b> ${key ? `${left - 1} left.` : ""}`;
         redo();
-        draw();
+        shut();
+        const used = `${t} used${key ? `, ${left - 1} left` : ""}`.replace("Free use used", "Free use"),
+          line = bump(how, up, k),
+          hit = /([+−-]\d+) to hit/.exec(line),
+          // two kinds of damage at once are rolled together
+          both = /(\d+d\d+) (\w+) damage and (\d+d\d+) (\w+) damage/.exec(text),
+          dice = both ? `${both[1]} ${both[2].toLowerCase()} plus ${both[3]} ${both[4].toLowerCase()}` : [...line.replace(/[+−-]\d+ to hit/, "").matchAll(ROLL)].map((m) => m[0])[0];
+        if (hit) throwD20(`${n} attack`, num(hit[1]), dice, used);
+        else if (dice) throwDice(n, dice, () => used);
+        else tell(`${n} cast. ${used}.`);
       };
   };
   draw();

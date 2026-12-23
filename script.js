@@ -798,10 +798,31 @@ function build(si, li, bi, ci, lv = 1, rand = false) {
   need("Background").length ? to("Background", "story") : to("Summary");
 }
 // Randomized Character: everything is a surprise except the ability scores,
-// which still suit the class so the hero is playable
+// which still suit the class so the hero is playable. Asks who's playing first
+function askRandom() {
+  let lv = 1;
+  $("m2t").textContent = "Randomized Character";
+  $("m2b").innerHTML = `<label class="k" for="rnm">Your name</label><input class="in" id="rnm" maxlength="40" autocomplete="given-name" placeholder="Who's playing?" value="${esc(S.d.pl || "")}"><span class="k rlk">Character level</span><div class="lvls">${Array.from({ length: 12 }, (_, i) => `<button class="sc qa" data-lv="${i + 1}"><b>${i + 1}</b></button>`).join("")}</div><p class="note">New to D&amp;D? Pick level 1.</p><button class="cta" id="rgo">${DIE} Create my hero</button>`;
+  const all = document.querySelectorAll("[data-lv]"),
+    mark = () => {
+      all.forEach((b) => (b.classList.toggle("on", b.dataset.lv == lv), b.setAttribute("aria-pressed", b.dataset.lv == lv)));
+      $("rgo").disabled = !$("rnm").value.trim();
+    };
+  all.forEach((b) => (b.onclick = () => ((lv = +b.dataset.lv), mark())));
+  $("rnm").oninput = mark;
+  $("rnm").onkeydown = (e) => e.key == "Enter" && $("rgo").click();
+  $("rgo").onclick = () => {
+    S.d.pl = $("rnm").value.trim();
+    S.lv = lv;
+    randomHero();
+  };
+  mark();
+  $("m2").classList.add("on");
+  $("rnm").focus();
+}
 function randomHero() {
   const si = rnd(SP.length);
-  build(si, rnd(SP[si].L.length || 1), rnd(BG.length), rnd(CL.length), 1, true);
+  build(si, rnd(SP[si].L.length || 1), rnd(BG.length), rnd(CL.length), S.lv, true);
 }
 // Bardic Inspiration: a few questions, then a character built from the answers
 function quiz(i = 0, ans = []) {

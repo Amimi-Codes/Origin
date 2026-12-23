@@ -3001,8 +3001,17 @@ body:has(.felt.on) .tip {
   margin: 0;
   padding: 9px 26px;
 }
-.crl {
-  font-size: 15px;
+.tray .nav {
+  display: block;
+  margin: 10px auto 2px;
+}
+.rlk {
+  display: block;
+  margin: 16px 0 8px;
+}
+.lvls .sc.on {
+  border-color: var(--g);
+  background: #f3c26b33;
 }
 .dl .trk {
   margin-left: 5px;
@@ -3027,4 +3036,9 @@ button.sc {
   font-family: inherit;
   color: inherit;
   text-align: left;
+}
+
+/* keep a gap between a spell name and its details */
+.dl em {
+  margin-left: 8px;
 }
