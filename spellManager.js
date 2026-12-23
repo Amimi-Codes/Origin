@@ -130,25 +130,100 @@ function known() {
   return [...m.values()].sort((x, y) => lv(x[0]) - lv(y[0]) || x[0].localeCompare(y[0]));
 }
 const ord = (n) => ["Cantrip", "Level 1", "Level 2", "Level 3", "Level 4", "Level 5", "Level 6"][n];
-// Pages for long lists, so desktop never has to scroll
-function paged(key, list, per) {
-  const n = Math.max(1, Math.ceil(list.length / per)),
-    p = Math.min((S.pg[key] = S.pg[key] || 0), n - 1);
+// Long lists (marked data-pages) are cut into pages that fill the space there is
+function fillPages() {
+  const g = document.querySelector("[data-pages]");
+  if (!g) return;
+  const key = g.dataset.pages,
+    ab = g.closest(".ab"),
+    bar = document.createElement("div"),
+    style = PHONE.matches ? null : g.style;
+  let lines;
+  bar.className = "pgr";
+  bar.innerHTML = '<button class="nav">◀</button>';
+  g.after(bar);
+  ab.style.overflow = "hidden"; // no scrollbar while measuring
+  // big windows zoom the page: styles are in page pixels, measurements in screen pixels
+  const zoom = ab.getBoundingClientRect().height / ab.offsetHeight || 1,
+    px = (e, k) => parseFloat(getComputedStyle(e)[k]) * zoom,
+    space = ab.getBoundingClientRect().bottom - px(ab, "paddingBottom") - g.getBoundingClientRect().top - 1,
+    barH = bar.getBoundingClientRect().height + px(bar, "marginTop"),
+    // the rows of cards, as they'd be without pages
+    measure = () => {
+      lines = [];
+      for (const e of g.children) {
+        const r = e.getBoundingClientRect(),
+          l = lines.at(-1),
+          head = e.matches(".grp");
+        if (l && !head && !l.head && Math.abs(l.top - r.top) < 4) {
+          l.els.push(e);
+          l.end = Math.max(l.end, r.bottom);
+        } else lines.push({ head, els: [e], top: r.top, end: r.bottom });
+      }
+    },
+    // phones scroll, so there a page is about twelve cards
+    split = (room) => {
+      const pages = [];
+      let top, head, count;
+      lines.forEach((l, i) => {
+        const last = l.head && lines[i + 1] ? lines[i + 1] : l; // a heading stays with its first cards
+        if (!pages.length || (PHONE.matches ? count + last.els.length > 12 : last.end - top > room)) {
+          pages.push([]);
+          count = 0;
+          top = l.top;
+          if (head && !l.head) {
+            pages.at(-1).push(head);
+            top -= lines[lines.indexOf(head) + 1].top - head.top;
+          }
+        }
+        if (l.head) head = l;
+        else count += l.els.length;
+        pages.at(-1).push(l);
+      });
+      return pages;
+    },
+    tryIt = () => {
+      measure();
+      const all = split(space);
+      return all.length > 1 ? split(space - barH) : all;
+    };
+  let pages = tryIt();
+  // slimmer cards, but only when that saves a page
+  if (style && pages.length > 1) {
+    const roomy = pages;
+    g.classList.add("tight");
+    pages = tryIt();
+    if (pages.length >= roomy.length) {
+      g.classList.remove("tight");
+      pages = roomy;
+    }
+  }
+  const n = pages.length,
+    p = Math.max(0, Math.min(S.pg[key] || 0, n - 1));
   S.pg[key] = p;
-  return {
-    items: list.slice(p * per, p * per + per),
-    bar: n > 1 ? `<div class="pgr"><button class="nav" data-pg="${key}:${p - 1}" ${p ? "" : "disabled"} aria-label="Previous page">◀</button><span>Page ${p + 1}/${n}</span><button class="nav" data-pg="${key}:${p + 1}" ${p < n - 1 ? "" : "disabled"} aria-label="Next page">▶</button></div>` : "",
-  };
-}
-const pagerOn = (draw) =>
-  document.querySelectorAll("[data-pg]").forEach(
+  if (n) g.replaceChildren(...pages[p].flatMap((l) => l.els));
+  // share out what's left, so the cards reach the page buttons
+  if (style && n > 1) {
+    style.height = Math.floor((space - barH) / zoom) + "px";
+    style.alignContent = "start";
+    if (p < n - 1) style.gridTemplateRows = pages[p].map((l) => (l.head ? "auto" : "minmax(min-content, 1fr)")).join(" ");
+  }
+  if (n > 1)
+    bar.innerHTML = `<button class="nav" data-pg="${key}:${p - 1}" ${p ? "" : "disabled"} aria-label="Previous page">◀</button><span>Page ${p + 1}/${n}</span><button class="nav" data-pg="${key}:${p + 1}" ${p < n - 1 ? "" : "disabled"} aria-label="Next page">▶</button>`;
+  else bar.remove();
+  ab.style.overflow = "";
+  // the side panel only talks about cards you can see
+  const seen = (k) => k && [...g.children].some((e) => e.dataset.n == k);
+  if (!seen(S.sd)) S.sd = null;
+  if (!seen(S.fd)) S.fd = null;
+  bar.querySelectorAll("[data-pg]").forEach(
     (b) =>
       (b.onclick = () => {
-        const [k, p] = b.dataset.pg.split(":");
-        S.pg[k] = +p;
-        draw();
+        S.pg[key] = +b.dataset.pg.split(":")[1];
+        rd();
       }),
   );
+}
 // Side panel: shows the card under the pointer (or keyboard focus), otherwise a hint
 function hoverInfo(key, show, hint) {
   const box = document.querySelector(".spw"),
@@ -207,7 +282,6 @@ function spl(n) {
   const list = pool
       .filter((x) => (S.sl == "all" || x[1] == S.sl) && (S.sf == "all" || x[6] == S.sf) && hits(x[0], x[4], x[6], x[11], GF[x[0]]))
       .sort((x, y) => named(y) - named(x) || rec.includes(y[0]) - rec.includes(x[0]) || x[1] - y[1]),
-    pg = paged("sp" + a.k, list, n == "Class" ? 12 : 8),
     fixed = always();
   const card = (x) => {
     const on = sel.includes(x[0]),
@@ -215,13 +289,11 @@ function spl(n) {
     return `<div class="sc ${on ? "on" : ""} ${!on && full(x) ? "full" : ""}" data-n="${x[0]}" tabindex="0" role="button" aria-pressed="${on}"><div class="sh"><b>${x[0]}</b><em>${rec.includes(x[0]) ? "★ " : ""}${ord(x[1])}</em></div><div class="ics">${ic(r[0], r[1])}${x[4] ? ic(EL[x[4]] || "💢", cap(x[4])) : ""}${x[5] ? ic("🎲 " + x[5], x[6] == "heal" ? "Healing dice" : "Damage / effect dice", "d") : ""}${ic(TY[x[6]], cap(x[6]))}${x[7] ? ic("🌀", "Concentration") : ""}${x[13] ? ic("🕯️", "Ritual") : ""}</div><p class="ds">${x[11]}</p><p class="gf"><b>Good for:</b> ${GF[x[0]] || x[11]}</p><div class="inf">⏱ ${x[8]} · 🎯 ${x[9]} · ⌛ ${x[10]}</div></div>`;
   };
   const chip = (on, d, t) => `<button class="chip ${on ? "on" : ""}" aria-pressed="${on}" ${d}>${t}</button>`;
-  if (!pg.items.some((x) => x[0] == S.sd)) S.sd = null;
   return {
-    bar: pg.bar,
     side: `<div class="p"><div class="k">${a.t}</div>${sel.length ? `<p class="pk">${sel.join(" · ")}</p>` : ""}${a.note ? `<div class="note">${a.note}</div>` : ""}${fixed.length ? `<div class="k gap">Always ready</div><p class="pk">${fixed.map((x) => `${x.n} <i>(${x.from})</i>`).join(" · ")}</p>` : ""}</div><div class="p det" id="det"></div>`,
     body: `${A.length > 1 ? `<div class="chips">${A.map((q, i) => chip(q === a, `data-sk="${i}"`, `${q.t} ${(S.sel[q.k] || []).length}/${q.c + q.s}`)).join("")}</div>` : ""}<div class="tools">${find("spells")}<div class="row">${a.c ? `<span class="pill">Cantrips ${cnt(true)}/${a.c}${q("Cantrips")}</span>` : ""}${a.s ? `<span class="pill">${a.lab} ${cnt(false)}/${a.s}${q("Prepared spells")}</span>` : ""}<button class="nav" id="rcs">★ Recommended</button><button class="nav" id="cls" ${sel.length ? "" : "disabled"}>Clear list</button></div></div>
 <div class="tools"><div class="chips">${lvls.length > 1 ? chip(S.sl == "all", 'data-sl="all"', "All") + lvls.map((l) => chip(S.sl === l, `data-sl="${l}"`, l ? "Lv " + l : "Cantrips")).join("") : ""}</div><div class="chips">${["all", "attack", "heal", "support", "defense", "control", "utility"].map((t) => chip(S.sf == t, `data-sf="${t}"`, t == "all" ? "Any type" : cap(t))).join("")}</div></div>
-<div class="sg">${pg.items.map(card).join("") || `<p class="note none">No spells match${S.q ? ` “${esc(S.q)}”` : ""} here. Try another level or type.</p>`}</div>`,
+<div class="sg" data-pages="sp${a.k}">${list.map(card).join("") || `<p class="note none">No spells match${S.q ? ` “${esc(S.q)}”` : ""} here. Try another level or type.</p>`}</div>`,
     on() {
       // desktop cards are short, so the full text shows in the side panel
       hoverInfo(

@@ -3,9 +3,10 @@
 const DMG = "acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder",
   ROLL = new RegExp(`([+−-]\\d+) to hit|\\b\\d*d\\d+(?: ?[+−-] ?\\d+)?(?: (?:${DMG})\\b)?(?: plus \\d*d\\d+ (?:${DMG})\\b)?`, "gi"),
   num = (t) => +t.replace("−", "-").replace(/ /g, "");
-// Turns "+5 to hit" and "2d6 + 3 piercing" inside a text into buttons
+// Turns "+5 to hit" and "2d6 + 3 piercing" inside a text into buttons.
+// A roll to hit remembers the damage that follows it
 const rolls = (t, what) =>
-  t.replace(ROLL, (m, hit) => (hit ? `<button class="rl" data-roll="${esc(what)} attack" data-mod="${num(hit)}">${m}</button>` : `<button class="rl" data-dice="${m}" data-for="${esc(what)}">${m}</button>`));
+  t.replace(ROLL, (m, hit, i) => (hit ? `<button class="rl" data-roll="${esc(what)} attack" data-mod="${num(hit)}" data-then="${([...t.slice(i + m.length).matchAll(ROLL)][0] || [""])[0].replace(/.*to hit/, "")}">${m}</button>` : `<button class="rl" data-dice="${m}" data-for="${esc(what)}">${m}</button>`));
 let trayT, table;
 // The 3D dice (github.com/sarahRosannaBusch/dice, MIT) load once a character is ready to play
 const loadDice = () =>
@@ -14,7 +15,7 @@ const loadDice = () =>
       (f) =>
         new Promise((ok, no) => {
           const s = document.createElement("script");
-          s.src = `assets/dice/${f}.js?v=8`;
+          s.src = `assets/dice/${f}.js?v=9`;
           s.async = false; // in this order
           s.onload = ok;
           s.onerror = no;
@@ -72,9 +73,9 @@ async function throwDice(what, text, note = () => "", next = () => "") {
 document.addEventListener("click", (e) => {
   const r = e.target.closest("[data-roll], [data-dice]");
   if (!r) return;
-  const { roll, mod, dice, for: what } = r.dataset;
+  const { roll, mod, dice, then, for: what } = r.dataset;
   if (dice) throwDice(what, dice);
-  else throwD20(roll, +mod);
+  else throwD20(roll, +mod, then);
 });
 function throwD20(what, mod, then = "", extra = "") {
   const hit = / attack$/.test(what);
@@ -163,7 +164,8 @@ function castPop(x, a0, how, redo) {
       ...(z[13] ? [[z[1], "Ritual, 10 minutes longer", 1]] : []),
     ];
   let sel = Math.max(0, ways().findIndex((w) => (S.cast?.[n] ? w[1] == S.cast[n] : w[2] > 0)));
-  const draw = () => {
+  const toHit = (/[+−-]\d+ to hit/.exec(how) || [])[0],
+    draw = () => {
     const w = ways(),
       now = w[sel],
       k = now ? now[0] - z[1] : 0,
@@ -174,7 +176,7 @@ function castPop(x, a0, how, redo) {
         z[1]
           ? `<div class="cst"><span class="k">Cast with</span><div class="chips">${w.map(([, t, left, key], i) => `<button class="chip ${i == sel ? "on" : ""}" data-w="${i}" aria-pressed="${i == sel}" ${left > 0 || i == sel ? "" : "disabled"}>${t}${key ? ` <i>${Math.max(0, left)} left</i>` : ""}</button>`).join("") || "You don't have a slot big enough for this spell."}</div>${up && w.length ? `<p><b>Bigger slot:</b> ${up}</p>` : ""}<div class="row"><button class="cta" id="cgo" ${now && now[2] > 0 ? "" : "disabled"}>${now && now[2] <= 0 ? "None left" : "Cast"}</button></div></div>`
           : ""
-      }<div class="full">${text.trim().split("\n").map((p) => `<p>${rolls(p.replace(" | ", ": "), n)}</p>`).join("")}</div>`,
+      }<div class="full">${(toHit ? text.replace(/(spell attack|ranged attack roll)\b/, `$1 (${toHit})`) : text).trim().split("\n").map((p) => `<p>${rolls(p.replace(" | ", ": "), n)}</p>`).join("")}</div>`,
     );
     document.querySelectorAll("[data-w]").forEach((e) => (e.onclick = () => ((sel = +e.dataset.w), draw())));
     if ($("cgo"))
@@ -218,7 +220,9 @@ const UNIT = { "Font of Magic": "sorcery point", "Monk's Focus": "focus point", 
       go = (word, off) => `<button class="nav act" data-act="${esc(n)}" ${off ? "disabled" : ""}>${word}</button>`;
     if (n == "Wild Shape") return S.ws ? go("Return to normal form") : go("Wild Shape", left < 1);
     if (n == "Rage") return S.rage ? go("End rage") : go("Rage", left < 1);
-    return TRADES.includes(n) || cost(h, n, t) ? go("Use", U[n] && left < 1 && n != "Font of Magic") : "";
+    const c = cost(h, n, t);
+    if (c) return go("Use", (U[c[0]] || 0) - usedUp(c[0]) < c[1]);
+    return TRADES.includes(n) ? go("Use", U[n] && left < 1 && n != "Font of Magic") : "";
   };
 // What each trade offers: [heading, why not (if you can't), [[label, what it does]]]
 function trades(h, n, t, U, max) {
@@ -272,6 +276,14 @@ function act(h, n, t, U, redo) {
     flat = g.flatMap(([, no, o, total]) => o.map((x) => [...x.slice(0, 2), !no && x[2], x[3], x[4], total])),
     ready = flat.filter((x) => x[2]),
     many = flat.some((x) => x[5]);
+  // nothing to choose: just use it
+  if (flat.length == 1 && ready.length && !many) {
+    const c = cost(h, n, t),
+      did = flat[0][3]();
+    redo();
+    if (c) tell(`${n}: spent ${units(...c)}, ${(U[c[0]] || 0) - usedUp(c[0])} left.`);
+    return Promise.resolve(did).then(redo);
+  }
   let on = ready.length == 1 ? [flat.indexOf(ready[0])] : [];
   const sum = () => on.reduce((a, i) => a + flat[i][4], 0),
     draw = () => {

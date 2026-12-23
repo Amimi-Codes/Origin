@@ -194,6 +194,8 @@ function tune(x, a0, short) {
     const k = typed("radiant") || typed("fire");
     if (k) put(md("CHA"), k, once && z[9] == "Attack roll", `Once per turn, add ${md("CHA")} to the damage against one target.`);
   }
+  // "3d6 + 3" in the text: page 1 and the summary show the same + 3
+  if (z[1] && z[6] != "heal" && /^\d+d\d+$/.test(z[5])) out.add = num((new RegExp(`\\b${z[5]} ([+−] \\d+)`).exec(t) || [0, "0"])[1]);
   // notes go before "with a bigger slot"
   const [first, ...rest] = t.trim().split(/\n(?=<b>Using a Higher)/);
   out.text = [[first, ...notes].join(short || (notes.length && first.includes("\n")) ? "\n" : " "), ...rest].join("\n");
