@@ -340,7 +340,7 @@ function sheet() {
 <div class="rt">${spellBox()}<section class="cbx ft1"><h3>Class &amp; species features</h3><div class="fbody">${longer}</div></section></div></div></div>`;
   $("v").innerHTML =
     `<div class="spw shw noprint"><div class="col"><div class="p acts"><div class="idh"><div class="face">${picture}</div><div><h2>${esc(d.nm) || "Unnamed hero"}</h2><p>Level ${S.lv} ${who}<br>${BG[S.b][0]}${sub() ? " · " + sub() : ""}<br>Played by ${esc(d.pl)}</p></div></div>
-${PHONE.matches ? "" : '<div id="rests"></div>'}<button class="nav wide" data-st="2">${px("Anvil")}Edit Character</button><button class="cta" id="prt">View as PDF</button>
+${PHONE.matches ? "" : '<div id="rests"></div>'}<button class="nav wide" data-st="2" data-edit>${px("Anvil")}Edit Character</button><button class="cta" id="prt">View as PDF</button>
 <div class="k gap">Portrait</div><div class="chips"><button class="chip ${!S.img && !S.blank ? "on" : ""}" data-pic="art">Origin art</button><button class="chip ${S.img ? "on" : ""}" id="upl">Upload an image</button><button class="chip ${!S.img && S.blank ? "on" : ""}" data-pic="blank">Leave blank to draw</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div><p class="note" id="pmsg" role="status">${S.img ? "Using your image. It stays on your device." : ""}</p>
 ${PHONE.matches ? "" : `<div class="k gap">Bardic Tunes</div>${turntable()}`}${unmet().length ? `<p class="note">Check with your DM: ${unmet().join("; ")}.</p>` : ""}<div class="row end">${S.rand ? `<button class="nav" id="again">${DIE} Another hero</button>` : ""}<button class="nav" data-tav>◀ Back to the tavern</button></div></div></div>
 <div class="dash" id="dash"></div></div><div class="pages" id="pages" aria-hidden="true"></div>`;
@@ -539,7 +539,7 @@ function dash(list, a0, groups, U, dice) {
         m = a || a0,
         tn = tune(x, a0),
         n1 = z[5] ? dice(z) + (tn.add || (z[6] == "heal" && md(m) + tn.heal) ? sg(tn.add || md(m) + tn.heal) : "") : "",
-        how = [z[9] == "Attack roll" ? `${sg(PB + md(m))} to hit` : / save/.test(z[9]) ? `DC ${8 + PB + md(m)} ${z[9].replace(" save", "")}` : "", n1 && (z[6] == "heal" ? `heal ${n1}` : `${n == "Eldritch Blast" && S.lv > 4 ? (S.lv > 10 ? "3 × " : "2 × ") : ""}${n1} ${z[4] == "varies" ? "" : z[4]}`), tn.range].filter(Boolean).join(" · ");
+        how = [z[9] == "Attack roll" ? `${sg(PB + md(m))} to hit` : / save/.test(z[9]) ? `DC ${8 + PB + md(m)} ${z[9].replace(" save", "")}${n1 && halved(n) ? " (half)" : ""}` : "", n1 && (z[6] == "heal" ? `heal ${n1}` : `${n == "Eldritch Blast" && S.lv > 4 ? (S.lv > 10 ? "3 × " : "2 × ") : ""}${n1} ${z[4] == "varies" ? "" : z[4]}`), tn.range].filter(Boolean).join(" · ");
       hows[n] = how;
       return `<li><button data-sp="${esc(n)}" ${tip(`<b>${n}${z[7] ? " ★" : ""}</b><em>${z[1] ? "Level " + z[1] : "Cantrip"} · ${z[8]} · ${tn.range} · ${z[10]}</em>${z[11] || ""}<small>Click to read the full spell</small>`)}><span>${n}${z[7] ? "&nbsp;★" : ""}</span></button><em>${rolls(how, n)}</em>${z[1] ? `<button class="go1" data-sp="${esc(n)}" aria-label="Cast ${esc(n)}">Cast</button>` : ""}${/^free/.test(free) ? track("Free " + n, +(/free (\d)/.exec(free) || [0, 1])[1]) : ""}</li>`;
     };

@@ -883,7 +883,7 @@ const DICE = (function() {
         if (!growl) return;
         var src = sound.createBufferSource(), gain = sound.createGain();
         src.buffer = growl;
-        gain.gain.value = 0.8;
+        gain.gain.value = 0.6;
         src.connect(gain).connect(sound.destination);
         src.start();
     }
@@ -897,7 +897,7 @@ const DICE = (function() {
         var src = sound.createBufferSource(), gain = sound.createGain();
         src.buffer = clack;
         src.playbackRate.value = 0.9 + rnd() * 0.25;
-        gain.gain.value = Math.min(0.7, hit / 4000);
+        gain.gain.value = 0.75 * Math.min(0.7, hit / 4000);
         src.connect(gain).connect(sound.destination);
         src.start(0, [0.095, 0.195, 0.295][Math.floor(rnd() * 3)], 0.09);
     }
