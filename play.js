@@ -19,15 +19,15 @@ const rolls = (t, what, save = (/^DC \d+ [A-Z]{3}/.exec(t) || [""])[0]) => {
     return b;
   });
 };
-let trayT, table;
+let trayT, table, rigged = false;
 // The 3D dice (github.com/sarahRosannaBusch/dice, MIT) load once a character is ready to play
 const loadDice = () =>
   (loadDice.p ||= Promise.all(
-    ["three.min", "cannon.min", "teal", "dice"].map(
+    ["three.min", "cannon.min", "teal", "dice", "mimic"].map(
       (f) =>
         new Promise((ok, no) => {
           const s = document.createElement("script");
-          s.src = `assets/dice/${f}.js?v=10`;
+          s.src = `assets/dice/${f}.js?v=11`;
           s.async = false; // in this order
           s.onload = ok;
           s.onerror = no;
@@ -37,7 +37,8 @@ const loadDice = () =>
   ));
 // Throws real dice across the screen and reads the faces they land on.
 // Picks plain random numbers for anyone who asked for less motion, or without 3D
-async function throwReal(set) {
+// gold: the first die is the one that hits, in its own colours
+async function throwReal(set, gold) {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   try {
     if (calm) throw 0;
@@ -45,10 +46,14 @@ async function throwReal(set) {
     // the first throw waits for the sound, but never long
     await Promise.race([DICE.sound_on(), new Promise((ok) => setTimeout(ok, 1500))]);
     table ||= new DICE.dice_box($("felt"));
+    table.gold = gold;
     table.setDice(set.map((d) => "1d" + d).join("+"));
-    return await new Promise((ok) => table.start_throw(null, (r) => ok(r.result)));
+    const got = await new Promise((ok) => table.start_throw(rigged && (() => [1]), (r) => ok(r.result)));
+    // a natural 1 bites
+    if (set[0] == 20 && got[0] == 1) await mimic(table, table.dices[0], gold).catch(() => {});
+    return got;
   } catch (e) {
-    return set.map((d) => rnd(d) + 1);
+    return set.map((d, i) => (rigged && !i ? 1 : rnd(d) + 1));
   }
 }
 function clearDice() {
@@ -70,7 +75,7 @@ async function throwDice(what, text, note = () => "", { hit = null, save = "" } 
       return { d: +d, n: +n || 1, m: num(m || "0"), type: type || "" };
     }),
     dice = parts.flatMap((p) => Array(p.n).fill(p.d)),
-    got = await throwReal([...(hit == null ? [] : [20]), ...dice]),
+    got = await throwReal([...(hit == null ? [] : [20]), ...dice], hit != null || / attack$/.test(what)),
     d20 = hit == null ? 0 : got.shift(),
     // a critical hit throws the damage dice a second time
     more = d20 == 20 ? await throwReal(dice) : [];
@@ -354,7 +359,16 @@ function pickForm(redo) {
 // The rest buttons next to the character
 function rests(max, con, redo) {
   loadDice().catch(() => {});
-  $("rests").innerHTML = `<div class="rst"><button class="nav" id="srest">Short rest</button><button class="nav" id="lrest">Long rest</button></div>`;
+  $("rests").innerHTML = `<div class="rst"><button class="nav" id="srest">Short rest</button><button class="nav" id="lrest">Long rest</button><button class="nav wide" id="nat1">Test a natural 1</button></div>`;
+  // ponytail: for trying out the mimic. Delete this button and `rigged` once it's approved
+  $("nat1").onclick = async () => {
+    if (throwDice.busy) return;
+    rigged = true;
+    // a red ability check, then a gold attack, and so on
+    if ((rests.hit = !rests.hit)) await throwDice("Test check", "1d20+2", (n) => (n == 1 ? "Natural 1" : ""));
+    else await throwDice("Test attack", "1d8 + 3 slashing", undefined, { hit: 5 });
+    rigged = false;
+  };
   $("lrest").onclick = () => {
     normal();
     S.tk = {};

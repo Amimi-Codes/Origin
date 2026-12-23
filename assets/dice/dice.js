@@ -39,6 +39,7 @@ const DICE = (function() {
         },
         label_color: '#f6d27a', //numbers on dice
         dice_color: '#7a1222',
+        gold: ['#a3121f', '#d0b060'], //Origin: numbers and body of the die that rolls to hit
         ambient_light_color: 0xf0f0f0,
         spot_light_color: 0xefefef,
         desk_color: '#101010', //canvas background
@@ -278,7 +279,9 @@ const DICE = (function() {
                 y: rnd() * vec.x * 5 + inertia * vec.x,
                 z: 0
             };
-            var axis = { x: rnd(), y: rnd(), z: rnd(), a: rnd() };
+            // Origin: any starting angle is equally likely, so every face is too
+            var bell = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+            var axis = { x: bell(), y: bell(), z: bell(), a: bell() };
             vectors.push({ set: notation.set[i], pos: pos, velocity: velocity, angle: angle, axis: axis });
         }
         return vectors;
@@ -286,14 +289,14 @@ const DICE = (function() {
 
     that.dice_box.prototype.create_dice = function(type, pos, velocity, angle, axis) {
         var dice = threeD_dice['create_' + type]();
+        if (this.gold && !this.dices.length) dice.material = gold_material ||= new THREE.MeshFaceMaterial(
+                create_dice_materials(CONSTS.standart_d20_dice_face_labels, vars.scale / 2, 1.2, vars.gold));
         dice.castShadow = true;
         dice.dice_type = type;
         dice.body = new CANNON.RigidBody(CONSTS.dice_mass[type],
                 dice.geometry.cannon_shape, this.dice_body_material);
         dice.body.position.set(pos.x, pos.y, pos.z);
-        // Origin: any starting angle is equally likely, so every face is too
-        var bell = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
-        dice.body.quaternion.set(bell(), bell(), bell(), bell());
+        dice.body.quaternion.set(axis.x, axis.y, axis.z, axis.a);
         dice.body.quaternion.normalize();
         dice.body.angularVelocity.set(angle.x, angle.y, angle.z);
         dice.body.velocity.set(velocity.x, velocity.y, velocity.z);
@@ -483,7 +486,7 @@ const DICE = (function() {
     // PRIVATE FUNCTIONS
 
     // dice geometries
-    let threeD_dice = {};
+    let threeD_dice = {}, gold_material;
 
     threeD_dice.create_d4 = function() {
         if (!this.d4_geometry) this.d4_geometry = create_d4_geometry(vars.scale * 1.2);
@@ -541,7 +544,7 @@ const DICE = (function() {
         return new THREE.Mesh(this.d10_geometry, this.d100_material);
     }
     
-    function create_dice_materials(face_labels, size, margin) {
+    function create_dice_materials(face_labels, size, margin, [ink, body] = [vars.label_color, vars.dice_color]) {
         function create_text_texture(text, color, back_color) {
             if (text == undefined) return null;
             var canvas = document.createElement("canvas");
@@ -565,7 +568,7 @@ const DICE = (function() {
         var materials = [];
         for (var i = 0; i < face_labels.length; ++i)
             materials.push(new THREE.MeshPhongMaterial($t.copyto(vars.material_options,
-                        { map: create_text_texture(face_labels[i], vars.label_color, vars.dice_color) })));
+                        { map: create_text_texture(face_labels[i], ink, body) })));
         return materials;
     }
 
@@ -838,13 +841,24 @@ const DICE = (function() {
     }
     
     // Origin: one bounce of the recording for every time a die hits something
-    var sound, clack, mp3 = fetch('assets/dice/nc93322.mp3').then((r) => r.arrayBuffer());
+    var sound, clack, growl, get = (f) => fetch(f).then((r) => r.arrayBuffer()),
+        mp3 = get('assets/dice/nc93322.mp3'), mp3b = get('assets/sounds/mimic.mp3');
     mp3.catch(() => {});
+    mp3b.catch(() => {});
     that.sound_on = function() { // call from a click, or the browser stays silent
         if (!window.AudioContext) return;
         if (sound) return sound.resume();
         sound = new AudioContext();
+        mp3b.then((b) => sound.decodeAudioData(b)).then((b) => (growl = b)).catch(() => {});
         return mp3.then((b) => sound.decodeAudioData(b)).then((b) => (clack = b)).catch(() => {});
+    }
+    that.roar = function() { // the mimic, from rattle to bite
+        if (!growl) return;
+        var src = sound.createBufferSource(), gain = sound.createGain();
+        src.buffer = growl;
+        gain.gain.value = 0.8;
+        src.connect(gain).connect(sound.destination);
+        src.start();
     }
     function bounce(dice, now) {
         var v = dice.body.velocity, was = dice.was || v,
