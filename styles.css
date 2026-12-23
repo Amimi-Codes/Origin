@@ -3237,15 +3237,10 @@ select.in {
   color: var(--mute);
   box-shadow: none;
 }
-/* progress: blocks, like a health bar */
 .bar {
   height: 12px;
   border: 2px solid var(--ln);
   background: #170d0a;
-}
-.bar i {
-  background: repeating-linear-gradient(90deg, #eba84c 0 10px, #170d0a 10px 12px);
-  box-shadow: inset 0 3px 0 #ffd98a;
 }
 .st .s.on b {
   --fill: #eba84c;
@@ -3299,7 +3294,7 @@ select.in {
   flex: none;
   width: calc(34 * var(--s));
   height: calc(34 * var(--s));
-  background: url("assets/icons/icons.png?v=14") calc(var(--x) * -34 * var(--s)) calc(var(--y) * -34 * var(--s)) / calc(544 * var(--s)) auto;
+  background: url("assets/icons/icons.png?v=15") calc(var(--x) * -34 * var(--s)) calc(var(--y) * -34 * var(--s)) / calc(544 * var(--s)) auto;
   image-rendering: pixelated;
   vertical-align: middle;
 }
@@ -3400,7 +3395,7 @@ select.in {
   flex: none;
   width: calc(96 * var(--s));
   height: calc(96 * var(--s));
-  background: url("assets/icons/record.png?v=14") 0 0 / calc(2400 * var(--s)) 100%;
+  background: url("assets/icons/record.png?v=15") 0 0 / calc(2400 * var(--s)) 100%;
   image-rendering: pixelated;
   animation: spin 1.8s steps(24) infinite;
 }
@@ -3460,5 +3455,20 @@ select.in {
   .abt {
     gap: 5px;
     padding: 6px 12px;
+  }
+}
+/* the shop's top line: search, kind, gold left, fill in, clear */
+.tools #kind {
+  width: auto;
+  height: 36px;
+  margin: 0;
+  padding-block: 0;
+}
+@media (min-width: 901px) {
+  .tools:has(#kind) .find {
+    width: 150px;
+  }
+  .tools:has(#kind) .row {
+    margin-left: auto;
   }
 }

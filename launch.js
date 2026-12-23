@@ -67,7 +67,7 @@ let air,
   muted = false,
   song = {};
 const load = (f) =>
-  (noise[f] ||= fetch(`assets/sounds/${f}.mp3?v=14`)
+  (noise[f] ||= fetch(`assets/sounds/${f}.mp3?v=15`)
     .then((r) => r.arrayBuffer())
     .then((b) => air.decodeAudioData(b))
     .then((b) => ((noise[f] = b), music()))
@@ -119,14 +119,14 @@ if (window.AudioContext) {
 // ---- the record player on the summary: pick a tune, or lift the needle ----
 const TUNES = {
   tavern: ["The Tavern", "Lute and flute by the fire"],
-  adventure: ["The Long Road", "Strings and drums for setting out"],
+  adventure: ["The Long Road", "Flute and strings for setting out"],
   square: ["Festival Square", "Tambourine dance"],
   mystery: ["A Bard's Tale", "Quick lute, dark story"],
 };
 const deck = () => `<i class="rec1 ${muted ? "off" : ""}" aria-hidden="true"></i>`,
   turntable = () => `<button class="tt" data-music aria-haspopup="dialog" aria-label="Music: ${muted ? "muted" : TUNES[want][0]}. Change it">${deck()}<span><small>${muted ? "Music muted" : "Now playing"}</small><b>${TUNES[want][0]}</b><small>Click to change or mute</small></span></button>`;
 function jukebox() {
-  pop("Music", `<div class="jb">${deck()}<div>${Object.entries(TUNES).map(([k, [n, d]]) => `<button class="sc ${!muted && k == want ? "on" : ""}" data-tune="${k}" aria-pressed="${!muted && k == want}"><div class="sh"><b>${n}</b></div><p>${d}</p></button>`).join("")}<button class="nav wide" id="mute" aria-pressed="${muted}">${muted ? "Play music" : "Mute music"}</button></div></div>`);
+  pop("Bardic Tunes", `<div class="jb">${deck()}<div>${Object.entries(TUNES).map(([k, [n, d]]) => `<button class="sc ${!muted && k == want ? "on" : ""}" data-tune="${k}" aria-pressed="${!muted && k == want}"><div class="sh"><b>${n}</b></div><p>${d}</p></button>`).join("")}<button class="nav wide" id="mute" aria-pressed="${muted}">${muted ? "Play music" : "Mute music"}</button></div></div>`);
   const set = (tune, off) => {
     want = tune;
     muted = off;

@@ -279,7 +279,7 @@ def finish(name, mix, secs, wet, level):
 
 
 def adventure():
-    """a party setting out on a long road: a fiddler starts, the whole string section joins, D major"""
+    """a party setting out on a long road: a flute and a fiddler start, the whole string section joins, D major"""
     beat = 60 / 112
     a = """D4 1.5, E4 .5, F#4 1, A4 1 | A4 2.5, G4 .5, F#4 1 | G4 1.5, F#4 .5, E4 1, G4 1 | D4 3, D4 .5, E4 .5
     | F#4 1.5, G4 .5, A4 1, B4 1 | D5 2, B4 1, G4 1 | """
@@ -300,6 +300,7 @@ def adventure():
     quick, cellos = Players(S + "Viola Section/spic", "v2"), Players(S + "Cello Section/spic", "v2", ring=0.2)
     violas = bowed(Players(S + "Viola Section/susvib", "v[23]", ring=0.25), quick, 0.3)
     low = bowed(Players(S + "Cello Section/susvib", "v3", ring=0.25), cellos, 0.4)
+    flute = Players("Woodwinds/Flute/susvib", "v1", ring=0.2)
     basses, strings = Players(S + "Solo Contrabass/Pizz", "v1|v3", ring=0.5), Lute()
     G = "VSCO 1 Percussion/drums/other/ethnic/giant/"
     war, tap = Hits(G + "mallet/*_f_*", G + "mallet/*_ff_*"), Hits(G + "sticks/*_f_*", G + "sticks/*_mf_*")
@@ -308,7 +309,9 @@ def adventure():
     top = np.argmax(np.convolve(np.abs(swell.takes[0]), np.ones(2000), "same")) / SR
     for part, (tune, counter, chords) in enumerate(form):
         at = part * 32 * beat
-        play(mix, tune, beat, solo, 0.62 if part == 0 else 0.28, -0.15, at)
+        play(mix, tune, beat, solo, 0.4 if part == 0 else 0.28, -0.15, at)
+        # the flute leads at first, then sings the other line above the strings, then soars over the tune
+        play(mix, counter if part == 1 else tune, beat, lambda f, d: flute(f * 2, d), (0.55, 0.45, 0.42, 0.46)[part], 0.15, at)
         play(mix, counter, beat, violas, 0.4 if part else 0.26, 0.45, at)
         play(mix, counter, beat, lambda f, d: low(f / 2, d), 0.34 if part else 0.22, 0.3, at)
         if part:
@@ -320,10 +323,10 @@ def adventure():
         for i, c in enumerate(chords.split()):
             t0, n = at + i * 4 * beat, [hz(x) for x in ch[c].split()]
             for t, j in ((0, 0), (2, 1), (3, 0)):  # basses walk
-                put(mix, t0 + t * beat, basses(n[j], 0.8), 0.8 if t == 0 else 0.55, 0.1)
-            for t, down in ((0, 1), (1, 1), (1.5, 0), (2, 1), (3, 1), (3.5, 0)):  # a lute strums along the road
+                put(mix, t0 + t * beat, basses(n[j], 0.8), 0.55 if t == 0 else 0.36, 0.1)
+            for t, down in ((0, 1), (2, 1), (3.5, 0)):  # a lute, well in the background
                 for k, f in enumerate(n[1:] if down else n[:1:-1]):
-                    put(mix, t0 + t * beat + k * 0.013, strings(f * 2, 0.5), 0.15 if down else 0.09, -0.55)
+                    put(mix, t0 + t * beat + k * 0.013, strings(f, 0.7), 0.05 if down else 0.03, -0.55)
             if part:
                 for k, j in enumerate((0, 0, 2, 0, 1, 0, 2, 1)):  # cellos drive in eighths
                     put(mix, t0 + k * beat / 2, cellos(n[j], 0.2), 0.5 if k % 4 == 0 else 0.34, 0.35)
@@ -341,7 +344,7 @@ def adventure():
             if i == 7:  # a drum run into the next part
                 for k in range(8):
                     put(mix, t0 + (2 + k / 4) * beat, tap(0.6), 0.2 + 0.06 * k, -0.4 + k * 0.1)
-    finish("adventure", mix, 1.6, 0.3, 0.9)
+    finish("adventure", mix, 1.6, 0.3, 0.72)
 
 
 def square():

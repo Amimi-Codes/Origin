@@ -239,8 +239,7 @@ function abilities() {
   add("Metamagic", from("meta", META));
   add("Eldritch invocations", from("inv", INVO));
   add("Maneuvers", from("man", MANEUVERS));
-  const mas = [...new Set(attacks().map((w) => w.mas).filter(Boolean))];
-  add("Weapon mastery", mas.map((m) => [m, cap(MAST[m]) + "."]));
+  add("Weapon mastery", attacks().filter((w) => w.mas).map((w) => [w.n, `${w.mas}: ${MAST[w.mas]}.`]));
   add("Feats", [...originFeats().map(([, f]) => [f, text(ORIGIN, f)]), ...genFeats().map(([k, f]) => [f, GEN.find((g) => g[0] == f)[2] + (f == "Elemental Adept" && O(k + "t")[0] ? ` Yours is ${O(k + "t")[0].toLowerCase()}.` : "")])]);
   const res = x.n == "Dwarf" ? "" : x.r || (/Dragonborn|Tiefling/.test(x.n) && l.r) || "",
     dark = l.n == "Drow" ? 120 : x.dv;
@@ -336,14 +335,14 @@ function sheet() {
 <section class="cbx"><h3>Hit points</h3><p>Max <b>${maxHP()}</b> &nbsp; Temporary: ______</p><div class="cur">Current</div><p>Hit dice (d${c[4].slice(1, 3).trim()})${dots(S.lv) || ""}${S.lv > 8 ? "" : ""}</p></section>
 <section class="cbx"><h3>Death saves</h3><p>Successes <span class="dot">○○○</span><br>Failures &nbsp;<span class="dot">○○○</span></p></section>
 <section class="cbx"><p>Proficiency bonus <b>${sg(PB)}</b><br>Passive Perception <b>${10 + skillMod("Perception")}</b><br>Heroic Inspiration <span class="dot">☐</span><br>Potions of Healing <span class="dot">○○○</span></p></section>
-<section class="cbx"><h3>Weapons</h3>${attacks(kit).map((w) => `<p class="wp"><b>${w.n}</b> ${sg(w.hit)} · <strong>${w.dmg} ${w.type}</strong>${w.rng ? ` (${w.rng})` : ""}${w.mas ? ` · <i>${w.mas}</i>` : ""}</p>`).join("") || "<p>________________</p>"}${attacksPer() > 1 ? `<p class="key">${attacksPer()} attacks per Attack action</p>` : ""}</section></div>
+<section class="cbx"><h3>Weapons</h3>${attacks(kit).map((w) => `<p class="wp"><b>${w.n}</b> ${sg(w.hit)} · <strong>${w.dmg} ${w.type}</strong>${w.rng ? ` (${w.rng})` : ""}</p>`).join("") || "<p>________________</p>"}${attacksPer() > 1 ? `<p class="key">${attacksPer()} attacks per Attack action</p>` : ""}</section></div>
 <section class="cbx mid"><h3>Saving throws</h3><ul class="ln">${AB.map((a) => `<li><span><u>${saveProfs().includes(a) ? "●" : "○"}</u> ${a}</span><b>${sg(saveMod(a))}</b></li>`).join("")}</ul><h3>Skills</h3><ul class="ln">${SKL.map(([n]) => `<li><span><u>${experts().has(n) ? "◆" : allSkills().includes(n) ? "●" : "○"}</u> ${n}</span><b>${sg(skillMod(n))}</b></li>`).join("")}</ul><p class="key">○ Untrained: ability modifier only.<br>● Proficient: ${sg(PB)} is added.${experts().size ? `<br>◆ Expertise: ${sg(PB * 2)} is added.` : ""}<br>Bonuses are already in the numbers.</p></section>
 <div class="rt">${spellBox()}<section class="cbx ft1"><h3>Class &amp; species features</h3><div class="fbody">${longer}</div></section></div></div></div>`;
   $("v").innerHTML =
     `<div class="spw shw noprint"><div class="col">${steps()}<div class="p acts"><div class="idh"><div class="face">${picture}</div><div><h2>${esc(d.nm) || "Unnamed hero"}</h2><p>Level ${S.lv} ${who}<br>${BG[S.b][0]}${sub() ? " · " + sub() : ""}<br>Played by ${esc(d.pl)}</p></div></div>
 ${PHONE.matches ? "" : '<div id="rests"></div>'}<button class="cta" id="prt">View as PDF</button>
 <div class="k gap">Portrait</div><div class="chips"><button class="chip ${!S.img && !S.blank ? "on" : ""}" data-pic="art">Origin art</button><button class="chip ${S.img ? "on" : ""}" id="upl">Upload an image</button><button class="chip ${!S.img && S.blank ? "on" : ""}" data-pic="blank">Leave blank to draw</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div><p class="note" id="pmsg" role="status">${S.img ? "Using your image. It stays on your device." : ""}</p>
-${PHONE.matches ? "" : `<div class="k gap">Music</div>${turntable()}`}${unmet().length ? `<p class="note">Check with your DM: ${unmet().join("; ")}.</p>` : ""}<div class="row end">${S.rand ? `<button class="nav" id="again">${DIE} Another hero</button>` : ""}${PHONE.matches ? "" : '<button class="nav" data-tav>◀ Back to the tavern</button>'}</div></div></div>
+${PHONE.matches ? "" : `<div class="k gap">Bardic Tunes</div>${turntable()}`}${unmet().length ? `<p class="note">Check with your DM: ${unmet().join("; ")}.</p>` : ""}<div class="row end">${S.rand ? `<button class="nav" id="again">${DIE} Another hero</button>` : ""}${PHONE.matches ? "" : '<button class="nav" data-tav>◀ Back to the tavern</button>'}</div></div></div>
 <div class="dash" id="dash"></div></div><div class="pages" id="pages" aria-hidden="true"></div>`;
   dash(list, a0, groups, U, dice);
   // ---- lay out the pages ----
@@ -547,7 +546,7 @@ function dash(list, a0, groups, U, dice) {
   // weapons: the beast's own attacks take their place while transformed
   const arms = b ? [] : attacks(kit),
     n2 = attacksPer(),
-    armRow = (w) => `<li class="arm">${px(w.n)}<span><b>${w.n}</b><small>${[w.rng || "Melee", w.mas && `<i tabindex="0" ${tip(`<b>${w.mas}</b>On a hit, ${MAST[w.mas]}.`)}>${w.mas}</i>`].filter(Boolean).join(" · ")}</small></span><em>${rolls(`${sg(w.hit)} to hit · ${w.dmg} ${w.type}`, w.n)}</em></li>`;
+    armRow = (w) => `<li class="arm">${px(w.n)}<span><b>${w.n}</b><small>${w.rng || "Melee"} · ${cap(w.type)}</small></span><em>${rolls(`${sg(w.hit)} to hit · ${w.dmg} ${w.type}`, w.n).replace(` ${w.type}</`, "</")}</em></li>`;
   // big sections fold up on phones, and stay how you left them
   const open = (S.open = S.open || { "Ability scores": true }),
     sec = (t, n, html) => (PHONE.matches ? `<details data-sec="${t}" ${open[t] ? "open" : ""}><summary><h3>${t}</h3><span>${n}</span></summary>${html}</details>` : `<h3>${t}</h3>${html}`),
