@@ -1,0 +1,8 @@
+# Browsers check for new scripts and styles on every visit (quick: unchanged
+# files aren't downloaded again), so an update never mixes with old files
+<FilesMatch "\.(js|css)$">
+  <IfModule mod_expires.c>
+    ExpiresActive Off
+  </IfModule>
+  Header set Cache-Control "no-cache"
+</FilesMatch>
