@@ -155,10 +155,10 @@ def stout(h,soft):
     if soft: # the muscles are smoothed away, the outline stays
         k=np.clip(cv2.distanceTransform((a>.5).astype(np.uint8),cv2.DIST_L2,5)/16-.4,0,1);m=blur(a,16);k*=.6;g=g*(1-k)+(blur(g*a,16)/np.maximum(m,.01)*.6+REF*.95*.4)*k
     q=lambda z:cv2.remap(z.astype(f),mx.astype(f),my,cv2.INTER_CUBIC);return q(g),q(a).clip(0,1)
-def side(a,z,soft=0,far=636):
+def side(a,z,soft=0,far=636,start=745):
     """the outline of one side of a body, from under the jaw to where it leaves the picture: points [out from the middle, down]"""
     P=[]
-    for y in range(745,1280,2):
+    for y in range(start,1280,2):
         q=np.where(a[y]>.5)[0];P.append((abs((q[0] if z<0 else q[-1])-CX),y))
         if P[-1][0]>=far: break
     P=np.array(P,float);d=np.r_[0,np.hypot(*np.diff(P,axis=0).T)].cumsum();t=np.arange(0,d[-1],2.);P=np.c_[np.interp(t,d,P[:,0]),np.interp(t,d,P[:,1])]
@@ -261,7 +261,14 @@ def garment(n,body0):
     m=cv2.morphologyEx(close(m,9),cv2.MORPH_OPEN,EL(7));k,L,S,_=cv2.connectedComponentsWithStats(m);m=np.isin(L,[i for i in range(1,k) if S[i,4]>.04*S[1:,4].max()]);m=holes(m,60000 if n[0]=='a' else 4000)
     if n=='c_noble': # a clean edge inside the collar
         e=(m>.5)&~((np.abs(xx-CX)<175)&(yy>898)&(lum(blur(im,1.5))<92)&(cv2.distanceTransform((m>.5).astype(np.uint8),cv2.DIST_L2,5)<9));e=np.clip((blur(e,3.2)-.5)*5+.5,0,1);m=np.where((np.abs(xx-CX)<175)&(yy>898),e,m)
-    a=np.clip(blur(m,1.2)*1.5-.35,0,1);return soft_cloth(im),np.minimum(a,np.maximum(solid(im),cv2.erode(m.astype(np.uint8),EL(9))))
+    a=np.clip(blur(m,1.2)*1.5-.35,0,1);a=np.minimum(a,np.maximum(solid(im),cv2.erode(m.astype(np.uint8),EL(9))))
+    return bare_fur(im.astype(f),a) if n=='a_fur' else (soft_cloth(im),a)
+def bare_fur(im,a):
+    """the fur without the painted neck beside it, or the white paper between its tips"""
+    v,sat=lum(im),im.max(2)-im.min(2);P=(np.array([(610,700),(630,712),(640,726),(660,751),(700,777),(706,803),(688,825),(640,845),(610,850)])/K+[X0,Y0]).astype(np.int32)
+    skin=cv2.fillPoly(np.zeros((1280,1280),np.uint8),[P],1).astype(f);a=a*(1-blur(skin,.8)*np.clip((blur(v,.8)-34)/30,0,1))
+    d=cv2.distanceTransform((a>.5).astype(np.uint8),cv2.DIST_L2,5);tip=(d<26)*(yy<1010)*np.clip((v-85)/50,0,1)*np.clip((52-sat)/20,0,1);im=im*(1-tip[...,None])+f([30,42,56])*tip[...,None]
+    return im.astype(f),a.astype(f)
 # ---- casual clothes, cut from the painted cloak's cloth and the painted shirt's collar and laces
 bzr=lambda P:np.concatenate([((1-q)**3*np.array(a)+3*(1-q)**2*q*np.array(b)+3*(1-q)*q*q*np.array(c)+q**3*np.array(d)) for (a,b,c,d) in P for q in [np.linspace(0,1,40)[:,None]]])
 ramp=lambda a,lo,hi:np.clip((a-lo)/(hi-lo),0,1)
@@ -426,6 +433,7 @@ if __name__=='__main__':
         if e: ex[e][int(''.join(c for c in k if c.isdigit()))]=v
         else: bx[k]=v
     names={p:[n for n,_ in L] for p,L in PARTS.items()};names['head']=['Oval','Round','Square','Long','Heart','Diamond']
-    for k in('iris','dragon','dhorns'): names[k]=op[k]
+    for k in op:
+        if k not in names: names[k]=op[k] # the dragons', made by dragonParts.py
     d=lambda v:json.dumps(v,separators=(',',':'))
-    open(OUT+'/parts.js','w').write('// made by human.py\nconst PARTS='+d(names)+',\n  BOX='+d(bx)+',\n  WIDE='+d(ex['wide'])+',\n  ROOT='+d(ex['root'])+',\n  CROWN='+d(ex['crown'])+',\n  FIT='+d(ft)+',\n  CUT='+d(old['cut'])+';\n')
+    open(OUT+'/parts.js','w').write('// made by human.py\nconst PARTS='+d(names)+',\n  BOX='+d(bx)+',\n  WIDE='+d(ex['wide'])+',\n  ROOT='+d(ex['root'])+',\n  CROWN='+d(ex['crown'])+',\n  FIT='+d(ft)+',\n  CUT='+d({**{k:v for k,v in gr('CUT').items() if k[0]=='d'},**old['cut']})+';\n')

@@ -21,6 +21,9 @@ PARTS.eyes = LIDS.map((e) => e[0]);
 Object.assign(PARTS, {
   shadow: ["Soft lid", "Smoky", "Winged", "Cut crease", "Sunset", "Under-eye"],
   liner: ["Thin", "Wing", "Cat eye", "Kohl", "Fae dots"],
+  dsnout: ["Natural", "Short", "Long", "Hooked", "Upturned", "Deep"],
+  djaw: ["Natural", "Strong", "Pointed", "Small", "Underbite", "Heavy"],
+  deye: ["Slit", "Round", "Glowing"],
   lips: ["Sheer", "Matte", "Glossy", "Dark edge"],
   blush: ["Cheeks", "Sun-kissed", "Draped", "Contour", "Cold nose"],
 });

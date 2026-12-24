@@ -22,9 +22,9 @@ const $ = (id) => document.getElementById(id),
   },
   // [part, heading, can be left off, colour, crop: x, y, size]
   TABS = {
-    Base: [["head", "Face shape", 0, "skin", 252, 205, 520], ["dragon", "Head shape", 0, "skin", 90, 60, 900], ["dhorns", "Horns", 1, "horn", 0, 0, 800], ["neck", "Neck and shoulders", 0, "", 80, 180, 844], ["ears", "Ears", 0, "", 220, 295, 300], ["eyes", "Eyes", 0, "", 357, 380, 155], ["iris", "Pupils and eye colour", 0, "eye", 545, 410, 90], ["brows", "Eyebrows", 1, "", 352, 300, 320], ["nose", "Nose", 0, "", 422, 440, 180], ["mouth", "Mouth, fangs and tusks", 0, "", 397, 495, 230], ["horns", "Horns", 1, "horn", 192, 0, 640], ["aura", "Halo", 1, "aurac", 0, 0, 1024]],
+    Base: [["head", "Face shape", 0, "skin", 252, 205, 520], ["dragon", "Head shape", 0, "skin", 90, 60, 900], ["dsnout", "Snout", 0, "", 400, 270, 440], ["djaw", "Jaw", 0, "", 360, 300, 440], ["deye", "Eyes", 0, "eye", 500, 330, 150], ["dhorns", "Horns", 1, "horn", 0, 0, 800], ["dcrest", "Crest", 1, "dcrestc", 120, 10, 700], ["dbrow", "Nose and brow", 1, "", 380, 200, 440], ["dcheek", "Cheeks", 1, "dcheekc", 160, 200, 600], ["dchin", "Chin", 1, "dchinc", 380, 400, 480], ["neck", "Neck and shoulders", 0, "", 80, 180, 844], ["ears", "Ears", 0, "", 220, 295, 300], ["eyes", "Eyes", 0, "", 357, 380, 155], ["iris", "Pupils and eye colour", 0, "eye", 545, 410, 90], ["brows", "Eyebrows", 1, "", 352, 300, 320], ["nose", "Nose", 0, "", 422, 440, 180], ["mouth", "Mouth, fangs and tusks", 0, "", 397, 495, 230], ["horns", "Horns", 1, "horn", 192, 0, 640], ["aura", "Halo", 1, "aurac", 0, 0, 1024]],
     Hair: [["top", "Hairstyle", 1, "hair", 62, 0, 900], ["bangs", "Bangs", 1, "", 302, 180, 420], ["sides", "Side locks and braids", 1, "", 172, 200, 680], ["beard", "Facial hair", 1, "", 242, 360, 540]],
-    Cosmetics: [["shadow", "Eyeshadow", 1, "shadowc", 357, 380, 155], ["liner", "Eyeliner", 1, "linerc", 357, 380, 155], ["blush", "Blush and contour", 1, "blushc", 312, 330, 400], ["lips", "Lipstick", 1, "lipc", 422, 520, 180], ["detail", "Skin details", 1, "dc", 292, 240, 440], ["mark", "Markings", 1, "ink", 292, 240, 440], ["scar", "Scars", 1, "", 352, 320, 360]],
+    Cosmetics: [["shadow", "Eyeshadow", 1, "shadowc", 357, 380, 155], ["liner", "Eyeliner", 1, "linerc", 357, 380, 155], ["blush", "Blush and contour", 1, "blushc", 312, 330, 400], ["lips", "Lipstick", 1, "lipc", 422, 520, 180], ["detail", "Skin details", 1, "dc", 292, 240, 440], ["mark", "Markings", 1, "ink", 292, 240, 440], ["scar", "Scars", 1, "", 352, 320, 360], ["dmark", "Scale markings", 1, "dmarkc", 160, 130, 720], ["dscar", "Scars", 1, "", 330, 240, 480]],
     Extras: [["hairpiece", "Hair pieces", 1, "hairpiecec", 252, 20, 520], ["earrings", "Earrings", 1, "earringsc", 285, 450, 220], ["neckwear", "Necklaces", 1, "neckwearc", 212, 424, 600], ["eyewear", "Eyewear", 1, "eyewearc", 322, 280, 380], ["piercing", "Piercings", 1, "piercingc", 417, 375, 280]],
     Outfit: [["cloth", "Clothes and armor", 1, "clothc", 80, 180, 844], ["bg", "Backdrop", 1, "", 0, 0, 1024]],
   },
@@ -33,12 +33,13 @@ const $ = (id) => document.getElementById(id),
   GEMS = { hairpiece: [1, 2, 3], earrings: [3], neckwear: [3, 4, 5] },
   // the colour some clothes start in, when it is not the one they were painted in
   WORN = { 9: "#d8cdb4", 10: "#8a4a2c", 11: "#2f4160" },
-  COLLAR = [1, 2, 3, 4, 9, 11], // clothes that also show behind the neck
+  COLLAR = [1, 2, 3, 4, 6, 9, 11], // clothes that also show behind the neck
   EXTRA = ["hairpiece", "earrings", "neckwear", "eyewear", "piercing"],
   // parts only some species have
-  ONLY = { horns: ["Tiefling"], dragon: ["Dragonborn"], dhorns: ["Dragonborn"], aura: ["Aasimar"] },
+  ONLY = { horns: ["Tiefling"], aura: ["Aasimar"] },
   // and what a dragonborn's painted head already comes with
-  SCALED = ["dragon", "dhorns", "eyecolour", "neckwear", "cloth", "bg"],
+  GROWN = ["dragon", "dsnout", "djaw", "deye", "dhorns", "dcrest", "dbrow", "dcheek", "dchin", "dmark", "dscar"],
+  SCALED = [...GROWN, "neckwear", "cloth", "bg"],
   BG = { Map: "", Parchment: "#e6d5ae", Navy: "#2f4160", Moss: "#5d7258", Rust: "#96492c", Brass: "#a9843c" },
   // everyone starts bald, with nothing on
   BASE = { head: 1, ears: 1, neck: 2, eyes: 1, iris: 1, brows: 2, nose: 1, mouth: 1, bg: 1, skin: COL.skin[2], hair: COL.hair[2], eye: COL.eye[3], horn: COL.horn[0], ink: COL.ink[0], white: COL.white[0], dc: "", clothc: "", trimc: "", aurac: "", shadowc: "#8a3f56", linerc: "#17101a", lipc: "#a8323e", blushc: "" },
@@ -54,7 +55,7 @@ const $ = (id) => document.getElementById(id),
     Goliath: { ears: [1], head: [3, 4], skin: [13, 14, 9, 23], nose: [7, 8, 1], brows: [7, 2], eyes: [11, 3, 1], mouth: [8, 1, 3], neck: [4, 3], ink: [1, 0] },
     Orc: { ears: [2, 3], head: [3, 4], skin: [11, 10, 12, 13], nose: [8, 7], brows: [7, 5], eyes: [11, 3, 8], hair: [0, 1, 9], mouth: [15, 14], neck: [4, 3], ink: [1, 2, 3] },
     Tiefling: { beards: 0.2, ears: [3, 6, 2], horns: [2, 4, 3, 5, 1, 6], head: [6, 1, 5, 4], skin: [18, 19, 16, 22, 14, 4], eye: [10, 2, 8, 9], iris: [4, 7, 1], white: [1, 1, 0, 2], horn: [0, 1, 4], hair: [0, 1, 10, 14], mouth: [12, 13, 11, 16, 2], brows: [4, 1, 7], eyes: [2, 5, 8, 1], nose: [1, 5, 2] },
-    Dragonborn: { dragon: [1, 2], dhorns: [1, 2, 3], skin: [19, 25, 22, 12, 24, 21, 23, 14, 5], horn: [0, 1, 3], eye: [2, 8, 10, 5] },
+    Dragonborn: { dragon: [1, 2], dsnout: [1], djaw: [1], deye: [1], dhorns: [1], skin: [19, 25, 22, 12, 24, 21, 23, 14, 5], horn: [0, 1, 3], eye: [2, 8, 10, 5] },
     Aasimar: { beards: 0, ears: [1, 2], skin: [4, 0, 1, 6, 7, 23], eye: [10, 9, 5], iris: [1, 7], hair: [6, 7, 8], head: [1, 5, 6], mouth: [1, 2, 9] },
   },
   // a dragonborn's scales start in their ancestry's colour
@@ -66,6 +67,12 @@ for (const p of EXTRA) {
   COL[p + "g"] = ["", ..."#b3202c #2f56c0 #1f8a5a #7a3fb0 #e08ab0 #e8a030 #3fb0b8 #f0ecf4 #1f1a22".split(" ")];
   BASE[p + "c"] = BASE[p + "g"] = "";
 }
+for (const c of ["dcrestc", "dcheekc", "dchinc"]) {
+  COL[c] = ["", ..."#4a4048 #e8dcc0 #a8332f #c9702a #d9a83e #5f7f52 #3a8a94 #3f66b0 #7a4a96 #dfe3ea".split(" ")];
+  BASE[c] = "";
+}
+COL.dmarkc = "#1f1a22 #e8dcc0 #a8332f #d9782a #e0b040 #5f8f52 #4fc0c8 #3f66b0 #8a4fb0 #e08ab0".split(" ");
+BASE.dmarkc = COL.dmarkc[0];
 COL.aurac = ["", ..."#f0c860 #f4f0e8 #7ab8f0 #a880f0 #e87ab0 #f07a40 #70d090 #d84050".split(" ")];
 let s = BASE,
   past = [],
@@ -141,13 +148,10 @@ const dye = (n, c) =>
 const tailored = (n, neck) =>
   keep(["cut", n, neck] + "", async () => {
     const a = await flat(n),
-      [from, to] = [sheet(1024), sheet(1024)].map((c) => c.getContext("2d", { willReadFrequently: true })),
-      N = 33, // the move is worked out on a grid, 32 pixels apart
-      grid = new Float32Array(N * N * 2),
+      c = sheet(1024),
       points = CUT[neck].flatMap((side, i) => side.map(([x, y, u, w]) => (i ? [CX + x, y, u - x, w - y] : [CX - x, y, x - u, w - y])));
-    from.drawImage(a.i, a.x, a.y);
-    for (let i = 0; i < N * N; i++) {
-      const [x, y] = [(i % N) * 32, ((i / N) | 0) * 32];
+    c.getContext("2d").drawImage(a.i, a.x, a.y);
+    return bend(c, (x, y) => {
       let [dx, dy, all] = [0, 0, 0];
       for (const [px, py, mx, my] of points) {
         const w = ((x - px) ** 2 + (y - py) ** 2 + 220) ** -1.5;
@@ -155,33 +159,39 @@ const tailored = (n, neck) =>
         dy += w * my;
         all += w;
       }
-      grid[2 * i] = dx / all;
       // there's no cloth below the page: so it's stretched from the shoulder down, and on low shoulders gathered a little
       const top = Math.min(900, Math.max(...CUT[neck][+(x > CX)].filter(([px], j) => !j || px <= Math.abs(x - CX)).map((q) => q[1])));
-      grid[2 * i + 1] = (dy / all) * (1 - Math.min(1, Math.max(0, (y - top) / (1024 - top))) * (dy > 0 ? 1 : 0.6));
-    }
-    const src = from.getImageData(0, 0, 1024, 1024).data,
-      out = to.createImageData(1024, 1024),
-      d = out.data,
-      inside = (q) => Math.min(1022, Math.max(0, q));
-    for (let y = 0, k = 0; y < 1024; y++)
-      for (let x = 0; x < 1024; x++, k += 4) {
-        const g = 2 * ((y >> 5) * N + (x >> 5)),
-          [u, w] = [(x & 31) / 32, (y & 31) / 32],
-          move = (j) => (grid[g + j] * (1 - u) + grid[g + 2 + j] * u) * (1 - w) + (grid[g + 2 * N + j] * (1 - u) + grid[g + 2 * N + 2 + j] * u) * w,
-          [sx, sy] = [inside(x + move(0)), inside(y + move(1))],
-          [ix, iy] = [sx | 0, sy | 0],
-          [fx, fy] = [sx - ix, sy - iy],
-          p = (iy * 1024 + ix) * 4,
-          q = [(1 - fx) * (1 - fy) * src[p + 3], fx * (1 - fy) * src[p + 7], (1 - fx) * fy * src[p + 4099], fx * fy * src[p + 4103]],
-          alpha = q[0] + q[1] + q[2] + q[3];
-        if (!alpha) continue;
-        for (let i = 0; i < 3; i++) d[k + i] = (q[0] * src[p + i] + q[1] * src[p + 4 + i] + q[2] * src[p + 4096 + i] + q[3] * src[p + 4100 + i]) / alpha;
-        d[k + 3] = alpha;
-      }
-    to.putImageData(out, 0, 0);
-    return { i: to.canvas, x: 0, y: 0 };
+      return [dx / all, (dy / all) * (1 - Math.min(1, Math.max(0, (y - top) / (1024 - top))) * (dy > 0 ? 1 : 0.6))];
+    });
   });
+// A page with everything on it moved: from(x, y) says how far away the thing that lands there was
+function bend(page, from) {
+  const N = 33, // worked out on a grid, 32 pixels apart
+    grid = new Float32Array(N * N * 2),
+    to = sheet(1024).getContext("2d"),
+    src = page.getContext("2d").getImageData(0, 0, 1024, 1024).data,
+    out = to.createImageData(1024, 1024),
+    d = out.data,
+    inside = (q) => Math.min(1022, Math.max(0, q));
+  for (let i = 0; i < N * N; i++) grid.set(from((i % N) * 32, ((i / N) | 0) * 32), 2 * i);
+  for (let y = 0, k = 0; y < 1024; y++)
+    for (let x = 0; x < 1024; x++, k += 4) {
+      const g = 2 * ((y >> 5) * N + (x >> 5)),
+        [u, w] = [(x & 31) / 32, (y & 31) / 32],
+        move = (j) => (grid[g + j] * (1 - u) + grid[g + 2 + j] * u) * (1 - w) + (grid[g + 2 * N + j] * (1 - u) + grid[g + 2 * N + 2 + j] * u) * w,
+        [sx, sy] = [inside(x + move(0)), inside(y + move(1))],
+        [ix, iy] = [sx | 0, sy | 0],
+        [fx, fy] = [sx - ix, sy - iy],
+        p = (iy * 1024 + ix) * 4,
+        q = [(1 - fx) * (1 - fy) * src[p + 3], fx * (1 - fy) * src[p + 7], (1 - fx) * fy * src[p + 4099], fx * fy * src[p + 4103]],
+        alpha = q[0] + q[1] + q[2] + q[3];
+      if (!alpha) continue;
+      for (let i = 0; i < 3; i++) d[k + i] = (q[0] * src[p + i] + q[1] * src[p + 4 + i] + q[2] * src[p + 4096 + i] + q[3] * src[p + 4100 + i]) / alpha;
+      d[k + 3] = alpha;
+    }
+  to.putImageData(out, 0, 0);
+  return { i: to.canvas, x: 0, y: 0 };
+}
 // New colours for a painted thing: main for metal, leather and trim, gem for whatever has a stronger
 // colour of its own (stones, petals, cloth). Light and shade stay.
 const repaint = (n, main, gem, neck) => {
@@ -335,6 +345,82 @@ const PUPIL = [
 
 // under each dragon's chin
 const JAW = [, [[0, 0], [1024, 0], [1024, 690], [670, 645], [600, 612], [420, 570], [370, 530], [0, 530]], [[0, 0], [1024, 0], [1024, 680], [700, 672], [650, 655], [560, 622], [450, 588], [390, 540], [0, 540]]];
+// Snouts and jaws are the painted head, pushed about: [x, y, right, down, how wide] for each head
+const SNOUT = [, [], [[765, 490, -62, 4, 105]], [[775, 490, 62, 4, 110]], [[770, 455, 4, 34, 62]], [[768, 455, -4, -34, 74]], [[690, 385, 6, -30, 74], [690, 600, 0, 22, 80]]],
+  JAWS = [, [], [[738, 612, 24, 34, 68]], [[742, 625, 10, 52, 40]], [[745, 612, -44, -14, 50]], [[768, 572, 38, -8, 46]], [[420, 540, -34, 30, 74], [560, 610, 0, 24, 74]]],
+  // pieces made of horn; the others are scales or hair
+  HORNY = { dcrest: [1], dcheek: [2, 4], dchin: [1, 3], dhorns: 1, dbrow: 1 },
+  PUSH = (v) => [...(SNOUT[v.dsnout] || []), ...(JAWS[v.djaw] || [])].map(([x, y, ...q]) => (v.dragon == 2 ? [x - 6, y + 32, ...q] : [x, y, ...q]));
+// A dragonborn: the painted head with its colours, markings and eyes, and whatever grows on it.
+// body goes under the clothes; front is what hangs over them.
+const dragonborn = (v) => {
+  const n = "dragon" + v.dragon,
+    H = n + "h0",
+    grown = ["dcrest", "dhorns", "dcheek", "dchin", "dbrow"].filter((p) => v[p]),
+    paint = (p) => (p == "dhorns" || p == "dbrow" ? v.horn : v[p + "c"] || (HORNY[p]?.includes(v[p]) ? v.horn : mix(v.skin, "#20101c", 0.12))),
+    push = PUSH(v);
+  return keep([n, v.skin, v.eye, v.deye, v.dsnout, v.djaw, v.dmark, v.dmarkc, v.dscar, ...grown.map((p) => p + v[p] + paint(p))] + "", async () => {
+    const [skin, eye, line, mark, scar, ...pieces] = await Promise.all([dye(H + "_f", v.skin), dye(H + "_e_f", v.eye), flat(H), v.dmark && dye(`${n}_dmark${v.dmark}`, v.dmarkc), v.dscar && tint(`${n}_dscar${v.dscar}`, mix(v.skin, "#f0c8b8", 0.45)), ...grown.map((p) => tint(`${n}_${p}${v[p]}`, paint(p)))]),
+      [flatc, body, front] = [1, 2, 3].map(() => sheet(1024).getContext("2d")),
+      lay = (c, a, how = "source-over", alpha = 1) => {
+        c.globalCompositeOperation = how;
+        c.globalAlpha = alpha;
+        c.drawImage(a.i, a.x, a.y);
+        c.globalAlpha = 1;
+        c.globalCompositeOperation = "source-over";
+      },
+      veins = v.dmark == 8;
+    lay(flatc, skin);
+    if (mark && !veins) lay(flatc, mark, "source-atop", 0.92);
+    lay(flatc, eye);
+    lay(body, { i: flatc.canvas, x: 0, y: 0 });
+    lay(body, line);
+    lay(body, { i: flatc.canvas, x: 0, y: 0 }, "color", 0.35); // the shade takes on the colour it falls on
+    if (veins) (lay(body, mark, "source-atop", 0.9), lay(body, mark, "lighter", 0.25));
+    if (scar) lay(body, scar);
+    if (v.deye > 1) {
+      // over the painted slit: a round pupil, or none and a glow
+      const [x, y, w, h] = BOX[H + "_e_f"],
+        [ex, ey] = [x + w * 0.52, y + h * 0.5],
+        o = sheet(1024).getContext("2d"),
+        ball = o.createRadialGradient(ex, ey, 1, ex, ey, w * 0.55);
+      [[0, mix(v.eye, "#ffffff", v.deye == 3 ? 0.85 : 0.35)], [0.55, v.eye], [1, mix(v.eye, "#180a10", v.deye == 3 ? 0.1 : 0.6)]].forEach((q) => ball.addColorStop(...q));
+      o.drawImage(eye.i, eye.x, eye.y);
+      o.globalCompositeOperation = "source-in";
+      o.fillStyle = ball;
+      o.fillRect(0, 0, 1024, 1024);
+      o.globalCompositeOperation = "source-atop";
+      if (v.deye == 2) {
+        o.fillStyle = "#140a0e";
+        oval(o, ex, ey, h * 0.27, h * 0.27);
+        o.fillStyle = "rgba(255,255,255,.9)";
+        oval(o, ex + 3, ey - 4, 1.9, 1.9);
+      }
+      if (v.deye == 3) {
+        // the slit is a hole in the eye's shape
+        o.globalCompositeOperation = "destination-over";
+        o.fillStyle = mix(v.eye, "#ffffff", 0.7);
+        oval(o, x + w * 0.5, y + h * 0.5, w * 0.24, h * 0.36);
+        Object.assign(body, { shadowColor: v.eye, shadowBlur: 26 });
+      }
+      body.drawImage(o.canvas, 0, 0);
+      body.shadowBlur = 0;
+      body.shadowColor = "transparent";
+    }
+    grown.forEach((p, i) => {
+      const a = pieces[i];
+      // its shadow falls on the head only
+      body.save();
+      Object.assign(body, { shadowColor: "rgba(24,8,14,.55)", shadowBlur: 12, shadowOffsetY: 6 });
+      lay(body, a, "source-atop");
+      body.restore();
+      lay(p == "dcrest" ? body : front, a);
+    });
+    const from = (x, y) => push.reduce(([dx, dy], [px, py, mx, my, r]) => ((r = Math.exp(-((x - px - mx) ** 2 + (y - py - my) ** 2) / (2 * r * r))), [dx - mx * r, dy - my * r]), [0, 0]),
+      done = (c) => (push.length ? bend(c.canvas, from) : { i: c.canvas, x: 0, y: 0 });
+    return { ...done(body), front: done(front) };
+  });
+};
 // Draw a character. Everything is loaded first, so nothing flickers.
 async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
   const k = cv.width / size,
@@ -348,25 +434,9 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
       map: v.bg == 1 && load("map"),
       aura: L("aura", (n) => repaint(n, v.aurac, v.aurac)),
       neck: !v.dragon && skinned(v, ["neck" + v.neck]),
-      cloth: L("cloth", (n) => repaint(n, v.trimc, v.clothc || WORN[v.cloth], !v.dragon && v.neck)),
+      cloth: L("cloth", (n) => repaint(n, v.trimc, v.clothc || WORN[v.cloth], v.dragon ? "d" + v.dragon : v.neck)),
       neckwear: L("neckwear", () => hang(v)),
-      dragon: L("dragon", async (n) => {
-        n += "h" + (v.dhorns || 0);
-        return keep([n, v.skin, v.horn, v.eye] + "", async () => {
-          const parts = await Promise.all([dye(n + "_f", v.skin), v.dhorns && dye(n + "_h_f", v.horn), dye(n + "_e_f", v.eye)]),
-            line = await flat(n),
-            [flatc, o] = [sheet(1024), sheet(1024)],
-            [c, g] = [flatc.getContext("2d"), o.getContext("2d")];
-          for (const a of parts) a && c.drawImage(a.i, a.x, a.y);
-          g.drawImage(flatc, 0, 0);
-          g.drawImage(line.i, line.x, line.y);
-          // the shade takes on the colour it falls on
-          g.globalCompositeOperation = "color";
-          g.globalAlpha = 0.35;
-          g.drawImage(flatc, 0, 0);
-          return { i: o, x: 0, y: 0 };
-        });
-      }),
+      dragon: v.dragon && dragonborn(v),
       face: !v.dragon && skinned(v, ["head1", "nose" + v.nose, ...(v.noEyes ? [] : ["eyes" + v.eyes]), "mouth" + v.mouth], v.head),
       lips: BOX[`mouth${v.mouth}_l`] && F("mouth", (n) => tint(n + "_l", !v.lips ? natural(v, "lip") : v.lips == 1 ? mix(natural(v, "lip"), v.lipc, 0.5) : v.lipc)),
       teeth: F("mouth", (n) => own(n + "_t")),
@@ -422,10 +492,10 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
   const shape = layer(); // the outline of body and clothes
   for (const c of [g, shape]) {
     c.save();
-    if (P.neck && COLLAR.includes(v.cloth)) {
+    if (COLLAR.includes(v.cloth)) {
       // the inside of the collar, so nothing shows between it and the neck
       c.save();
-      c.transform(0.93, 0, 0, 1, CX * 0.07, 0);
+      c.transform(0.93, 0, 0, 1, (v.dragon ? [, 452, 462][v.dragon] : CX) * 0.07, 0);
       put(c, "cloth");
       c.restore();
     }
@@ -438,7 +508,6 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
       c.drawImage(n.canvas, cx, cy, size, size);
     }
     put(c, "dragon");
-    if (v.dragon == 1) c.transform(1.2, 0, 0, 1.2, CX * -0.2 - 45, 1024 * -0.2); // a thicker neck needs a wider collar
     c == g ? over(c, 0.45, 14, 5, "cloth") : put(c, "cloth");
     c.restore();
   }
@@ -459,6 +528,10 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
     g.clip();
     put(g, "dragon");
     g.restore();
+    const { front } = P.dragon;
+    Object.assign(g, { shadowColor: "rgba(24,8,14,.4)", shadowBlur: 10 * k, shadowOffsetY: 5 * k });
+    g.drawImage(front.i, front.x, front.y);
+    Object.assign(g, { shadowColor: "transparent", shadowBlur: 0, shadowOffsetY: 0 });
     return inkAndWash(cv, k, cx, cy);
   }
   if (long) over(g, 0.4, 16, 6, "top");
@@ -615,7 +688,7 @@ const born = (wild) => {
   }
   // everything becomes something other than it was
   const other = (p, list) => list.length && (v[p] = pick(list.filter((x) => x != s[p] || list.length < 2))),
-    ODDS = { top: 0.94, bangs: 0.45, sides: 0.4, beard: K.beards ?? 0.4, detail: 0.35, mark: 0.3, scar: 0.2, aura: 0.85, shadow: 0.35, liner: 0.35, blush: 0.4, lips: 0.35, hairpiece: 0.3, earrings: 0.45, neckwear: 0.45, eyewear: 0.15, piercing: 0.25 };
+    ODDS = { top: 0.94, bangs: 0.45, sides: 0.4, beard: K.beards ?? 0.4, detail: 0.35, mark: 0.3, scar: 0.2, aura: 0.85, shadow: 0.35, liner: 0.35, blush: 0.4, lips: 0.35, hairpiece: 0.3, earrings: 0.45, neckwear: 0.45, eyewear: 0.15, piercing: 0.25, dcrest: 0.5, dbrow: 0.4, dcheek: 0.45, dchin: 0.45, dmark: 0.6, dscar: 0.25, dhorns: 0.92 };
   for (const p of Object.values(TABS).flat().map((t) => t[0])) if (Math.random() < (ODDS[p] ?? 1)) other(p, choices(p));
   if (kin != "Dragonborn") other("mouth", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, ...(K.mouth || []).filter((n) => n > 10)]); // fangs and tusks only where they belong
   for (const c in COL) if (COL[c][0] || Math.random() < 0.5) other(c, c == "skin" ? K.skin.map((i) => COL.skin[i]) : COL[c]);
@@ -661,7 +734,7 @@ function show(first) {
   $("undo").disabled = !past.length;
   $("redo").disabled = !next.length;
   try {
-    localStorage["portrait 7 " + kin] = JSON.stringify(s);
+    localStorage["portrait 8 " + kin] = JSON.stringify(s);
   } catch {}
   options(first);
 }
@@ -671,9 +744,9 @@ function set(v, keepPast) {
   show();
 }
 // a small picture shows the bare head and the one part being chosen
-const BARE = Object.fromEntries(["top", "bangs", "sides", "beard", "eyewear", "hairpiece", "earrings", "piercing", "neckwear", "cloth", "aura", "detail", "mark", "scar", "shadow", "liner", "lips", "blush"].map((p) => [p, 0])),
+const BARE = Object.fromEntries(["top", "bangs", "sides", "beard", "eyewear", "hairpiece", "earrings", "piercing", "neckwear", "cloth", "aura", "detail", "mark", "scar", "shadow", "liner", "lips", "blush", "dcrest", "dbrow", "dcheek", "dchin", "dmark", "dscar"].map((p) => [p, 0])),
   // which numbers of a part this species can pick, or none
-  choices = (p) => (kin == "Dragonborn" ? !SCALED.includes(p) : ONLY[p] && !ONLY[p].includes(kin)) ? [] : p == "ears" || (p == "neck" && kin == "Dwarf") ? KIN[kin][p] : p == "neck" ? [1, 2, 3, 4, 5] : PARTS[p].map((_, i) => i + 1);
+  choices = (p) => (kin == "Dragonborn" ? !SCALED.includes(p) : GROWN.includes(p) || (ONLY[p] && !ONLY[p].includes(kin))) ? [] : p == "ears" || (p == "neck" && kin == "Dwarf") ? KIN[kin][p] : p == "neck" ? [1, 2, 3, 4, 5] : PARTS[p].map((_, i) => i + 1);
 let optNo = 0;
 async function options(top) {
   const box = $("opts"),
@@ -681,21 +754,20 @@ async function options(top) {
     f = document.activeElement?.dataset?.k,
     mine = ++optNo,
     thumbs = [];
- const tabs = Object.keys(TABS).filter((t) => TABS[t].some(([p, , , c]) => choices(p).length || (c == "eye" && s.dragon)));
+ const tabs = Object.keys(TABS).filter((t) => TABS[t].some(([p]) => choices(p).length));
   if (!tabs.includes(tab)) tab = tabs[0];
   $("tabs").style.setProperty("--n", tabs.length);
   $("tabs").innerHTML = tabs.map((t) => `<button class="chip ${t == tab ? "on" : ""}" data-tab="${t}" aria-pressed="${t == tab}">${t}</button>`).join("");
   const swatch = (c) =>
-        `<div class="sw">${(c == "skin" ? [...new Set([...(kin == "Dragonborn" ? Object.values(SCALES) : []), ...KIN[kin].skin.map((i) => COL.skin[i]), ...(kin == "Dragonborn" ? [] : COL.skin)])] : COL[c]).map((x, i) => `<button class="${s[c] == x ? "on" : ""}" data-c="${c}" data-v="${x}" data-k="${c + x}" aria-label="${c} colour ${i + 1}" title="${x ? "" : c == "dc" || c == "blushc" ? "Natural" : "As painted"}" style="background:${x || natural(s, c)}"></button>`).join("")}<label title="Any colour"><input type="color" data-any="${c}" value="${s[c] || (natural(s, c)[0] == "#" ? natural(s, c) : "#d9a83e")}" aria-label="Any ${c} colour"></label></div>`,
+        `<div class="sw">${(c == "skin" ? [...new Set([...(kin == "Dragonborn" ? Object.values(SCALES) : []), ...KIN[kin].skin.map((i) => COL.skin[i]), ...(kin == "Dragonborn" ? [] : COL.skin)])] : COL[c]).map((x, i) => `<button class="${s[c] == x ? "on" : ""}" data-c="${c}" data-v="${x}" data-k="${c + x}" aria-label="${c} colour ${i + 1}" title="${x ? "" : c == "dc" || c == "blushc" || c[0] == "d" ? "Natural" : "As painted"}" style="background:${x || natural(s, c)}"></button>`).join("")}<label title="Any colour"><input type="color" data-any="${c}" value="${s[c] || (natural(s, c)[0] == "#" ? natural(s, c) : "#d9a83e")}" aria-label="Any ${c} colour"></label></div>`,
     whites = `<h3>Iris</h3>${swatch("white")}`,
     eyes = `<label class="chips"><input type="checkbox" id="odd" ${s.eye2 ? "checked" : ""}> Two different eye colours</label>${s.eye2 ? swatch("eye").replace(/data-c="eye"/g, 'data-c="eye2"').replace(/class="on"/g, "").replace('data-any="eye"', 'data-any="eye2"') : ""}`;
   box.innerHTML = TABS[tab]
     .map(([p, name, off, c, ...crop]) => {
       const can = choices(p);
-      // of a dragon's eyes, only the colour is left to choose
-      if (!can.length) return c == "eye" && s.dragon ? `<div class="grp"><h3>Eye colour</h3>${swatch(c)}</div>` : "";
+      if (!can.length) return "";
       const none = off ? `<button class="${s[p] ? "" : "on"}" data-p="${p}" data-n="0" data-k="${p}0" aria-pressed="${!s[p]}"><i>✕</i><span>None</span></button>` : "";
-      return `<div class="grp"><h3>${name}</h3>${c ? swatch(c) : ""}${c == "eye" ? eyes + whites : ""}${GEMS[p]?.includes(s[p]) ? `<h4>Gems and details</h4>${swatch(p + "g")}` : ""}${p == "cloth" ? `<h4>Leather, metal and trim</h4>${swatch("trimc")}` : ""}<div class="opt">${none}${can
+      return `<div class="grp"><h3>${name}</h3>${c ? swatch(c) : ""}${p == "iris" ? eyes + whites : ""}${GEMS[p]?.includes(s[p]) ? `<h4>Gems and details</h4>${swatch(p + "g")}` : ""}${p == "cloth" ? `<h4>Leather, metal and trim</h4>${swatch("trimc")}` : ""}<div class="opt">${none}${can
         .map((n) => {
           thumbs.push([p, n, crop]);
           return `<button class="${s[p] == n ? "on" : ""}" data-p="${p}" data-n="${n}" data-k="${p}${n}" aria-pressed="${s[p] == n}"><canvas width="240" height="240" aria-hidden="true"></canvas><span>${PARTS[p][n - 1]}</span></button>`;
@@ -764,7 +836,7 @@ $("close").onclick = () => parent.postMessage({ portrait: "" }, location.origin)
 $("who").innerHTML = inOrigin ? "" : `<select id="kin" aria-label="Species">${Object.keys(KIN).map((k) => `<option ${k == kin ? "selected" : ""}>${k}</option>`).join("")}</select>`;
 function open() {
   try {
-    s = JSON.parse(localStorage["portrait 7 " + kin]);
+    s = JSON.parse(localStorage["portrait 8 " + kin]);
   } catch {
     s = born();
   }
