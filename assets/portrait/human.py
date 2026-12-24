@@ -57,6 +57,14 @@ def hue(im):
 def dyed(im,lo=.10,hi=.42,k=7,least=60):
     """how much of each pixel is a coloured part, with the ink lines inside it"""
     s=hue(blur(im,.6));a=np.clip((s-lo)/(hi-lo),0,1);core=big(close(a>.5,k),least);near=cv2.dilate(core.astype(np.uint8),EL(5))>0;g=lum(im);a=np.maximum(a,blur(core&(g<110),.7));return a*blur(near,1)
+def paint(im,r=3,q=2):
+    """brush strokes in place of photographic grain: each spot takes the calmest patch beside it"""
+    im=im.astype(f);c=im if im.ndim==3 else im[...,None];L=c.mean(-1);num=0;den=0
+    for ax in(0,r):
+        for ay in(0,r):
+            b=lambda z:cv2.boxFilter(z,-1,(r+1,r+1),anchor=(ax,ay));m=b(c);m=m if m.ndim==3 else m[...,None];w=(1/(1+np.maximum(b(L*L)-b(L)**2,0)))**q;num=num+m*w[...,None];den=den+w
+    o=num/den[...,None];return o if im.ndim==3 else o[...,0]
+def smooth(g,s=30,t=.2): return cv2.edgePreservingFilter(np.dstack([g.clip(0,255).astype(np.uint8)]*3),flags=1,sigma_s=s,sigma_r=t)[...,0].astype(f)
 def even(g,a):
     """colour the thin edges like the strand next to them, not like the paper"""
     w=(a>.85).astype(f);n=blur(g*w,3)/np.maximum(blur(w,3),1e-3);k=np.clip((a-.75)/.25,0,1);k=np.where(blur(w,3)<.02,1,k);return g*k+n*(1-k)
@@ -67,7 +75,7 @@ def clone(src,dst,m):
     return cv2.seamlessClone(s3(src),s3(dst),q*255,c,cv2.NORMAL_CLONE)[...,0].astype(f)
 flip=lambda p:[(2*CX-x,y) for x,y in p][::-1]
 EYE=[(CX+34,612),(CX+40,562),(CX+100,548),(CX+178,556),(CX+184,610),(CX+165,660),(CX+90,668),(CX+44,650)]
-NOSE=[(CX-28,566),(CX+28,566),(CX+32,640),(CX+58,668),(CX+88,700),(CX+84,738),(CX+50,750),(CX-50,750),(CX-84,738),(CX-88,700),(CX-58,668),(CX-32,640)]
+NOSE=[(CX-28,566),(CX+28,566),(CX+32,640),(CX+58,668),(CX+88,700),(CX+84,728),(CX+50,734),(CX-50,734),(CX-84,728),(CX-88,700),(CX-58,668),(CX-32,640)]
 MOUTH=[(CX-60,748),(CX+60,748),(CX+122,742),(CX+128,775),(CX+104,812),(CX+62,852),(CX+36,862),(CX-36,862),(CX-62,852),(CX-104,812),(CX-128,775),(CX-122,742)]
 soft=lambda p,e=11,s=6:blur(cv2.erode((poly(p)>.5).astype(np.uint8),EL(e)),s)
 REF=172. # plain skin
@@ -75,45 +83,16 @@ def shell():
     nb=load('noears');P=rim(nb);h=poly(P);g=G('noears');b=G('base');bl=G('blank')
     d=cv2.distanceTransform((h>.5).astype(np.uint8),cv2.DIST_L2,5);k=blur(np.clip((d-16)/14,0,1),2);g=g*(1-k)+b*k
     m=np.maximum.reduce([poly(NOSE),poly(MOUTH),poly(EYE),poly(flip(EYE)),poly([(CX+22,600),(CX+26,540),(CX+80,520),(CX+165,528),(CX+175,600)]),poly(flip([(CX+22,600),(CX+26,540),(CX+80,520),(CX+165,528),(CX+175,600)]))]);m=cv2.dilate((m>.5).astype(np.uint8),EL(7))
-    return P,h,clone(bl,g,m*(d>8)),g
+    g0=clone(bl,g,m*(d>8));k=np.clip((d-14)/14,0,1);o=cv2.warpAffine(g0,f([[-1,0,2*CX],[0,1,0]]),(1280,1280));g0=smooth(g0*(1-k)+(g0+o)/2*k,40,.22)
+    return P,h,g0,g
 def nobrow(n):
     im=load(n);g=clean(lum(im));m=big((hue(im)>.3)&(im[...,2]>im[...,1]*1.25)&(yy<620)&(yy>450)&(im[...,1]<150),200)
     if not m.any(): return g
     return cv2.inpaint(g.clip(0,255).astype(np.uint8),cv2.dilate(m.astype(np.uint8),EL(9)),7,cv2.INPAINT_TELEA).astype(f)
-def eyes(n):
-    im=load(n);g=nobrow(n);r=[];C=[];W=np.zeros((1280,1280),f);I=W.copy()
-    for s in(-1,1):
-        near=(np.abs(xx-(CX+s*88))<62)&(yy>540)&(yy<650);t=hue(im)
-        if n=='base': gx,gy,R=(555.5,597.5,15.5) if s<0 else(729.5,597.5,15.5) # grey eyes: placed by hand
-        else:
-            m=big(near&(t>.35)&(im[...,1]>im[...,2]*1.1),40);xs=np.where(m.sum(0)>2)[0];gx=(xs[0]+xs[-1])/2;R=(xs[-1]-xs[0]+1)/2;q=np.where(m[:,int(gx-R*.5):int(gx+R*.5)].sum(1)>1)[0];low=q[-1];gy=low-R+.5 if low-q[0]<2*R-3 else(q[0]+low)/2
-        # the opening between the lids, column by column
-        gb=blur(lum(im),.7);T={};B={}
-        for dr in(-1,1):
-            y=gy+R*.15
-            for x in range(int(gx),int(gx+dr*78),dr):
-                a=int(y);lim=52 if abs(x-gx)<R else 105
-                u=a
-                while u>a-34 and gb[u,x]>lim: u-=1
-                v=a;
-                while v<a+30 and gb[v,x]>(52 if abs(x-gx)<R else 118) and v-gy<R*1.05: v+=1
-                if abs(x-gx)<R*.8: v=int(max(v,gy+min(R,abs(R**2-(x-gx)**2)**.5)))if v-gy>R*.55 else int(gy+R*.8);u=int(min(u,gy-R*.55))
-                if v-u<5 and abs(x-gx)>R: break
-                T[x]=u;B[x]=v
-                if abs(x-gx)>R: y=.7*y+.3*(u+v)/2
-        X=sorted(T);med=lambda D:np.convolve(np.pad([float(np.median([D[k] for k in X[max(0,i-4):i+5]])) for i in range(len(X))],3,'edge'),np.ones(7)/7,'valid')
-        op=poly(np.r_[np.c_[X,med(T)+1.5],np.c_[X,med(B)-1.2][::-1]],.8);disc=np.clip(R+.5-np.hypot(xx-gx,yy-gy),0,1)
-        W=np.maximum(W,op);I=np.maximum(I,op*disc);r+=[(gx-X0)*K,(gy-Y0)*K,R*K]
-        # the painted pupil is filled in, so any pupil can be drawn on top
-        ring=lum(im);rr=np.hypot(xx-gx,yy-gy);ref=np.median(ring[(rr>R*.55)&(rr<R*.8)&(op>.9)&(yy>gy)]);k=np.clip((R*.62-rr)/3,0,1);C.append((k,ref,disc))
-    ir=lum(im)
-    for k,ref,disc in C: ir=ir*(1-k)+ref*(1.02)*k
-    ref=np.mean([c[1] for c in C]);m=np.maximum(soft(EYE,15,7),soft(flip(EYE),15,7))
-    return g,m,W,I,ir,ref,r
 def mouth(n,h0):
-    im=load(n);g=clean(lum(im));m=poly(MOUTH);t=hue(im);red=(im[...,2]>im[...,1]*1.28)&(t>.22)&(yy>725)&(yy<880)&(np.abs(xx-CX)<140)
-    if n=='base': red=poly([(541,771),(585,752),(622,741),(641,747),(660,741),(697,752),(741,771),(700,792),(668,806),(641,809),(614,806),(582,792)],1)*0>1
-    lip=big(cv2.morphologyEx(close(red,3),cv2.MORPH_OPEN,EL(5)),300)&(yy<866);q=clone(g,h0,cv2.dilate(m.astype(np.uint8),EL(3))) if n!='base' else g
+    im=load(n);dx,dy=MOVE.get(n,(0,0));z=.84 if n=='f6' else 1;im=cv2.warpAffine(im,f([[z,0,dx+(1-z)*CX],[0,z,dy+(1-z)*771]]),(1280,1280),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).clip(0,255);g=clean(lum(im));m=poly(MOUTH);t=hue(im);red=(im[...,2]>im[...,1]*1.28)&(t>.22)&(yy>725)&(yy<880)&(np.abs(xx-CX)<140)
+    if n=='base': red=poly([(577,774),(602,765),(624,756),(641,760),(658,756),(680,765),(705,774),(684,790),(662,801),(641,804),(620,801),(598,790)],1)>.5
+    lip=big(cv2.morphologyEx(close(red,3),cv2.MORPH_OPEN,EL(5)),300)&(yy<866)
     hull=np.zeros((1280,1280),np.uint8)
     if lip.any(): p,_=cv2.findContours(lip.astype(np.uint8),0,2);p=np.vstack(p);inside=holes(close(lip,5),9000);hull=inside.astype(np.uint8)
     ivory=(im[...,2]>im[...,0]+12)&(lum(im)>120)&(t<.35)&(yy>650)&(yy<880)&(np.abs(xx-CX)<130)&~lip if n in TEETH else np.zeros_like(lip)
@@ -121,8 +100,12 @@ def mouth(n,h0):
     if n=='m_shark': # no drips
         lip=cv2.morphologyEx(lip.astype(np.uint8),cv2.MORPH_OPEN,EL(13)).astype(bool)|(lip&(yy<815));core=big(cv2.morphologyEx((lip|(hull>0)).astype(np.uint8),cv2.MORPH_OPEN,EL(31)),2000);lip&=core;keep&=core;ivory&=core
     lipa=blur(lip&~keep,.9);ka=np.clip(blur(keep,1)*1.5-.3,0,1)
-    a=np.maximum(soft(MOUTH),blur(cv2.dilate(ivory.astype(np.uint8),EL(9)),1.5));a=np.maximum(a,blur(cv2.dilate(lip.astype(np.uint8),EL(9)),2))
+    # around the lips only what is darker than the skin beside it stays: the corners and the line under the lip
+    core=lip|keep|ivory|(hull>0);out=(~cv2.dilate(core.astype(np.uint8),EL(5)).astype(bool)).astype(f);bg=blur(g*out,13)/np.maximum(blur(out,13),.02);d=np.minimum(g-bg+5,0)
+    ys,xs=np.where(core);bot=np.percentile(ys,99.5);mid=(xs.min()+xs.max())/2;half=(xs.max()-xs.min())/2;under=np.exp(-((xx-mid)/(half*.5))**2-((yy-bot-15)/9)**2)
+    q=h0+d*1.05-30*under;far=cv2.distanceTransform((~core).astype(np.uint8),cv2.DIST_L2,5);a=np.maximum(np.clip((6-far)/4,0,1),np.clip(under*4,0,1))*np.clip((864-yy)/8,0,1);im=paint(im,2)
     return q,a,lipa,ka,im,lum(im)
+MOVE=dict(f1=(-1,6),f2=(-1,0),f3=(0,7),f4=(-6,-4),f5=(-2,10),f6=(0,6),f7=(0,-5),f8=(0,-4),m_smile=(-2,6),m_fox=(-1,4),m_one=(-3,2),m_upper=(0,-2),m_lower=(0,-3),m_half=(0,-3),m_tusk=(2,8),m_demon=(0,-3)) # every mouth on the same line
 TEETH='m_upper m_lower m_one m_vampire m_shark m_tusk m_smile m_half m_demon m_fox f8'.split()
 
 paper=lambda im:big(im.min(-1)>238,400)
@@ -176,7 +159,7 @@ def hair(n,cut=1,lo=.10,hi=.42):
     im=load(n)
     if n=='t_mohawk': im=cv2.remap(im,(CX+(xx-CX)/np.interp(yy,(100,300),(.92,.78))).astype(f),(yy-12).astype(f),cv2.INTER_CUBIC,borderValue=(253,253,253)).clip(0,255) # narrow enough to stand on the skull
     if n=='t_bun': im=cv2.remap(im,xx,np.where(yy<330,330-(330-yy)/.84,yy).astype(f),cv2.INTER_CUBIC,borderValue=(253,253,253)).clip(0,255) # a tall bun, made to fit
-    a=dyed(im,lo,hi)*cut
+    a=dyed(im,lo,hi)*cut;im=im
     if n=='t_mohawk': _,L,S,_=cv2.connectedComponentsWithStats((a>.3).astype(np.uint8));a*=blur(cv2.dilate((L==1+S[1:,4].argmax()).astype(np.uint8),EL(5)),1) # no loose specks
     g=even(lum(im),a);return tone(g,np.median(g[a>.9]) if (a>.9).any() else np.median(g[a>.5]),.8),a,im,gold(im,a)
 def thing(n,where=1,lo=.09,hi=.26,gap=500,least=60,more=None,sq=0):
@@ -185,39 +168,56 @@ def thing(n,where=1,lo=.09,hi=.26,gap=500,least=60,more=None,sq=0):
     if sq: im=cv2.remap(im,xx,np.where(yy>850,850+(yy-850)/sq,yy).astype(f),cv2.INTER_CUBIC,borderValue=(150,150,150)).clip(0,255)
     s=hue(blur(im,.6));a=np.clip((s-lo)/(hi-lo),0,1)*where
     if more is not None: a=np.maximum(a,more(im)*where)
-    c=holes(big(close(a>.5,5),least),gap);near=blur(cv2.dilate(c.astype(np.uint8),EL(3)),.8);return im,np.maximum(np.clip(a,0,1)*near,np.clip(blur(c,.9)*1.4-.3,0,1))
+    c=holes(big(close(a>.5,5),least),gap);near=blur(cv2.dilate(c.astype(np.uint8),EL(3)),.8);return paint(im,2),np.maximum(np.clip(a,0,1)*near,np.clip(blur(c,.9)*1.4-.3,0,1))
+def soft_cloth(im):
+    im=im.clip(0,255).astype(np.uint8)
+    for _ in range(3): im=cv2.bilateralFilter(im,11,38,5)
+    return im.astype(f)
+LOW=dict(c_gown=(250,350)) # clothes painted lower than the page shows: how far up the sides and the middle go
 def garment(n,body0):
-    im=load(n);b=load('base');m=(hue(blur(im,1.2))>.13)|((solid(im)>.9)&(body0<.1));m|=(np.abs(blur(lum(im),2)-blur(lum(b),2))>38)&(n=='a_fur')|(lum(im)<45);m&=(yy>770)&((np.abs(xx-CX)>150)|(yy>890))
+    im=load(n)
+    if n in LOW:
+        side,mid=LOW[n];t=np.clip((np.abs(xx-CX)-345)/140,0,1);up=mid+(side-mid)*t*t*(3-2*t)
+        im=cv2.remap(im,((xx-CX)/1.148+638).astype(f),((yy+up)*.867-217).astype(f),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).clip(0,255)
+    b=load('base');m=(hue(blur(im,1.2))>.13)|((solid(im)>.9)&(body0<.1)&(n not in LOW));m|=(np.abs(blur(lum(im),2)-blur(lum(b),2))>38)&(n=='a_fur')|((lum(im)<45)&(n not in LOW));m&=(yy>770)&((np.abs(xx-CX)>150)|(yy>890))
     m=cv2.morphologyEx(close(m,9),cv2.MORPH_OPEN,EL(7));k,L,S,_=cv2.connectedComponentsWithStats(m);m=np.isin(L,[i for i in range(1,k) if S[i,4]>.04*S[1:,4].max()]);m=holes(m,60000 if n[0]=='a' else 4000)
-    a=np.clip(blur(m,1.2)*1.5-.35,0,1);return im,np.minimum(a,np.maximum(solid(im),cv2.erode(m.astype(np.uint8),EL(9))))
+    a=np.clip(blur(m,1.2)*1.5-.35,0,1);return soft_cloth(im),np.minimum(a,np.maximum(solid(im),cv2.erode(m.astype(np.uint8),EL(9))))
 def scar(n):
     im=load(n);s=hue(blur(im,.6))*(im[...,0]>im[...,1]+4)*((im[...,0]>=im[...,2]-6));a=np.clip((s-.05)/.12,0,1);a=blur(big(a>.4,25)*a,.8);r=blur(a,1.2);e=np.roll(np.roll(r,2,0),2,1)-np.roll(np.roll(r,-2,0),-2,1);return 128+e*70,a*.9
 NECK=['b_sloped','base','b_square','b_broad','b_angular','b_stout','b_soft']
 HAIR=dict(top='t_middle t_side t_slick t_bun t_wind t_afro t_mohawk t_corn k_locs t_buzz k_straight k_wavy k_curls k_locs k_braid k_pony'.split(),bangs='g_blunt g_curtain g_swept g_choppy g_curly g_soft'.split(),sides='s_wavy s_straight s_twin s_single'.split(),beard='be_stubble be_tash be_goatee be_short be_long be_braid'.split(),horns='o_nubs o_swept o_tall o_ram o_broken o_antler'.split())
+AURA=dict(v_halo=(.5,.43,900,330),v_sun=(.5,.47,800,345),v_stars=(.5,.46,930,340),v_wings=(.5,.5,1180,430),v_fire=(.5,.5,1000,420),v_circle=(.5,.5,1010,420))
+def aura(n):
+    """light painted on black: the brighter, the more solid. n: middle of the picture, width and middle on the maker's page"""
+    im=load(n);u,v,w,cy=AURA[n];z=w/K/im.shape[1];im=cv2.warpAffine(im,f([[z,0,CX-u*im.shape[1]*z],[0,z,cy/K+Y0-v*im.shape[0]*z]]),(1280,1280),flags=cv2.INTER_AREA);L=im.max(-1);a=np.clip((L-14)/200,0,1)
+    return im/np.maximum(L,40)[...,None]*np.maximum(L,175)[...,None],a
 def job(j):
     p,i,n=j;P,h,h0=[np.load(f'{OUT}/shell.npz')[k] for k in'Phg'];r={};k=f'{p}{i}';s=lambda *a,**b:r.update([save(*a,**b)])
     if p=='head': s(k,tone(h0,REF,MATTE),h)
-    elif p=='neck': g,a=frame(n,h);s(k,tone(g,REF*.95,MATTE),a)
-    elif p=='ears' and n=='ear_point': g,a=pointed(h);s(k,tone(g,REF,MATTE),a)
-    elif p=='ears': s(k,tone(G(n),REF,MATTE),ear(n,h))
-    elif p=='eyes':
-        g,m,W,I,ir,ref,e=eyes(n);d=clone(g,h0,cv2.dilate((np.maximum(poly(EYE),poly(flip(EYE)))>.5).astype(np.uint8),EL(3)));s(k,tone(d,REF,MATTE),m,88);s(k+'_w',np.dstack([lum(load(n)).clip(0,238)]*3)*f([1,.985,.97][::-1])[None,None],W,88);s(k+'_i',tone(ir,ref,.9),I,90);r['eye'+k]=[round(float(v),1) for v in e]
-    elif p=='nose': g=nobrow(n);d=clone(g,h0,poly(NOSE));s(k,tone(d,REF,MATTE),soft(NOSE),88)
+    elif p=='neck': g,a=frame(n,h);s(k,tone(smooth(paint(g),25,.16),REF*.95,MATTE),a)
+    elif p=='ears' and n=='ear_point': g,a=pointed(h);s(k,tone(smooth(g,8,.12),REF,MATTE),a)
+    elif p=='ears': s(k,tone(smooth(G(n),8,.12),REF,MATTE),ear(n,h))
+    elif p=='nose': g=smooth(paint(nobrow(n),2),10,.14);d=clone(g,h0,poly(NOSE));s(k,tone(d,REF,MATTE),soft(NOSE),88)
     elif p=='mouth':
         q,a,l,t,im,g=mouth(n,h0);s(k,tone(q,REF,MATTE),a,88)
         if (l>.9).any(): s(k+'_l',tone(g,np.median(g[l>.9]),.42),l,88)
         if (t>.5).any(): s(k+'_t',im,t,88)
-    elif p=='brows': im=load(n);a=dyed(im,.10,.45,5,40)*(yy<625)*(yy>440)*(np.abs(xx-CX)<190)*(im[...,2]>im[...,1]*1.12);g=even(lum(im),a);s(k,tone(g,np.median(g[a>.8])),a,88)
+    elif p=='brows': im=load(n);a=dyed(im,.10,.45,5,40);im=paint(im,2);a=a*(yy<625)*(yy>440)*(np.abs(xx-CX)<190)*(im[...,2]>im[...,1]*1.12);N,L,S,_=cv2.connectedComponentsWithStats((a>.25).astype(np.uint8));ok=np.isin(L,[j for j in range(1,N) if S[j,4]>60 and (S[j,4]>600 or _[j,1]<540)]);a=a*cv2.dilate(ok.astype(np.uint8),EL(5))*np.clip((578-yy)/6,0,1);g=even(lum(im),a);s(k,tone(g,np.median(g[a>.8])),a,88)
+    elif p=='aura': g,a=aura(n);s(k,g,a,86)
     elif p in HAIR:
         hd=cv2.erode((h>.5).astype(np.uint8),EL(3));cut=1
         if n=='k_locs' and i==9: q=hair('t_slick')[1];cut=np.clip((np.interp(yy,(330,560),(70,0))-cv2.distanceTransform((np.maximum(q,hd)<.5).astype(np.uint8),cv2.DIST_L2,5))/3+1,0,1)*(yy<800)
         if p in('top','bangs','horns') and not(p=='top' and i>10): cut=cut*np.clip((1000-yy)/20,0,1)*(np.clip((yy-335)/50,0,1) if n=='g_soft' else 1)
         if n=='g_soft': # thin strands: every gap between them stays open
             im=load(n);q=hue(im)*(im[...,2]>im[...,0]+12);w=np.clip((yy-400)/40,0,1)*np.clip((105-np.abs(xx-CX))/40,0,1);along=lambda z:cv2.GaussianBlur(z.astype(f),(0,0),sigmaX=.8,sigmaY=9)*w+blur(z,.7)*(1-w)
-            q=along(q);l=along(lum(im));a=np.clip((q-.35)/.24,0,1)*blur(cv2.dilate(big(q>.24,200).astype(np.uint8),EL(3)),.7)*cut;im=np.dstack([l*w+lum(im)*(1-w)]*3);g=even(lum(im),a);s(k,tone(g,np.median(g[a>.9]),.8),a);return r
-        g,a,im,c=hair(n,cut,*((.05,.38) if n in('be_stubble','t_buzz') else ()));s(k,g,a)
+            q=along(q);l=along(lum(im));a=np.clip((q-.35)/.24,0,1)*blur(cv2.dilate(big(q>.24,200).astype(np.uint8),EL(3)),.7)*cut;im=np.dstack([l*w+lum(im)*(1-w)]*3);g=even(lum(im),a);g=tone(g,np.median(g[a>.9]),.8);c=a*0
+        else: g,a,im,c=hair(n,cut,*((.05,.38) if n in('be_stubble','t_buzz') else ()))
+        s(k,g,a)
         if n=='k_braid': c=c*(yy>1190)
         if n in('k_locs','k_braid','s_single','be_braid') and i!=9: s(k+'_c',im,c)
+        if p in('bangs','sides'):
+            m=a>.4;y0=np.where(m.any(0),m.argmax(0),1280).astype(f);w=m.any(0).astype(f);t=np.convolve(y0*w,np.ones(41),'same')/np.maximum(np.convolve(w,np.ones(41),'same'),1);t=np.minimum(t+8,1200);t=np.where(np.convolve(w,np.ones(41),'same')>0,t,0)
+            top=y0.min();e=np.clip((yy-np.minimum(t[None],top+70))/(120 if p=='bangs' else 130),0,1);e=1-e*e*(3-2*e);s(k+'_r',np.full_like(e,255),cv2.dilate(a.astype(f),EL(5))*e)
         if p=='top': w=np.where((a[470:500]>.5).any(0))[0];r['wide'+k]=[round(float(v*K),1) for v in(CX-w[0],w[-1]-CX)] if len(w) else 0
         if p=='horns':
             q=[]
@@ -228,11 +228,6 @@ def job(j):
         im=load(n);s2=hue(blur(im,.5))*(im[...,0]>im[...,2]+3);lo,hi=(.06,.2) if n=='d_freckles' else (.15,.5);a=np.clip((s2-lo)/(hi-lo),0,1);a=blur(big(a>.3,12),.8).clip(0,1)*np.maximum(a,0)
         if n=='k5_runes': a=a*np.clip((blur(cv2.dilate(lum(im),EL(3)),.6)-120)/40,.12,1)
         g=even(lum(im),a);s(k,tone(g,np.median(g[a>.8]),.6) if n in('d_scales','k2_paint') else np.full_like(g,128),a)
-    elif p=='blush':
-        q=np.zeros_like(xx)
-        for z in(-1,1):
-            u=(xx-(CX+z*112));v=(yy-706);c,t=np.cos(z*-.45),np.sin(z*-.45);q+=np.exp(-((u*c+v*t)/62)**2-((v*c-u*t)/34)**2)
-        q+=.32*np.exp(-((xx-CX)/30)**2-((yy-712)/20)**2);rs=np.random.RandomState(3);nz=blur(rs.randn(1280,1280),1.4);nz/=nz.std();s(k,np.full_like(q,128),q*.62*(1+.10*nz))
     elif p=='scar': s(k,*scar(n))
     elif p=='earrings': s(k,*thing(n,(np.abs(xx-CX)>168)&(yy>590)&(yy<885),least=25,gap=60),q=88)
     elif p=='neckwear': s(k,*necklace(n),q=88)
@@ -246,9 +241,8 @@ def job(j):
         x,y,w=dict(Septum=(639,719,28),Lip=(685,785,34),Stud=(671,681,16),Bar=(772,552,34))[n];s(k,*thing('p_all',np.hypot(xx-x,yy-y)<w,lo=.08,hi=.25,least=8,gap=30),q=90)
     elif p=='cloth': s(k,*garment(n,solid(load('base'))),q=86)
     return r
-PARTS=dict(head=[('Head','x')],neck=list(zip(('Sloped','Rounded','Square','Broad','Angular','Stout, muscular','Stout, soft'),NECK)),
+PARTS=dict(aura=[('Filigree halo','v_halo'),('Sunburst halo','v_sun'),('Constellation','v_stars'),('Wings of light','v_wings'),('Holy fire','v_fire'),('Arcane circle','v_circle')],head=[('Head','x')],neck=list(zip(('Sloped','Rounded','Square','Broad','Angular','Stout, muscular','Stout, soft'),NECK)),
  ears=list(zip(('Human','Small point','Elf','Long elf','Drooping','Upswept'),'base ear_point ear_elf ear_long ear_droop ear_up'.split())),
- eyes=list(zip(('Almond','Winged','Hooded','Doe','Sly','Tired','Soft','Smoky','Gentle','Wide','Narrow','Wise'),'base f1 f2 f3 f4 f5 f6 f7 f8 e_round e_narrow e_old'.split())),
  brows=list(zip(('Arched','Natural','Thin','Angled','Bushy','Soft','Fierce','Worried'),'f1 f2 f3 f4 f5 f6 f7 f8'.split())),
  nose=list(zip(('Straight','Upturned','Classic','Button','Narrow','Large','Broad','Flat','Hooked'),'base f1 f2 f3 f4 f5 f6 f7 f8'.split())),
  mouth=list(zip(('Calm','Soft smile','Solemn','Pout','Smirk','Warm smile','Full','Stern','Parted','Grin','Fox teeth','One fang','Upper fangs','Vampire','Lower fangs','Small tusks','Big tusks','Demon','Sharp teeth'),'base f1 f2 f3 f4 f5 f6 f7 f8 m_smile m_fox m_one m_upper m_vampire m_lower m_half m_tusk m_demon m_shark'.split())),
@@ -257,7 +251,7 @@ PARTS=dict(head=[('Head','x')],neck=list(zip(('Sloped','Rounded','Square','Broad
  sides=list(zip(('Wavy strands','Straight locks','Twin braids','Beaded braid'),HAIR['sides'])),
  beard=list(zip(('Stubble','Moustache','Goatee','Short beard','Long beard','Braided beard'),HAIR['beard'])),
  horns=list(zip(('Nubs','Swept','Tall','Ram','Broken','Antlers'),HAIR['horns'])),
- detail=[('Freckles','d_freckles'),('Blush','x'),('Scales','d_scales'),('Vitiligo','d_vitiligo'),('Stone cracks','d_stone')],
+ detail=[('Freckles','d_freckles'),('Scales','d_scales'),('Vitiligo','d_vitiligo'),('Stone cracks','d_stone')],
  mark=list(zip(('Leaves','War paint','Clan lines','Moon','Runes'),'k1_leaves k2_paint k3_clan k4_moon k5_runes'.split())),
  scar=list(zip(('Brow scar','Claw marks','Stitches'),'r_brow r_claw r_stitch'.split())),
  earrings=list(zip(('Hoops','Moon and star','Emeralds','Studs and cuff'),'f1 f2 f3 f4'.split())),
@@ -265,28 +259,27 @@ PARTS=dict(head=[('Head','x')],neck=list(zip(('Sloped','Rounded','Square','Broad
  hairpiece=list(zip(('Circlet','Crown','Flowers','Laurel'),'h_circlet h_crown h_flowers h_laurel'.split())),
  eyewear=list(zip(('Glasses','Patch','Monocle'),'w_glasses w_patch w_monocle'.split())),
  piercing=list(zip(('Septum ring','Lip ring','Nose stud','Brow bar'),('Septum','Lip','Stud','Bar'))),
- cloth=list(zip(('Robe','Shirt and vest','Noble coat','Cloak','Leather armor','Fur and chain','Plate armor'),'c_robe c_shirt c_noble c_cloak a_leather a_fur a_plate'.split())))
+ cloth=list(zip(('Robe','Shirt and vest','Noble coat','Cloak','Leather armor','Fur and chain','Plate armor','Ball gown'),'c_robe c_shirt c_noble c_cloak a_leather a_fur a_plate c_gown'.split())))
 if __name__=='__main__':
     os.makedirs(OUT,exist_ok=True);P,h,h0,_=shell();np.savez(f'{OUT}/shell.npz',P=P,h=h,g=h0)
-    J=[('blush' if n=='Blush' else p,i+1,s) for p,L in PARTS.items() for i,(n,s) in enumerate(L)];only=os.environ.get('ONLY')
+    J=[(p,i+1,s) for p,L in PARTS.items() for i,(n,s) in enumerate(L)];only=os.environ.get('ONLY')
     if only: J=[j for j in J if j[0] in only.split()]
     cv2.setNumThreads(1)
     old=json.load(open(OUT+'/box.json')) if only else {}
-    with Pool(4) as ex:
+    with Pool(os.cpu_count()) as ex:
         for r in ex.map(job,J): old.update(r)
-    if 'blush2' in old: old['detail2']=old.pop('blush2');os.replace(OUT+'/blush2.webp',OUT+'/detail2.webp')
     old['fit']=fit(h)
     json.dump(old,open(OUT+'/box.json','w'))
     # the dragons and halos have their own art and stay as they are
     HERE=os.path.dirname(os.path.abspath(__file__));t=open(os.environ.get('PARTS',HERE+'/parts.js')).read();gr=lambda k:json.loads(t[t.index(k+'=')+len(k)+1:].split('\n')[0].rstrip(',;'))
-    op,ob=gr('PARTS'),gr('BOX');bx={k:v for k,v in ob.items() if k.startswith(('dragon','aura'))};ex={'eye':{},'wide':{},'root':{}}
+    op,ob=gr('PARTS'),gr('BOX');bx={k:v for k,v in ob.items() if k.startswith('dragon')};ex={'wide':{},'root':{}}
     ft=old['fit']
     for k,v in old.items():
         if k=='fit': continue
-        e=next((e for e in ex if k.startswith(e) and k[len(e):len(e)+4] in('eyes','topt','horn') or k.startswith(e+'top')),None)
+        e=next((e for e in ex if k.startswith(e) and k[len(e):len(e)+4] in('horn',) or k.startswith(e+'top')),None)
         if e: ex[e][int(''.join(c for c in k if c.isdigit()))]=v
         else: bx[k]=v
     names={p:[n for n,_ in L] for p,L in PARTS.items()};names['head']=['Oval','Round','Square','Long','Heart','Diamond']
-    for k in('iris','aura','dragon','dhorns'): names[k]=op[k]
+    for k in('eyes','iris','dragon','dhorns'): names[k]=op[k]
     d=lambda v:json.dumps(v,separators=(',',':'))
-    open(OUT+'/parts.js','w').write('// made by human.py\nconst PARTS='+d(names)+',\n  BOX='+d(bx)+',\n  EYES='+d(ex['eye'])+',\n  WIDE='+d(ex['wide'])+',\n  ROOT='+d(ex['root'])+',\n  FIT='+d(ft)+';\n')
+    open(OUT+'/parts.js','w').write('// made by human.py\nconst PARTS='+d(names)+',\n  BOX='+d(bx)+',\n  WIDE='+d(ex['wide'])+',\n  ROOT='+d(ex['root'])+',\n  FIT='+d(ft)+';\n')

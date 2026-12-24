@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Portrait maker · Origin</title>
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=22" />
+    <link rel="stylesheet" href="styles.css?v=23" />
     <style>
       .maker { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; max-width: 1280px; margin: auto; padding: 16px; height: 100vh; height: 100dvh; }
       .maker > section { display: flex; flex-direction: column; min-height: 0; }
@@ -17,11 +17,12 @@
       .acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; flex: none; }
       .acts .nav { min-height: 0; padding: 12px 6px; }
       .acts .go { background: var(--g); color: #2b1a13; }
-      .tabs { width: 100%; max-width: none; display: grid; grid-template-columns: repeat(var(--n, 5), auto); gap: 6px; margin-bottom: 8px; }
+      .tabs { width: 100%; max-width: none; display: grid; grid-template-columns: repeat(var(--n, 6), auto); gap: 6px; margin-bottom: 8px; }
       .tabs .chip { padding: 9px 2px; }
       #opts { overflow-y: auto; flex: 1; min-height: 0; padding: 0 8px 0 4px; scrollbar-color: var(--ln) transparent; }
       .grp { margin: 10px 0 18px; }
       .grp h3 { margin: 0 0 8px; font: 800 20px Px, Nunito; color: var(--g); }
+      .grp h4 { margin: 0 0 6px; font: 700 14px Nunito; color: var(--mute); }
       .sw { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
       .sw button, .sw label { width: 28px; height: 28px; padding: 0; border: 2px solid #0006; cursor: pointer; position: relative; }
       .sw button.on { outline: 2px solid var(--g); outline-offset: 2px; }
@@ -73,7 +74,9 @@
         <div id="opts"></div>
       </section>
     </main>
-    <script src="assets/portrait/parts.js?v=22"></script>
-    <script src="portrait.js?v=22"></script>
+    <script src="assets/portrait/parts.js?v=23"></script>
+    <script src="portraitFace.js?v=23"></script>
+    <script src="portraitInk.js?v=23"></script>
+    <script src="portrait.js?v=23"></script>
   </body>
 </html>
