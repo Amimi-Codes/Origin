@@ -311,7 +311,7 @@ const skinned = (v, grey, shape) => {
   });
 };
 // A necklace, bent so that both ends meet the sides of this neck. The pendant keeps its shape.
-const DRAGON = [, [660, 262, 114], [731, 208, 132]];
+const DRAGON = [, [640, 268, 118], [731, 208, 132]];
 const hang = (v) => {
   const [y, l, r, necks] = FIT[v.neckwear],
     to = v.dragon ? DRAGON[v.dragon] : necks[v.neck - 1];
@@ -356,11 +356,13 @@ const SNOUT = [, [], [[765, 490, -62, 4, 105]], [[775, 490, 62, 4, 110]], [[770,
 const dragonborn = (v) => {
   const n = "dragon" + v.dragon,
     H = n + "h0",
-    grown = ["dcrest", "dhorns", "dcheek", "dchin", "dbrow"].filter((p) => v[p]),
-    paint = (p) => (p == "dhorns" || p == "dbrow" ? v.horn : v[p + "c"] || (HORNY[p]?.includes(v[p]) ? v.horn : mix(v.skin, "#20101c", 0.12))),
+    far = `${n}_dhorns${v.dhorns}f`,
+    grown = ["dfar", "dcrest", "dhorns", "dcheek", "dchin", "dbrow"].filter((p) => (p == "dfar" ? BOX[far] : v[p])), // the crest stands between the far horn and the near one
+    name = (p) => (p == "dfar" ? far : `${n}_${p}${v[p]}`),
+    paint = (p) => (p == "dhorns" || p == "dfar" || p == "dbrow" ? v.horn : v[p + "c"] || (HORNY[p]?.includes(v[p]) ? v.horn : mix(v.skin, "#20101c", 0.12))),
     push = PUSH(v);
-  return keep([n, v.skin, v.eye, v.deye, v.dsnout, v.djaw, v.dmark, v.dmarkc, v.dscar, ...grown.map((p) => p + v[p] + paint(p))] + "", async () => {
-    const [skin, eye, line, mark, scar, ...pieces] = await Promise.all([dye(H + "_f", v.skin), dye(H + "_e_f", v.eye), flat(H), v.dmark && dye(`${n}_dmark${v.dmark}`, v.dmarkc), v.dscar && tint(`${n}_dscar${v.dscar}`, mix(v.skin, "#f0c8b8", 0.45)), ...grown.map((p) => tint(`${n}_${p}${v[p]}`, paint(p)))]),
+  return keep([n, v.skin, v.eye, v.deye, v.dsnout, v.djaw, v.dmark, v.dmarkc, v.dscar, ...grown.map((p) => name(p) + paint(p))] + "", async () => {
+    const [skin, eye, line, mark, scar, ...pieces] = await Promise.all([dye(H + "_f", v.skin), dye(H + "_e_f", v.eye), flat(H), v.dmark && dye(`${n}_dmark${v.dmark}`, v.dmarkc), v.dscar && tint(`${n}_dscar${v.dscar}`, mix(v.skin, "#f0c8b8", 0.45)), ...grown.map((p) => tint(name(p), paint(p)))]),
       [flatc, body, front] = [1, 2, 3].map(() => sheet(1024).getContext("2d")),
       lay = (c, a, how = "source-over", alpha = 1) => {
         c.globalCompositeOperation = how;
@@ -414,7 +416,7 @@ const dragonborn = (v) => {
       Object.assign(body, { shadowColor: "rgba(24,8,14,.55)", shadowBlur: 12, shadowOffsetY: 6 });
       lay(body, a, "source-atop");
       body.restore();
-      lay(p == "dcrest" ? body : front, a);
+      lay(p == "dcrest" || p == "dfar" ? body : front, a);
     });
     const from = (x, y) => push.reduce(([dx, dy], [px, py, mx, my, r]) => ((r = Math.exp(-((x - px - mx) ** 2 + (y - py - my) ** 2) / (2 * r * r))), [dx - mx * r, dy - my * r]), [0, 0]),
       done = (c) => (push.length ? bend(c.canvas, from) : { i: c.canvas, x: 0, y: 0 });
@@ -515,6 +517,17 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
     // a necklace goes round the neck: it stops where the body does
     const n = layer();
     over(n, 0.5, 8, 4, "neckwear");
+    if (v.dragon && v.cloth && v.neckwear != 3) {
+      // round these wide necks a chain runs in under the collar; the pendant hangs outside
+      n.save();
+      n.beginPath();
+      n.rect(0, 0, CX - 70, 1024);
+      n.rect(CX + 70, 0, 1024, 1024);
+      n.clip();
+      n.globalCompositeOperation = "destination-out";
+      put(n, "cloth");
+      n.restore();
+    }
     n.setTransform(1, 0, 0, 1, 0, 0);
     n.globalCompositeOperation = "destination-in";
     n.drawImage(shape.canvas, 0, 0);

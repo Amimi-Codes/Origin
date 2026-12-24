@@ -6,8 +6,8 @@ crop=lambda s,a,b:cv2.resize(s[int(a*700):int(b*700)],(101,700),interpolation=cv
 HORN={1:crop(long[1][0],.19,.97),2:crop(long[2][0],.03,.79)}
 HEAD={h:np.clip(cv2.morphologyEx(mask(f'dragon{h}h0'),cv2.MORPH_CLOSE,EL(9)),0,1) for h in(1,2)}
 V=lambda *p:np.array(p,float)
-AT={1:dict(near=V(404,262),far=V(572,214),w=58,ridge=[(668,318),(628,250),(583,208),(520,196),(450,203),(380,214),(322,240),(284,276),(268,335),(270,400),(282,480),(290,560),(285,630)],jaw=V(392,488),under=[(395,500),(440,562),(500,588),(570,595),(630,608),(690,612),(738,608)],chin=V(715,612),nose=V(728,412),brow=V(512,322),mid=[(745,418),(708,372),(668,318)],eye=V(568,383),ear=V(330,330)),
-    2:dict(near=V(410,312),far=V(560,276),w=54,ridge=[(690,345),(640,308),(580,280),(510,264),(440,280),(392,312),(354,356),(330,412),(315,480),(309,560),(312,640),(320,710)],jaw=V(400,478),under=[(398,530),(430,582),(490,604),(560,618),(620,642),(665,655),(720,650)],chin=V(702,655),nose=V(748,440),brow=V(520,372),mid=[(762,466),(735,410),(690,345)],eye=V(571,432),ear=V(345,430))}
+AT={1:dict(near=V(404,262),far=V(572,214),w=58,ridge=[(668,318),(628,250),(583,208),(520,196),(450,203),(380,214),(322,240),(284,276),(268,335),(270,400),(282,480),(290,560),(285,630)],jaw=V(392,488),under=[(395,540),(440,570),(500,588),(570,594),(640,612),(690,622),(736,622)],chin=V(715,612),nose=V(728,412),brow=V(512,322),mid=[(745,418),(708,372),(668,318)],eye=V(568,383),ear=V(330,330)),
+    2:dict(near=V(410,312),far=V(560,276),w=54,ridge=[(690,345),(640,308),(580,280),(510,264),(440,280),(392,312),(354,356),(330,412),(315,480),(309,560),(312,640),(320,710)],jaw=V(400,478),under=[(398,535),(430,572),(490,596),(560,618),(620,642),(665,658),(700,665),(730,655)],chin=V(702,655),nose=V(748,440),brow=V(520,372),mid=[(762,466),(735,410),(690,345)],eye=V(571,432),ear=V(345,430))}
 def cells(h):
     """every scale of a painted head as its own number, the ink lines shared out between them"""
     fn=f'dr/cells{h}.npz'
@@ -26,22 +26,24 @@ def ofscale(h,F,soft=.9,by=None):
     """the scales for which F(x,y of the middle) holds, as a mask"""
     L,c=(by or cells)(h);on=F(c[:,0],c[:,1])&(c[:,0]>0);m=cv2.morphologyEx(on[L].astype(np.uint8),cv2.MORPH_CLOSE,EL(5));return blur(m,soft)
 inside=lambda P:lambda x,y:np.array([cv2.pointPolygonTest(np.float32(P),(float(a),float(b)),False)>=0 for a,b in zip(x,y)])
-def tuck(G,A,O):
+def tuck(G,A,O,clean=1):
     """lets the scales O lie over a piece: one clean edge, no crumbs, an ink line and a little shade where they meet"""
-    o=(O>.5).astype(np.uint8);o=cv2.morphologyEx(cv2.morphologyEx(o,cv2.MORPH_OPEN,EL(9)),cv2.MORPH_CLOSE,EL(13))
+    o=(O>.5).astype(np.uint8)
+    if clean: o=cv2.morphologyEx(cv2.morphologyEx(o,cv2.MORPH_OPEN,EL(9)),cv2.MORPH_CLOSE,EL(13))
     n,L,S,_=cv2.connectedComponentsWithStats(((A>.4)&(o==0)).astype(np.uint8));m0,M,T,_=cv2.connectedComponentsWithStats((A>.4).astype(np.uint8))
     for i in range(1,n): # a crumb is what's cut off from a bigger rest of the same piece
         q=L==i;w=M==np.bincount(M[q]).argmax()
         if S[i,4]<.3*np.count_nonzero(w&(o==0)): o[q]=1
-    r=((A>.4)&(o==0)).astype(np.uint8);r=cv2.morphologyEx(cv2.morphologyEx(r,cv2.MORPH_CLOSE,EL(31)),cv2.MORPH_OPEN,EL(5));o[(A>.4)&(r>0)]=0 # no notches
-    for i in range(5): o=(blur(o.astype(np.float32),2.2)>.5).astype(np.uint8)
+    if clean: r=((A>.4)&(o==0)).astype(np.uint8);r=cv2.morphologyEx(cv2.morphologyEx(r,cv2.MORPH_CLOSE,EL(31)),cv2.MORPH_OPEN,EL(5));o[(A>.4)&(r>0)]=0 # no notches
+    for i in range(5*clean): o=(blur(o.astype(np.float32),2.2)>.5).astype(np.uint8)
     d=cv2.distanceTransform(1-o,cv2.DIST_L2,5);k=1-blur(o.astype(np.float32),.8)
     return G*(1-.35*np.exp(-d/9))*(1-.8*np.clip((3.2-d)/1.6,0,1)),A*k
 class Part:
-    def __init__(s,h): s.h,s.back,s.front,s.at=h,Page(),Page(),AT[h];s.over=None
+    def __init__(s,h): s.h,s.back,s.front,s.at=h,Page(),Page(),AT[h];s.over=s.jaw=None;s.far=Page()
     def save(s,n):
-        g,a=s.back.done();a=a*(1-HEAD[s.h]);G,A=s.front.done();G,A=(G,A) if s.over is None else tuck(G,A,ofscale(s.h,s.over)*HEAD[s.h]);o=a+A*(1-0);k=A+a*(1-A);g=(G*A+g*a*(1-A))/np.maximum(k,1e-3)
-        return write(n,g,k)
+        g,a=s.far.done();more=[write(n+'f',g,a*(1-HEAD[s.h]))] if a.max()>0 else []
+        g,a=s.back.done();a=a*(1-HEAD[s.h]);G,A=s.front.done();G,A=tuck(G,A,ofscale(s.h,s.over)*HEAD[s.h]) if s.over is not None else tuck(G,A,s.jaw,0) if s.jaw is not None else (G,A);o=a+A*(1-0);k=A+a*(1-A);g=(G*A+g*a*(1-A))/np.maximum(k,1e-3)
+        return [write(n,g,k)]+more
 rel=lambda o,P,k=1.:[tuple(o+np.array(p)*k) for p in P]
 taper=lambda w,e=.75:[w*((1-t)**e*.985+.015) for t in np.linspace(0,1,14)]
 def root(p,P,w):
@@ -50,14 +52,14 @@ def root(p,P,w):
 def pair(p,P,w=1.,k=.86,far=None,end=None,flip=0,W=None):
     """the far horn behind the head, the near one in front"""
     a=p.at;s=HORN[p.h];w=a['w']*w;W=W or taper(1.)
-    p.back.sweep(s,rel(a['far'],far or P,k),[v*w*k for v in W],flip=flip,dim=.86)
+    p.far.sweep(s,rel(a['far'],far or P,k),[v*w*k for v in W],flip=flip,dim=.86)
     p.front.sweep(s,rel(a['near'],P),[v*w for v in W],flip=flip,end=end);root(p,P,w)
 def h_up(p): pair(p,[(8,8),(-46,-52),(-72,-120),(-56,-190),(-10,-246)],.86)
 def h_swept(p): pair(p,[(8,4),(-70,-34),(-160,-26),(-246,20),(-318,92),(-352,150)],1.,far=[(8,4),(-60,-60),(-150,-84),(-250,-66),(-330,-14)],k=.9)
 def h_bull(p): pair(p,[(8,6),(-70,-16),(-134,-62),(-146,-134),(-104,-196),(-40,-226)],.95,far=[(0,10),(58,-22),(106,-66),(112,-124),(78,-172),(36,-190)],k=.85)
 def h_droop(p): pair(p,[(8,0),(-70,-52),(-156,-46),(-212,30),(-222,130),(-190,222),(-140,276)],1.05,far=[(0,10),(80,-20),(150,20),(182,100),(176,170)],k=.72)
 def h_broken(p):
-    P=[(8,6),(-74,-40),(-180,-52),(-280,-104),(-350,-190)];a=p.at;s=HORN[p.h];p.back.sweep(s,rel(a['far'],P,.86),[v*a['w']*.86 for v in taper(1.)],dim=.86);p.front.sweep(s,rel(a['near'],P),[v*a['w'] for v in taper(1.)],end=.42);root(p,P,a['w'])
+    P=[(8,6),(-74,-40),(-180,-52),(-280,-104),(-350,-190)];a=p.at;s=HORN[p.h];p.far.sweep(s,rel(a['far'],P,.86),[v*a['w']*.86 for v in taper(1.)],dim=.86);p.front.sweep(s,rel(a['near'],P),[v*a['w'] for v in taper(1.)],end=.42);root(p,P,a['w'])
 def h_nubs(p): pair(p,[(6,8),(-24,-26),(-58,-62),(-86,-104)],.82,k=.85,W=taper(1.,.6))
 def h_four(p):
     a=p.at;s=HORN[p.h];o=a['ear']+V(34,30);p.back.sweep(s,rel(a['ear'],[(40,20),(-30,18),(-110,34),(-180,78),(-222,140)]),[v*30 for v in taper(1.)]);pair(p,[(8,8),(-46,-52),(-90,-116),(-100,-184),(-78,-240)],.8)
@@ -65,7 +67,7 @@ def h_spiral(p):
     t=np.linspace(0,1,13);P=[(8-215*q+0,6-215*q) for q in t];P=[(x+(-.7)*np.sin(q*15)*26*(1-q*.55)*min(1,q*5),y+.7*np.sin(q*15)*26*(1-q*.55)*min(1,q*5)) for (x,y),q in zip(P,t)];P=[(x*.78,y*1.08) for x,y in P];pair(p,P,.72)
 def h_branch(p):
     a=p.at;s=HORN[p.h];tip=crop(s,.35,1)
-    for pg,o,k,d in((p.back,a['far'],.84,.86),(p.front,a['near'],1.,1.)):
+    for pg,o,k,d in((p.far,a['far'],.84,.86),(p.front,a['near'],1.,1.)):
         M=[(8,6),(-60,-48),(-140,-82),(-214,-134),(-254,-212)]
         for q,P in((.30,[(-62,-50),(-54,-98),(-26,-142)]),(.5,[(-126,-78),(-122,-132),(-92,-182)]),(.72,[(-196,-118),(-250,-122),(-300,-104)])): pg.sweep(tip,rel(o,P,k),[v*17*k for v in taper(1.)],dim=d)
         pg.sweep(s,rel(o,M,k),[v*a['w']*.78*k for v in taper(1.,.62)],dim=d)
@@ -104,7 +106,7 @@ def c_sail(p):
 def strands(pg,roots,n,length,seed=3,wide=1.5):
     q=np.random.default_rng(seed);H=[]
     for _ in range(n):
-        u=q.random();c,d,T,k=roots(u);l=length*k*q.uniform(.6,1.1);s=q.normal(0,.13);d=V(d[0]*np.cos(s)-d[1]*np.sin(s),d[0]*np.sin(s)+d[1]*np.cos(s));e=c+d*l+T*l*q.uniform(.25,.5);H.append((q.random()+.8*u,[c+q.normal(0,4,2),c+d*l*.55,e],np.clip(q.normal(118,24),50,200),q.uniform(.7,1.3)))
+        u=q.random();c,d,T,k=roots(u);l=length*k*q.uniform(.6,1.1);s=np.clip(q.normal(0,.13),-.2,.2);d=V(d[0]*np.cos(s)-d[1]*np.sin(s),d[0]*np.sin(s)+d[1]*np.cos(s));e=c+d*l+T*l*q.uniform(.25,.5);H.append((q.random()+.8*u,[c+q.normal(0,4,2),c+d*l*.55,e],np.clip(q.normal(118,24),50,200),q.uniform(.7,1.3)))
     g=pg.g;a=pg.a
     for _,P,v,w in sorted(H,key=lambda z:-z[0]):
         C=np.int32(spline(P,18)*Z*16)
@@ -121,7 +123,10 @@ def c_mane(p):
     strands(p.back,at(.3,1),900,104);strands(p.front,at(.0,.36),420,96,4);rim(p.back);rim(p.front)
 # ---- cheeks, chin, nose and brow
 def face(p): j=p.at['jaw'];p.over=inside([j+V(30,-130),j+V(22,-60),j+V(18,0),j+V(40,70),j+V(300,150),j+V(400,0),j+V(300,-200),j+V(120,-200)])
-def jawline(p): U=[V(*q) for q in p.at['under']];p.over=inside([U[0]+V(0,-200)]+[q+V(0,-7) for q in U]+[U[-1]+V(60,-10),U[-1]+V(60,-300)])
+EDGE={1:[(395,535),(400,545),(425,547),(418,558),(440,566),(455,562),(443,578),(455,584),(478,576),(482,588),(500,588),(503,596),(512,597),(530,588),(541,596),(560,596),(570,588),(578,600),(592,600),(604,594),(625,610)],2:[(388,537),(420,530),(430,545),(408,562),(440,556),(452,566),(440,585),(470,577),(470,598),(500,588),(505,603),(520,603),(520,613),(545,602),(553,622),(572,624),(590,622),(594,638),(615,632),(622,642),(637,650)]}
+def jawline(p):
+    """what hangs from the jaw comes out from under it"""
+    E=EDGE[p.h];x,y=E[-1];o=cv2.fillPoly(np.zeros((1024,1024),np.uint8),[np.int32(E+[(x,300),(E[0][0],300)])],1);o[300:y+34,x:]=1;p.jaw=o*mask(f'dragon{p.h}h0')
 def fan(p,O,T,w=6.,z='front',**k):
     pg=getattr(p,z);O=[V(*o) for o in O];T=[V(*t) for t in T];shade_fan(pg,O,T,**k)
     for o,t in zip(O,T): pg.sweep(LEAF,[o,(o+t)/2,t+(t-o)*.07],[v*w for v in taper(1.,.5)],flip=1)
@@ -144,14 +149,14 @@ def n_spikes(p):
     for (u,c,N,T),l in zip(under(p,6,.5,.97),(40,54,66,78,92,74)): e=c+V(-.22,1)*l;p.front.sweep(s,[c-V(0,12),(c+e)/2+V(5,0),e],[v*(8+l*.09) for v in taper(1.)])
 def n_barbels(p):
     jawline(p)
-    for i,(x,l) in enumerate(((-92,150),(-10,190),(-52,220))): o=p.at['chin']+V(x,-10-(4 if x>-20 else 0));p.front.sweep(LEAF,rel(o+V(0,-14),[(0,0),(-6,l*.3),(12,l*.6),(-8,l*.85),(-30,l)]),[v*11 for v in taper(1.,.8)],flip=1)
+    for i,(x,l) in enumerate(((-80,150),(-4,190),(-42,220))): U=np.array(p.at['under'],float);x+=p.at['chin'][0]+10;o=V(x,np.interp(x,U[:,0],U[:,1])-16);p.front.sweep(LEAF,rel(o,[(0,0),(-6,l*.3),(12,l*.6),(-8,l*.85),(-30,l)]),[v*11 for v in taper(1.,.8)],flip=1)
 def n_horn(p):
-    c=p.at['chin'];p.front.sweep(HORN[p.h],rel(c,[(4,-14),(8,44),(34,88),(78,112)]),[v*25 for v in taper(1.)])
+    jawline(p);c=V(*((702,622) if p.h==1 else (702,664)));p.front.sweep(HORN[p.h],rel(c,[(-8,-34),(0,34),(26,84),(72,112)]),[v*31 for v in taper(1.)])
 def n_beard(p):
     jawline(p)
     C=spline(p.at['under'],300)
-    def r(u): u=.52+.39*u;c=C[int(u*299)];return c-V(0,9),V(-.16,1.),V(.25,0),.45+.85*np.exp(-((u-.86)/.2)**2)
-    strands(p.front,r,620,128,9,1.5);rim(p.front)
+    def r(u): u=.5+.47*u;c=C[int(u*299)];return c-V(0,9),V(-.2,1.),V(.04,0),.35+.85*np.exp(-((u-.84)/.15)**2)
+    strands(p.front,r,760,128,9,1.5);rim(p.front)
 def n_leaves(p):
     jawline(p)
     for q,n,l in((1.,6,96),(.7,5,64)):
@@ -213,9 +218,14 @@ def lifted(h,i):
     g=grey(f'dragon{h}h{i+1}');m=mask(f'dragon{h}h{i+1}_h');near=cv2.dilate((m>.5).astype(np.uint8),EL(9))>0;return g,np.maximum(m,blur(near&(g<62)&(page(f'dragon{h}h{i+1}')[...,3]>90),.6)).clip(0,1)
 def job(j):
     k,i,h=j;n=f'dragon{h}_{k}{i+1}'
-    if k=='dhorns' and i<3: return write(n,*lifted(h,i))
-    if k=='dmark': return write(n,np.full((1024,1024),128,f),mark(PARTS[k][i][1],h)*HEAD[h])
-    if k=='dscar': return write(n,*scars(i,h))
+    if k=='dhorns' and i<3:
+        g,a=lifted(h,i);P={(1,0):'top',(2,0):[(130,0),(180,90),(300,150),(395,228),(447,272),(452,300),(600,300),(600,0)],(1,1):[(493,90),(493,143),(515,160),(549,190),(552,230),(552,420),(760,420),(760,90)],(2,1):[(529,0),(529,600),(1000,600),(1000,0)]}.get((h,i))
+        if not P: return [write(n,g,a)]
+        if P=='top': c,L=cv2.connectedComponents((a>.1).astype(np.uint8));z=(L==np.bincount(L[60:200,300:420][a[60:200,300:420]>.9]).argmax()).astype(f) # the upper of two
+        else: z=cv2.fillPoly(np.zeros((1024,1024),np.uint8),[np.int32(P)],1).astype(f)
+        return [write(n,g,a*(1-z)),write(n+'f',g,a*z)]
+    if k=='dmark': return [write(n,np.full((1024,1024),128,f),mark(PARTS[k][i][1],h)*HEAD[h])]
+    if k=='dscar': return [write(n,*scars(i,h))]
     p=Part(h);PARTS[k][i][1](p);return p.save(f'dragon{h}_{k}{i+1}')
 def view(k,h,box):
     S=cv2.imread('/dev/null');b=grey(f'dragon{h}h0');m=HEAD[h];o=[]
@@ -225,12 +235,12 @@ def view(k,h,box):
     return o
 if __name__=='__main__':
     os.makedirs('dr/out',exist_ok=True);[(cells(h),scales(h)) for h in(1,2)];only=sys.argv[1:] or list(PARTS);J=[(k,i,h) for k in only for i,q in enumerate(PARTS[k]) if q for h in(1,2)];cv2.setNumThreads(1);bf='dr/out/box.json';box=json.load(open(bf)) if os.path.exists(bf) else {}
-    with Pool(4) as ex: box.update(ex.map(job,J))
+    with Pool(4) as ex: box.update(q for l in ex.map(job,J) for q in l)
     json.dump(box,open(bf,'w'))
     for k in only:
         o=view(k,1,box)+view(k,2,box);c=min(6,len(o)//2);o+=[o[0]*0]*(-len(o)%c);cv2.imwrite(f'dr/v_{k}.jpg',np.vstack([np.hstack(o[i:i+c]) for i in range(0,len(o),c)]))
     # what the page needs to know
-    sys.path.insert(0,'.');os.environ.setdefault('FACE','/home/user/DndCharacterCreation/portraitFace.js');import human as H
+    sys.argv=sys.argv[:1];sys.path.insert(0,'.');os.environ.setdefault('FACE','/home/user/DndCharacterCreation/portraitFace.js');import human as H
     base=np.load('hum/out/shell.npz')['h'];b=H.frame('base',base)[1];cut={}
     for h,lo in((1,650),(2,690)):
         t=cv2.warpAffine(HEAD[h].astype(f),f([[1/H.K,0,H.X0],[0,1/H.K,H.Y0]]),(1280,1280),borderMode=cv2.BORDER_REPLICATE);cut[f'd{h}']=[[[round(float(v),1) for v in(q[0]*H.K,(q[1]-H.Y0)*H.K,p[0]*H.K,(p[1]-H.Y0)*H.K)] for q,p in zip(*H.pairs(H.side(b,z,8,598),H.side(t,z,8,598,int(lo/H.K+H.Y0))))] for z in(-1,1)]
