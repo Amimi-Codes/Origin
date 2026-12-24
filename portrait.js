@@ -532,7 +532,10 @@ const born = (wild) => {
 };
 
 // one picture at a time: while a colour is dragged, only the latest one waits
-let busy = 0,
+const inStep = inOrigin && asked.has("step");
+document.body.classList.toggle("step", inStep);
+let tell = false,
+  busy = 0,
   again = 0;
 async function paint() {
   if (busy) return void (again = 1);
@@ -542,8 +545,16 @@ async function paint() {
     await draw($("art"), s);
   } while (again);
   busy = 0;
+  if (tell) {
+    // in Origin's portrait step every change is kept
+    tell = false;
+    const c = sheet(900);
+    c.getContext("2d").drawImage($("art"), 0, 0, 900, 900);
+    parent.postMessage({ portrait: c.toDataURL("image/jpeg", 0.9) }, location.origin);
+  }
 }
 function show(first) {
+  tell = inStep && !first;
   paint();
   $("undo").disabled = !past.length;
   $("redo").disabled = !next.length;
@@ -648,7 +659,7 @@ $("use").onclick = async () => {
   await draw(c, s);
   parent.postMessage({ portrait: c.toDataURL("image/jpeg", 0.9) }, location.origin);
 };
-$("use").hidden = $("close").hidden = !inOrigin;
+$("use").hidden = $("close").hidden = !inOrigin || inStep;
 $("close").onclick = () => parent.postMessage({ portrait: "" }, location.origin);
 $("who").innerHTML = inOrigin ? "" : `<select id="kin" aria-label="Species">${Object.keys(KIN).map((k) => `<option ${k == kin ? "selected" : ""}>${k}</option>`).join("")}</select>`;
 function open() {

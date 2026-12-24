@@ -328,6 +328,7 @@ function sheet() {
     // classes with their own list of picks get a page for them
     picks = (cls() == "Druid" && S.lv >= 2) || ["inv", "meta", "man"].some((id) => O(id).length),
     longer = groups.flatMap(([, r]) => r).map(([n, t]) => `<p class="fe"><b>${n}${dots(U[n] || 0)}.</b> ${boldDice(t)}</p>`).join("");
+  freshPortrait();
   const picture = S.img ? `<img src="${S.img}" alt="Portrait of ${esc(d.nm) || "your hero"}">` : S.blank ? "<i>Draw your hero</i>" : ch(look(S.s, c[5]), "30 -10 240 262");
   const p1 = `<div class="in1"><header class="top"><div><p class="kick1">Origin · 2024 rules · Page 1/<u class="tot"></u></p><h1>${who}</h1><p class="sub1">Level ${S.lv} · ${BG[S.b][0]} background${sub() ? " · " + sub() : ""}</p><p class="nm1">Hero name: <b>${esc(d.nm) || "________________"}</b> &nbsp; Player: <b>${esc(d.pl) || "____________"}</b></p></div><div class="pic">${picture}</div></header>
 <div class="six1">${AB.map((a) => `<div class="cbx"><h3>${a}</h3><strong>${sg(md(a))}</strong><span>score ${fin(a)}</span></div>`).join("")}</div>
@@ -595,20 +596,47 @@ ${arms.length || list.length || b ? `<section class="cbx dsp">${b ? sec(b[0] + "
   $("hp").onchange = (e) => setHP(parseInt(e.target.value));
   rests(max, mod("CON"), redo);
 }
-// The portrait maker opens over the sheet, set to this hero's species
+// ---- the portrait maker: a step of its own, and over the sheet ----
+const makerFor = () => (lin() == "Drow" ? "Drow" : SP[S.s].n),
+  makerURL = (o) => "portrait.html?" + new URLSearchParams({ species: makerFor(), line: lin() || "", ...o }),
+  isPicture = (x) => typeof x == "string" && x.startsWith("data:image/jpeg;base64,");
+const keepPortrait = (im) => Object.assign(S, { img: im, made: makerFor(), blank: false });
+// a portrait made for one species isn't used for another
+const freshPortrait = () => S.img && S.made && S.made != makerFor() && ((S.img = null), (S.made = false));
+const onSheet = () =>
+  `<div class="k">On your sheet</div>${S.img ? `<img src="${S.img}" alt="Your portrait">` : ch(look(S.s, CL[S.c][5]), "30 -10 240 262")}<p class="note">${S.img ? "Changes are kept as you go." : "This step is optional. Change anything in the maker to use it, or continue with the Origin art."}</p>${S.img ? '<button class="nav" id="noart">Use the Origin art instead</button>' : ""}`;
+function portraitStep() {
+  freshPortrait();
+  const side = `<div class="p onsh" id="onsh">${onSheet()}</div>`;
+  return {
+    side: PHONE.matches ? "" : side,
+    body: PHONE.matches ? `${side}<button class="cta" id="mkp">${S.made ? "Change the portrait" : "Make a portrait"}</button>` : `<iframe class="maker" id="maker" title="Portrait maker" src="${makerURL({ step: 1 })}"></iframe>`,
+    on() {
+      if ($("noart")) $("noart").onclick = () => ((S.img = null), (S.made = false), rd());
+      if ($("mkp")) $("mkp").onclick = makePortrait;
+    },
+  };
+}
+// the maker in the step sends every change; only the picture beside it is redrawn
+addEventListener("message", (e) => {
+  if (!$("maker") || e.source != $("maker").contentWindow || e.origin != location.origin || !isPicture(e.data?.portrait)) return;
+  keepPortrait(e.data.portrait);
+  $("onsh").innerHTML = onSheet();
+  document.querySelector("[data-row=pic] span").textContent = "Made by you";
+  $("noart").onclick = () => ((S.img = null), (S.made = false), rd());
+});
 function makePortrait() {
   const d = document.createElement("dialog"),
     f = document.createElement("iframe"),
-    n = SP[S.s].n,
     got = (e) => {
       if (e.source != f.contentWindow || e.origin != location.origin || typeof e.data?.portrait != "string") return;
       const im = e.data.portrait;
       d.close();
-      if (im.startsWith("data:image/jpeg;base64,")) ((S.img = im), (S.made = true), sheet());
+      if (isPicture(im)) (keepPortrait(im), rd());
     };
   d.className = "mkp";
   f.title = "Portrait maker";
-  f.src = "portrait.html?" + new URLSearchParams({ species: lin() == "Drow" ? "Drow" : n, line: lin() || "" });
+  f.src = makerURL();
   d.append(f);
   document.body.append(d);
   addEventListener("message", got);

@@ -34,6 +34,13 @@
       .opt i { display: grid; place-items: center; background: #0003; color: var(--mute); font-size: 22px; font-style: normal; }
       .opt span { display: block; padding: 5px 2px; }
       .opt button.on { border-color: var(--g); background: #f3c26b2b; box-shadow: 0 0 14px #f3c26b55; }
+      /* inside Origin's portrait step the panels around it are already there */
+      html:has(.step), .step { background: none; }
+      .step::before, .step::after { display: none; }
+      .step .maker { padding: 0; }
+      .step .maker > .p { padding: 0; border: 0; background: none; box-shadow: none; }
+      .step .ttl { display: none; }
+      .step #art { width: min(100%, 100vh - 120px); margin-top: 0; }
       @media (max-width: 760px) {
         .maker { display: block; height: auto; padding: 8px; }
         .maker > section:first-child { position: sticky; top: 0; z-index: 2; padding: 8px; }
