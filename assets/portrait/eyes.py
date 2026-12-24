@@ -45,10 +45,10 @@ def pupil(n,kind):
            'Star':lambda:aa(.62-(np.sqrt(np.abs(u)+1e-4)+np.sqrt(np.abs(v)+1e-4))**2*.62-.0*d)}.get(kind,lambda:0*d)()
         o[...,3]=np.maximum(o[...,3],m*255)
     w=np.zeros_like(o)
-    if kind in('Blind','Glow'):
+    if kind=='Glow':
         o[...,:3]=(255,255,250)
         for x,y,r in I[n]:
-            d=np.hypot(xx-x,yy-y)/r;o[...,3]=np.maximum(o[...,3],(np.clip(1.05-d,0,1)*(.85 if kind=='Blind' else 1))*220)
+            d=np.hypot(xx-x,yy-y)/r;o[...,3]=np.maximum(o[...,3],(np.clip(1.05-d,0,1))*220)
     else:
         for x,y,r in I[n]:
             for dx,dy,R,k in((-.22,-.24,.125,255),(.34,.40,.07,120)):
@@ -56,4 +56,4 @@ def pupil(n,kind):
     return o
 # name: base eye, then scale, tilt and place of each eye
 VAR={'Winged':(1,{}),'Almond':(2,{}),'Hooded':(3,{}),'Open':(2,dict(sy=1.16)),'Gentle':(2,dict(rot=9,sy=1.06)),'Cat':(1,dict(rot=-8,sy=.98)),'Narrow':(3,dict(sy=.84)),'Doe':(1,dict(sy=1.18,sx=.97,rot=3)),'Sly':(2,dict(sy=.84,rot=-6)),'Tired':(3,dict(rot=8,sy=1.03)),'Close-set':(2,dict(dx=-7,sx=.95)),'Wide-set':(1,dict(dx=6,sx=.94,sy=1.04))}
-PUP=('Round','Wide','Small','Slit','Goat','Star','Glow','Blind')
+PUP=('Round','Wide','Small','Slit','Goat','Star','Glow')

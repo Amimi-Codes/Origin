@@ -5,7 +5,7 @@ from concurrent.futures import ProcessPoolExecutor as Pool
 HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE)
 import numpy as np,cv2
 from PIL import Image
-import heads as H,eyes as E,paint as Z
+import heads as H,eyes as E,paint as Z,body as B
 OUT=sys.argv[2] if len(sys.argv)>2 else ''
 load=H.load
 A=lambda a:Image.fromarray(np.clip(a,0,255).astype(np.uint8))
@@ -47,10 +47,12 @@ def lower(a):
     m=a.astype(np.float32).copy()
     if m.ndim==2: return cv2.remap(m,xx,yy,cv2.INTER_LINEAR)
     m[...,:3]*=m[...,3:]/255;m=cv2.remap(m,xx,yy,cv2.INTER_LINEAR);al=m[...,3:];m[...,:3]=np.where(al>0,m[...,:3]/np.maximum(al,1)*255,0);return m
+def smooth(a):
+    """noses were painted with hard patches up the bridge: keep the tip crisp and melt the rest into the skin"""
+    yy=np.mgrid[0:1024,0:1024][0].astype(np.float32);k=np.clip((yy-512)/22,0,1)[...,None];m=a.copy();m[...,:3]*=m[...,3:]/255
+    b=cv2.GaussianBlur(m,(0,0),7);b[...,:]*=.62;m=m*k*.92+b*(1-k);al=m[...,3:];m[...,:3]=np.where(al>0,m[...,:3]/np.maximum(al,1)*255,0);return m
 def beast(n):
-    import hashlib,dragon;p=f'{tempfile.gettempdir()}/{n}-{hashlib.md5(open(dragon.__file__,"rb").read()).hexdigest()}.npz'
-    if not os.path.exists(p): np.savez(p,**dragon.render('Horned' if n=='neck' else n,'neck' if n=='neck' else 'head'))
-    return dict(np.load(p))
+    import dragon;return dragon.split(HERE+'/drg/sheet.webp',*n)
 def neck(a):
     yy,xx=np.mgrid[0:1024,0:1024].astype(np.float32);u=np.clip((yy-690)/170,0,1);k=.8+.2*u*u*(3-2*u);m=a.copy();m[...,:3]*=m[...,3:]/255
     m=cv2.remap(m,505+(xx-512)/k+7,yy,cv2.INTER_CUBIC);al=np.clip(m[...,3:],0,255);m[...,:3]=np.where(al>0,m[...,:3]/np.maximum(al,1)*255,0);m[...,3:]=al;return np.clip(m,0,255)
@@ -72,7 +74,7 @@ def main():
     # heads and the parts painted here are centred on x=505, the original art on 512: one shift brings them together
     def new(n):
         k,i=re.match(r'([a-z]+)(\d*)',n).groups();i=int(i or 0)
-        return k in('head','ears','earrings','horns','tusks','mark','detail','scar','aura') or (k,i)==('beard',1) or i>dict(top=3,back=4,sides=3).get(k,99)
+        return k in('head','neck','ears','earrings','horns','tusks','fangs','mark','detail','scar','aura') or (k,i) in(('beard',1),('sides',4)) or i>dict(top=3,back=4).get(k,99)
     def save(n,a):
         a=np.array(a).astype(np.float32);ys,xs=np.where(a[...,3]>3)
         if not len(ys): ys=xs=np.array([0]) # nothing there, such as horns on a crested dragon
@@ -92,7 +94,7 @@ def main():
     vec['stubble']=E.svg('<mask id="q"><g filter="url(#b9)"><path d="M300 540Q330 640 400 690Q505 790 610 690Q680 640 710 540L730 800H280Z" fill="#fff"/><path d="M430 566Q505 550 580 566L574 594Q505 580 436 594Z" fill="#fff"/><ellipse cx="505" cy="618" rx="72" ry="24" fill="#000"/></g></mask><g mask="url(#q)"><path d="M280 540H730V800H280Z" fill="#fff" opacity=".22"/><g stroke="#fff" stroke-width="1.5" opacity=".75">'+pt+'</g></g>')
     tmp=tempfile.mkdtemp();json.dump(vec,open(tmp+'/v.json','w'));
     import dragon
-    jobs=[('dragon',n) for n in ('neck',*dragon.STY)]+[('horn',n) for n in Z.HORNS]+[('tusk',n) for n in Z.TUSKS]+[('top',n) for n in Z.HAIRTOP]+[('back',n) for n in Z.HAIRBACK]+[('side',n) for n in Z.HAIRSIDE]
+    jobs=[('dragon',(d,h)) for d in dragon.HEADS for h in range(4)]+[('horn',n) for n in Z.HORNS]+[('tusk',n) for n in Z.TUSKS]+[('top',n) for n in Z.HAIRTOP]+[('back',n) for n in Z.HAIRBACK]+[('side',n) for n in Z.HAIRSIDE]
     p=subprocess.Popen(['node',HERE+'/rs.cjs',tmp+'/v.json',tmp])
     with Pool(4) as ex: res=dict(zip(jobs,ex.map(job,jobs)))
     assert p.wait()==0
@@ -103,37 +105,41 @@ def main():
     ck=np.zeros((1024,1024),np.float32)
     for x in(375,640): cv2.ellipse(ck,(x,525),(75,55),0,0,360,1,-1)
     L[...,3]*=1-.62*cv2.GaussianBlur(ck,(0,0),18)
+    # the painted skull keeps a hard edge where its ear and hairline were: melt the shading there, but not the outline
+    fa=(F[...,3]>128).astype(np.float32);d=cv2.distanceTransform(fa.astype(np.uint8),cv2.DIST_L2,5);yy,xx=np.mgrid[0:1024,0:1024].astype(np.float32)
+    k=np.clip((d-5)/7,0,1)*np.clip((610-yy)/70,0,1)*np.clip(np.maximum(np.abs(xx-505)-118,(330-yy)*.8)/26,0,1);k=k[...,None]
+    q=L.copy();q[...,:3]*=q[...,3:]/255;w=(d>5).astype(np.float32);b=cv2.GaussianBlur(q*w[...,None],(0,0),20)/np.maximum(cv2.GaussianBlur(w,(0,0),20),.02)[...,None]
+    q=q*(1-k)+b*k*.85;L=np.dstack([np.where(q[...,3:]>0,q[...,:3]/np.maximum(q[...,3:],1)*255,0),q[...,3]]).clip(0,255)
+    # one clean ink line over the crown, where the painted one was broken up
+    def crown(l,po):
+        e=np.zeros((1024,1024),np.uint8);cv2.polylines(e,[np.int32(np.round(po*16))],True,255,4,cv2.LINE_AA,4);v=H.mask(po);dd=cv2.distanceTransform((v>.5).astype(np.uint8),cv2.DIST_L2,5);w=np.clip((400-yy)/60,0,1)
+        l=l.copy();l[...,3]*=1-w*np.clip((13-dd)/5,0,1);o=np.clip(e/255*w*v*.85,0,1)[...,None];al=l[...,3:]/255;t=o+al*(1-o);l[...,:3]=(np.array([48,20,18],np.float32)*o+l[...,:3]*al*(1-o))/np.maximum(t,1e-4);l[...,3:]=t*255;return l
     for n in H.SH:
-        po=H.outline(n);Rt=H.polar(po,512).astype(np.float32);put('head',n,H.warp(L,Rs,Rt),H.mask(po)*255);heads[n]=[round(float(v),1) for v in Rt]
+        po=H.outline(n);Rt=H.polar(po,512).astype(np.float32);put('head',n,crown(H.warp(L,Rs,Rt),po),H.mask(po)*255);heads[n]=[round(float(v),1) for v in Rt]
     heads['src']=[round(float(v),1) for v in Rs]
-    lobe=(296,545);IN=13
-    yy,xx=np.mgrid[0:1024,0:1024].astype(np.float32)
-    # a turned ear would lap over the cheek: let it fade where the face begins
-    def tuck(f):
-        def g(a): a=f(a);a[...,3]*=np.clip((np.abs(xx-505)-181)/12,0,1);return a
-        return g
+    lobe=(296,545);IN=2
+    # ears sit behind the head, so its outline covers their roots
     ear=lambda **k:(lambda a:affine(a,*lobe,**{'dx':IN,**k}))
     old('ears','Human','ears_1',ear());old('ears','Small point','ears_2',ear(sx=.66,sy=.8));old('ears','Elf','ears_2',ear());old('ears','Long elf','ears_3',ear())
-    old('ears','Drooping','ears_3',tuck(ear(rot=-34,sx=.95)));old('ears','Upswept','ears_2',tuck(ear(rot=11,sx=.98,sy=1.08)));old('ears','Beast','ears_4',ear(dy=-28))
-    for i,n in enumerate(('Slender','Average','Broad')): old('neck',n,f'shoulders_neck_{i+1}',neck)
+    old('ears','Drooping','ears_3',ear(rot=-34,sx=.95));old('ears','Upswept','ears_2',ear(rot=14,sx=.98,sy=1.06))
+    for n in B.BUILD: al,l=B.body(n);put('neck',n,l,al)
     for n,(k,kw) in E.VAR.items():
-        lids,white,op,disc,iris=EYES[k];T=lambda a:affine(a,419,445,**{'dx':kw.get('dx',0),'rot':kw.get('rot',0),'sx':.95*kw.get('sx',1),'sy':.95*kw.get('sy',1)})
+        lids,white,op,disc,iris=EYES[k];T=lambda a:affine(a,419,445,**{'dx':kw.get('dx',0),'rot':kw.get('rot',0),'sx':.9*kw.get('sx',1),'sy':.93*kw.get('sy',1)})
         put('eyes',n,T(lids));i=len(names['eyes']);save(f'eyes{i}_w',T(white));q=np.dstack([np.full((1024,1024,3),255,np.float32),op*disc*255]);save(f'eyes{i}_i_f',T(q))
         iris=iris.copy();iris[...,3]*=op;save(f'eyes{i}_i',T(iris))
         for j,u in enumerate(E.PUP): p=E.pupil(k,u);p[...,3]*=op;save(f'eyes{i}_p{j+1}',T(p))
     names['iris']=list(E.PUP)
     for n,k,kw in(('Arched',1,{}),('Natural',2,{}),('Bushy',3,{}),('Thin',1,dict(sy=.55,sx=.96)),('Soft',2,dict(sy=.8,rot=9,dy=-3)),('Worried',2,dict(sy=.75,rot=22,dy=-4))):
         old('brows',n,f'brows_{k}',lambda a:affine(a,412,385,**{'dx':-1,**kw,'sx':.95*kw.get('sx',1)}))
-    for n,k,x,y in(('Upturned',1,.88,.9),('Straight',2,.86,.9),('Broad',3,.88,.9),('Button',1,.74,.72),('Narrow',2,.7,.92),('Flat',3,1.02,.84),('Large',3,1.08,1.1)): a=relative(scale(load(f'nose_{k}'),x,510,560,y));a[...,3]*=.72 if k==3 else .9;put('nose',n,a)
-    fang=lambda a:(lambda f,l:(Z.over(a,(238,226,200),f/255),Z.over(a,l[...,:3],l[...,3]/255),a)[2])(*Z.tubes(Z.pair([(27,606),(28,616),(25,626)],4.6,.8,1.5),60,.05))
+    for n,k,x,y in(('Upturned',1,.88,.9),('Straight',2,.86,.9),('Broad',3,.88,.9),('Button',1,.74,.72),('Narrow',2,.7,.92),('Flat',3,1.02,.84),('Large',3,1.08,1.1)): put('nose',n,smooth(relative(scale(load(f'nose_{k}'),x,510,560,y))))
     for n,k,x,y,c in(('Soft smile',1,.84,.9,0),('Solemn',2,.88,.9,2),('Grin',3,.82,.9,0),('Gentle',2,.94,.88,9),('Calm',1,.78,.86,-4),('Full',2,.92,1.14,6),('Thin',2,.96,.62,6),('Broad smile',1,1.0,.88,4)): put('mouth',n,np.roll(relative(bend(scale(level(load(f'mouth_{k}'),*((-15,1) if k==3 else ())),x,512,612,y),c),1),DY,0))
-    put('mouth','Fangs',np.roll(fang(np.roll(relative(scale(level(load('mouth_1')),.84,512,612,.9),1),-7,1)),(DY,7),(0,1)))
+    for n in B.FANG: put('fangs',n,B.fangs(n))
     for g,D in dict(mark=Z.MARK,detail=Z.DETAIL,scar=Z.SCAR,aura=Z.HALO).items():
         for n in D: put(g,n,V(g+n))
-    for n in dragon.STY:
-        q=res['dragon',n];l=np.zeros((1024,1024,4),np.float32);Z.over(l,(236,224,196),q['tooth']/255);Z.over(l,q['line'][...,:3],q['line'][...,3]/255);Z.over(l,(16,7,7),q['pupil']/255)
-        put('dragon',n,l,q['skin']);i=len(names['dragon']);fill(f'dragon{i}_h',q['horn']);fill(f'dragon{i}_e',q['eye'])
-    q=res['dragon','neck'];save('scruff',q['line']);fill('scruff',q['skin'])
+    names['dragon']=list(dragon.HEADS);names['dhorns']=list(dragon.HORNS)
+    for (_,(d,h)),q in [x for x in res.items() if x[0][0]=='dragon']:
+        k=f'dragon{dragon.HEADS.index(d)+1}h{h}';save(k,q['line']);fill(k,q['skin']);fill(k+'_e',q['eye'])
+        if h: fill(k+'_h',q['horn'])
     for n in Z.HORNS: f,l=res['horn',n];put('horns',n,l,f);t=np.zeros((1024,1024,4),np.float32);t[...,:3]=255;t[...,3]=Z.tuck(n);save(f'horns{len(names["horns"])}_t',t)
     for n in Z.TUSKS: f,l=res['tusk',n];put('tusks',n,np.roll(l,DY,0),np.roll(f,DY,0))
     for i,n in enumerate(('High bun','Windswept','Crop')): old('top',n,f'hair_top_{i+1}')
@@ -144,7 +150,7 @@ def main():
     for i,n in enumerate(('Wisps','Loose','Ringlets')): old('sides',n,f'hair_sides_{i+1}')
     for n in Z.HAIRSIDE: f,l=res['side',n];put('sides',n,l,f)
     for i,n in enumerate(('Wisp','Swept','Wave')): old('bangs',n,f'bangs_{i+1}')
-    for i,n in enumerate(('Single','Twin','Beaded')): old('braids',n,f'hair_attach_{i+1}')
+    for i,n in enumerate(('Single','Twin','Beaded')): old('sides',n+' braid'+('s' if i else ''),f'hair_attach_{i+1}')
     put('beard','Stubble',None,lower(V('stubble')[...,3]))
     def tash(a): a=a.copy();a[608:]=0;a[596:608,:,3]*=np.linspace(1,0,12)[:,None];a[:,:,3]*=np.clip((102-np.abs(np.arange(1024)-512))/10,0,1);return a
     old('beard','Moustache','facial_hair_2',lambda a:lower(tash(a)));old('beard','Jawline','facial_hair_1',lower);old('beard','Goatee','facial_hair_2',lower);old('beard','Full','facial_hair_3',lower)
@@ -155,7 +161,7 @@ def main():
     for part,o,ns in(('cloth','base_clothing',('Coat','Cloak','Star robe')),('armor','armor',('Leather','Chain','Plate'))):
         for i,n in enumerate(ns): put(part,n,load(f'{o}_{i+1}'))
     for i,c in enumerate(('#4a1d18','#172724','#1d1b30')):
-        vec={'c':E.svg(f'<path d="M350 662Q505 628 662 662L650 800H360Z" fill="{c}"/><path d="M350 664Q505 630 662 664" fill="none" stroke="{E.INK}" stroke-width="5"/><g filter="url(#b9)"><path d="M356 690Q505 660 656 690V810H356Z" fill="#000" opacity=".45"/></g>')}
+        vec={'c':E.svg(f'<path d="M358 708Q505 610 652 708L650 800H360Z" fill="{c}"/><path d="M358 710Q505 612 652 710" fill="none" stroke="{E.INK}" stroke-width="5"/><g filter="url(#b9)"><path d="M366 734Q505 650 646 734V810H366Z" fill="#000" opacity=".45"/></g>')}
         json.dump(vec,open(tmp+'/c.json','w'));subprocess.run(['node',HERE+'/rs.cjs',tmp+'/c.json',tmp],check=True);save(f'cloth{i+1}_b',V('c'))
     for i,n in enumerate(('Fang','Sun','Garnet')): put('neckwear',n,neck(load(f'jewelry_{i+1}')))
     for i,n in enumerate(('Hoops','Moon','Emerald')): put('earrings',n,affine(load(f'earrings_{i+1}'),*lobe,dx=IN))

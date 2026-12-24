@@ -5,15 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Portrait maker · Origin</title>
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=20" />
+    <link rel="stylesheet" href="styles.css?v=21" />
     <style>
       .maker { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; max-width: 1280px; margin: auto; padding: 16px; height: 100vh; height: 100dvh; }
       .maker > section { display: flex; flex-direction: column; min-height: 0; }
       .maker h2 { margin: 0; }
-      #art { display: block; width: min(100%, 100vh - 260px); aspect-ratio: 1; margin: 12px auto; border: 2px solid var(--g); background: #eddfbb; }
-      .acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-      .acts .go { grid-column: span 2; background: var(--g); color: #2b1a13; }
-      .tabs { width: 100%; max-width: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 8px; }
+      .ttl { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; }
+      .ttl select { padding: 6px 10px; font: 700 15px Nunito; color: var(--ink); background: #1d120d; border: 1.5px solid var(--ln); }
+      .maker [hidden] { display: none; }
+      #art { display: block; width: min(100%, 100vh - 300px); aspect-ratio: 1; margin: 12px auto; border: 2px solid var(--g); background: #eddfbb; }
+      .acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; flex: none; }
+      .acts .nav { min-height: 0; padding: 12px 6px; }
+      .acts .go { background: var(--g); color: #2b1a13; }
+      .tabs { width: 100%; max-width: none; display: grid; grid-template-columns: repeat(var(--n, 5), auto); gap: 6px; margin-bottom: 8px; }
       .tabs .chip { padding: 9px 2px; }
       #opts { overflow-y: auto; flex: 1; min-height: 0; padding: 0 8px 0 4px; scrollbar-color: var(--ln) transparent; }
       .grp { margin: 10px 0 18px; }
@@ -34,7 +38,7 @@
         .maker { display: block; height: auto; padding: 8px; }
         .maker > section:first-child { position: sticky; top: 0; z-index: 2; padding: 8px; }
         #art { width: min(100%, 34vh); margin: 6px auto; }
-        .maker > section:first-child h2 { display: none; }
+        .maker > section:first-child h2 { font-size: 18px; }
         .acts .nav { padding: 9px 2px; }
         .tabs { grid-template-columns: repeat(3, 1fr); }
         #opts { overflow: visible; padding: 0; }
@@ -46,14 +50,15 @@
   <body>
     <main class="maker">
       <section class="p">
-        <h2>Portrait maker</h2>
+        <div class="ttl"><h2>Portrait maker</h2><span id="who"></span><button class="nav" id="close" hidden>Close</button></div>
         <canvas id="art" width="1024" height="1024" role="img" aria-label="Your portrait"></canvas>
         <div class="acts">
           <button class="nav" id="undo">Undo</button>
           <button class="nav" id="redo">Redo</button>
           <button class="nav" id="rand" style="grid-column: span 2">Surprise me</button>
           <button class="nav" id="reset" style="grid-column: span 2">Start over</button>
-          <button class="nav go" id="save">Download picture</button>
+          <button class="nav" id="save" style="grid-column: span 2">Download picture</button>
+          <button class="nav go" id="use" style="grid-column: 1 / -1" hidden>Use this portrait</button>
         </div>
       </section>
       <section class="p">
@@ -61,7 +66,7 @@
         <div id="opts"></div>
       </section>
     </main>
-    <script src="assets/portrait/parts.js?v=20"></script>
-    <script src="portrait.js?v=20"></script>
+    <script src="assets/portrait/parts.js?v=21"></script>
+    <script src="portrait.js?v=21"></script>
   </body>
 </html>

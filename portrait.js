@@ -15,37 +15,47 @@ const $ = (id) => document.getElementById(id),
   },
   // [part, heading, can be left off, colour, crop: x, y, size]
   TABS = {
-    Species: [["species"], ["head", "Face shape", 0, "", 225, 150, 560], ["ears", "Ears", 0, "", 60, 210, 420], ["horns", "Horns", 1, "horn", 90, 0, 830], ["dragon", "Dragon head", 1, "", 90, 60, 900], ["tusks", "Tusks", 1, "", 380, 500, 250], ["aura", "Halo and magic", 1, "", 0, 0, 1024]],
-    Skin: [["detail", "Skin", 1, "skin", 270, 180, 470], ["mark", "Markings", 1, "ink", 270, 180, 500], ["scar", "Scars", 1, "", 270, 250, 420]],
-    Face: [["eyes", "Eyes", 0, "", 322, 345, 190], ["iris", "Pupils and eye colour", 0, "eye", 550, 390, 110], ["brows", "Eyebrows", 1, "", 320, 270, 370], ["nose", "Nose", 0, "", 385, 400, 240], ["mouth", "Mouth", 0, "", 405, 520, 200]],
-    Hair: [["top", "Top", 1, "hair", 40, 0, 930], ["bangs", "Fringe", 1, "", 220, 90, 560], ["sides", "Side locks", 1, "", 130, 250, 750], ["back", "Back", 1, "", 0, 10, 1014], ["braids", "Braids", 1, "", 140, 280, 740], ["beard", "Beard", 1, "", 270, 480, 470]],
-    Extras: [["earrings", "Earrings", 1, "", 200, 460, 230], ["piercing", "Piercings", 1, "", 400, 490, 210], ["eyewear", "Eyewear", 1, "", 270, 290, 470], ["hairpiece", "Hair pieces", 1, "", 190, 90, 640], ["neckwear", "Necklaces", 1, "", 320, 600, 390]],
-    Outfit: [["cloth", "Clothes", 1, "cloth", 100, 200, 824], ["armor", "Armor", 1, "", 100, 200, 824], ["neck", "Build", 0, "", 100, 200, 824], ["bg", "Backdrop", 1, "", 0, 0, 1024]],
+    "Skin and face": [["head", "Face shape", 0, "skin", 200, 140, 624], ["dragon", "Head shape", 0, "skin", 90, 60, 900], ["dhorns", "Horns", 1, "horn", 0, 0, 800], ["neck", "Neck and shoulders", 0, "", 100, 200, 824], ["ears", "Ears", 0, "", 60, 190, 460], ["horns", "Horns", 1, "horn", 97, 0, 830], ["tusks", "Tusks", 1, "", 387, 520, 250], ["detail", "Skin details", 1, "", 270, 190, 484], ["mark", "Markings", 1, "ink", 262, 180, 500], ["scar", "Scars", 1, "", 290, 250, 444], ["aura", "Halo and magic", 1, "", 0, 0, 1024]],
+    Features: [["eyes", "Eyes", 0, "", 322, 345, 190], ["iris", "Pupils and eye colour", 0, "eye", 550, 390, 110], ["brows", "Eyebrows", 1, "", 327, 270, 370], ["nose", "Nose", 0, "", 392, 400, 240], ["mouth", "Mouth", 0, "", 402, 536, 220], ["fangs", "Fangs", 1, "", 432, 556, 160]],
+    Hair: [["top", "Top", 1, "hair", 40, 0, 930], ["bangs", "Fringe", 1, "", 220, 90, 560], ["sides", "Side locks and braids", 1, "", 102, 260, 820], ["back", "Back", 1, "", 0, 10, 1014], ["beard", "Facial hair", 1, "", 212, 440, 600]],
+    Extras: [["earrings", "Earrings", 1, "", 210, 460, 230], ["piercing", "Piercings", 1, "", 407, 500, 210], ["eyewear", "Eyewear", 1, "", 277, 290, 470], ["hairpiece", "Hair pieces", 1, "", 190, 90, 640], ["neckwear", "Necklaces", 1, "", 262, 560, 464]],
+    Outfit: [["cloth", "Clothes", 1, "cloth", 100, 200, 824], ["armor", "Armor", 1, "", 100, 200, 824], ["bg", "Backdrop", 1, "", 0, 0, 1024]],
   },
+  // parts only some species have
+  ONLY = { horns: ["Tiefling"], dragon: ["Dragonborn"], dhorns: ["Dragonborn"], tusks: ["Orc"], aura: ["Aasimar"] },
+  // and what a dragonborn's painted head already comes with
+  SCALED = ["dragon", "dhorns", "eyecolour", "neckwear", "cloth", "armor", "bg"],
   BG = { Map: "", Parchment: "#e6d5ae", Dusk: "#3d3a5c", Forest: "#5d7258", Ember: "#8a4634", Slate: "#8795a0" },
-  BASE = { head: 1, ears: 1, neck: 1, eyes: 1, iris: 1, brows: 2, nose: 1, mouth: 1, top: 2, back: 0, cloth: 1, bg: 1, skin: COL.skin[2], hair: COL.hair[2], eye: COL.eye[3], horn: COL.horn[0], ink: COL.ink[0], white: COL.white[0], clothc: 0 },
-  // what a species usually looks like. A list means any one of them
+  // everyone starts bald, with nothing on
+  BASE = { head: 1, ears: 1, neck: 2, eyes: 2, iris: 1, brows: 2, nose: 2, mouth: 1, bg: 1, skin: COL.skin[2], hair: COL.hair[2], eye: COL.eye[3], horn: COL.horn[0], ink: COL.ink[0], white: COL.white[0], clothc: 0 },
+  // What a species looks like: the first of each list to begin with, any of them for "Surprise me".
+  // "ears" is also the full choice of ears. any: only used by "Surprise me"
   KIN = {
-    Human: { skin: [3, 0, 1, 2, 4, 5, 6, 7, 8], head: [5, 1, 2, 3, 6], top: [3, 1, 2, 4, 5, 7], beard: [0, 1, 0, 2, 3, 4, 5] },
-    Elf: { ears: [3, 6, 4], skin: [1, 0, 2, 4, 5, 6], head: [4, 1, 3], eyes: [2, 1, 6, 9, 4], brows: [1, 4, 5], nose: [2, 1, 5], mouth: [5, 1, 2, 4], neck: 1, top: [5, 4, 1, 2, 7], back: [5, 2], hair: [0, 1, 2, 3, 6, 7], hairpiece: [3, 0, 0], beard: 0, cloth: 3 },
-    Drow: { ears: [4, 6, 3], skin: [15, 16, 17, 24], head: [4, 1, 3], eyes: [6, 1, 9], brows: [1, 4], hair: [8, 7, 9], eye: [8, 9, 7], nose: [2, 5], mouth: [2, 5], neck: 1, top: [4, 5, 7, 1], back: [5, 2, 6], beard: 0, cloth: 3 },
-    Dwarf: { head: [7, 6], skin: [2, 1, 3, 4, 6], nose: [7, 3], brows: [3, 2], eyes: [3, 10, 2], neck: 3, beard: [5, 6, 5, 3], hair: [4, 2, 3, 5, 9], top: [2, 1, 5, 4], back: [3, 1], braids: [2, 0, 3], armor: [3, 2, 0] },
-    Halfling: { ears: [2], head: [2, 1], skin: [2, 1, 3, 5, 6], nose: [4, 1], eyes: [8, 4, 5], mouth: [4, 1, 8], detail: [1, 2, 0], top: [1, 2, 3], back: [3, 1, 0], hair: [2, 1, 3, 5], beard: 0, cloth: 2 },
-    Gnome: { ears: [3, 6], head: [2, 3], skin: [1, 2, 3, 5], nose: [7, 4], eyes: [8, 4, 12], brows: [3, 5], hair: [8, 4, 12, 13, 15], top: [2, 3, 6], mouth: [8, 4], beard: [2, 0, 6, 4], eyewear: [2, 0, 0] },
-    Goliath: { head: [6, 7], skin: [13, 14, 9, 23], detail: [0, 0, 6], mark: [4, 1, 0], ink: [1, 0], nose: [3, 2], brows: [2, 3], eyes: [3, 2], mouth: [2, 5], neck: 3, top: [0, 0, 8, 6], beard: [0, 1, 6], armor: [1, 0] },
-    Orc: { ears: [2, 3], head: [6, 7], skin: [11, 10, 12, 13], tusks: [2, 1, 3], nose: [6, 3], brows: [3, 2], eyes: [3, 10, 7], neck: 3, mark: [0, 2, 1], scar: [1, 0, 2, 3], ink: [1, 2, 3], hair: [0, 1, 9], mouth: [2, 5], top: [6, 5, 8], back: 0, beard: [1, 0, 4], armor: [1, 0] },
-    Tiefling: { ears: [3, 6], horns: [2, 4, 3, 5, 1], head: [4, 1, 3, 5], skin: [18, 19, 16, 22, 14, 4], eye: [10, 2, 8, 9], iris: [4, 7, 1], white: [1, 1, 0, 2], horn: [0, 1, 4], hair: [0, 1, 10, 14], mouth: [9, 1, 2], brows: [1, 2], eyes: [6, 1, 9], top: [7, 5, 2, 4], back: [5, 2, 0] },
-    Dragonborn: { dragon: [1, 2, 3], skin: [25, 19, 22, 12, 24, 21, 23, 14, 5], horn: [0, 1, 3], eye: [2, 8, 10, 5], cloth: 2 },
-    Aasimar: { aura: [1, 2, 3], mark: [8, 0, 5], ink: [4], skin: [4, 0, 1, 6, 7, 23], eye: [10, 9, 5], iris: [7, 1, 7], hair: [6, 7, 8], head: [1, 3, 4], top: [4, 2, 7, 1], back: [2, 5, 3], beard: 0, mouth: [5, 4] },
+    Human: { ears: [1, 2], skin: [3, 0, 1, 2, 4, 5, 6, 7, 8] },
+    Elf: { ears: [3, 4, 6, 5], skin: [1, 0, 2, 4, 5, 6], head: [1, 4, 5, 6], eyes: [2, 1, 6, 9, 4], brows: [1, 4, 5], nose: [2, 1, 5], mouth: [5, 1, 2, 4], neck: [1, 5, 2], any: { top: [5, 4, 1, 2, 7], back: [5, 2, 6], hair: [0, 1, 2, 3, 6, 7], hairpiece: [3, 0, 0], beard: 0, cloth: [3, 2] } },
+    Drow: { ears: [4, 3, 6, 5], skin: [15, 16, 17, 24], head: [6, 1, 4, 5], eyes: [6, 1, 9], brows: [1, 4], hair: [8, 7, 9], eye: [8, 9, 7], nose: [2, 5], mouth: [2, 5], neck: [1, 5, 2], any: { top: [4, 5, 7, 1], back: [5, 2, 6], beard: 0, cloth: 3 } },
+    Dwarf: { ears: [1], head: [3, 2], skin: [2, 1, 3, 4, 6], hair: [4, 2, 3, 5, 9], nose: [7, 3], brows: [3, 2], eyes: [3, 10, 2], neck: [4, 3], any: { beard: [5, 6, 5, 3], top: [2, 1, 5, 4], back: [3, 1], sides: [6, 0, 7], armor: [3, 2, 0] } },
+    Halfling: { ears: [2, 1], head: [2, 5], skin: [2, 1, 3, 5, 6], nose: [4, 1], eyes: [8, 4, 5], mouth: [4, 1, 8], neck: [1, 2], any: { detail: [1, 2, 0], top: [1, 2, 3], back: [3, 1, 0], hair: [2, 1, 3, 5], beard: 0, cloth: 2 } },
+    Gnome: { ears: [3, 6, 2], head: [2, 5], skin: [1, 2, 3, 5], nose: [7, 4], eyes: [8, 4, 12], brows: [3, 5], hair: [8, 4, 12, 13, 15], mouth: [8, 4], neck: [1, 2], any: { top: [2, 3, 6], beard: [2, 0, 6, 4], eyewear: [2, 0, 0] } },
+    Goliath: { ears: [1], head: [3, 4], skin: [13, 14, 9, 23], nose: [3, 2], brows: [2, 3], eyes: [3, 2], mouth: [2, 5], neck: [4, 3], ink: [1, 0], any: { detail: [0, 0, 6], mark: [4, 1, 0], top: [0, 0, 8, 6], beard: [0, 1, 6], armor: [1, 0] } },
+    Orc: { ears: [2, 3], head: [3, 4], skin: [11, 10, 12, 13], tusks: [2, 1, 3], nose: [6, 3], brows: [3, 2], eyes: [3, 10, 7], hair: [0, 1, 9], mouth: [2, 5], neck: [4, 3], ink: [1, 2, 3], any: { fangs: 0, mark: [0, 2, 1], scar: [1, 0, 2, 3], top: [6, 5, 8], back: 0, beard: [1, 0, 4], armor: [1, 0] } },
+    Tiefling: { ears: [3, 6, 2], horns: [2, 4, 3, 5, 1, 6, 7], head: [6, 1, 5, 4], skin: [18, 19, 16, 22, 14, 4], eye: [10, 2, 8, 9], iris: [4, 7, 1], white: [1, 1, 0, 2], horn: [0, 1, 4], hair: [0, 1, 10, 14], mouth: [1, 2, 5], brows: [1, 2], eyes: [6, 1, 9], any: { fangs: [1, 0, 3], top: [7, 5, 2, 4], back: [5, 2, 0] } },
+    Dragonborn: { dragon: [1, 2], dhorns: [1, 2, 3], skin: [19, 25, 22, 12, 24, 21, 23, 14, 5], horn: [0, 1, 3], eye: [2, 8, 10, 5], any: { cloth: [0, 1, 2, 3], armor: [0, 0, 2] } },
+    Aasimar: { ears: [1, 2], skin: [4, 0, 1, 6, 7, 23], eye: [10, 9, 5], iris: [1, 7], hair: [6, 7, 8], head: [1, 5, 6], mouth: [5, 4], any: { aura: [1, 2, 3], mark: [8, 0, 5], ink: [4], top: [4, 2, 7, 1], back: [2, 5, 3], beard: 0 } },
   },
+  // a dragonborn's scales start in their ancestry's colour
+  SCALES = { Black: "#3c4048", Blue: "#3f66b0", Brass: "#b98f45", Bronze: "#8f5f36", Copper: "#b5653a", Gold: "#c9a24a", Green: "#5f7f52", Red: "#a8332f", Silver: "#a9b7c4", White: "#e8e4e6" },
   img = {},
   made = new Map();
 let s = BASE,
   past = [],
   next = [],
-  tab = "Species";
+  tab = Object.keys(TABS)[0];
 PARTS.bg = Object.keys(BG);
-PARTS.species = Object.keys(KIN);
+// Origin says who this is for. Opened on its own, the page lets you choose
+const asked = new URLSearchParams(location.search),
+  inOrigin = parent != window;
+let kin = KIN[asked.get("species")] ? asked.get("species") : "Human";
 
 const load = (n) => (img[n] ||= new Promise((ok, no) => Object.assign(new Image(), { onload: (e) => ok(e.target), onerror: no, src: (window.PACK?.[n]) || `assets/portrait/${n}.webp` }))),
   sheet = (w, h = w) => Object.assign(document.createElement("canvas"), { width: w, height: h });
@@ -179,6 +189,8 @@ const fit = (n, c, head) =>
     return { i: o, x: 0, y: 0 };
   });
 
+// under each dragon's chin
+const JAW = [, [[0, 0], [1024, 0], [1024, 690], [670, 645], [600, 612], [420, 570], [370, 530], [0, 530]], [[0, 0], [1024, 0], [1024, 680], [700, 672], [650, 655], [560, 622], [450, 588], [390, 540], [0, 540]]];
 // Draw a character. Everything is loaded first, so nothing flickers.
 async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
   const k = cv.width / size,
@@ -192,21 +204,33 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
       aura: L("aura", flat),
       back: F("back", on(v.hair)),
       collar: v.cloth && turn(`cloth${v.cloth}_b`, v.clothc),
-      neck: v.dragon ? tint("scruff", v.skin) : L("neck", on(v.skin)),
+      neck: F("neck", on(v.skin)),
       cloth: L("cloth", (n) => turn(n, v.clothc)),
       armor: L("armor", flat),
       neckwear: L("neckwear", flat),
       dragon: L("dragon", async (n) => {
-        // four colours in one picture, so the ink goes on last
-        const parts = await Promise.all([dye(n + "_f", v.skin), dye(n + "_h_f", v.horn), dye(n + "_e_f", v.eye), flat(n)]);
-        return parts;
+        n += "h" + (v.dhorns || 0);
+        return keep([n, v.skin, v.horn, v.eye] + "", async () => {
+          const parts = await Promise.all([dye(n + "_f", v.skin), v.dhorns && dye(n + "_h_f", v.horn), dye(n + "_e_f", v.eye)]),
+            line = await flat(n),
+            [flatc, o] = [sheet(1024), sheet(1024)],
+            [c, g] = [flatc.getContext("2d"), o.getContext("2d")];
+          for (const a of parts) a && c.drawImage(a.i, a.x, a.y);
+          g.drawImage(flatc, 0, 0);
+          g.drawImage(line.i, line.x, line.y);
+          // the shade takes on the colour it falls on
+          g.globalCompositeOperation = "color";
+          g.globalAlpha = 0.35;
+          g.drawImage(flatc, 0, 0);
+          return { i: o, x: 0, y: 0 };
+        });
       }),
       head: F("head", on(v.skin)),
       detail: F("detail", flat),
       mark: F("mark", (n) => dye(n, v.ink)),
       scar: F("scar", flat),
       ears: F("ears", on(v.skin)),
-      earrings: v.ears < 7 && F("earrings", flat),
+      earrings: F("earrings", flat),
       mouth: F("mouth", flat),
       nose: F("nose", flat),
       white: eye("w", flat),
@@ -214,6 +238,7 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
       irisR: eye("i", (n) => tint(n, v.eye2 || v.eye)),
       iris: eye("p" + v.iris, flat),
       eyes: F("eyes", flat),
+      fangs: F("fangs", flat),
       brows: F("brows", on(v.hair)),
       tusks: F("tusks", on("#ead9b8")),
       beard: F("beard", (n) => fit(n, v.hair, v.head)),
@@ -224,7 +249,6 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
       horns: F("horns", on(v.horn)),
       tuck: !v.dragon && v.horns && v.top && v.top != 8 && flat(`horns${v.horns}_t`),
       bangs: F("bangs", on(v.hair)),
-      braids: F("braids", on(v.hair)),
       hairpiece: F("hairpiece", flat),
     },
     P = Object.fromEntries(await Promise.all(Object.entries(jobs).map(async ([n, p]) => [n, await p])));
@@ -248,9 +272,21 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
     g.fillStyle = BG[PARTS.bg[v.bg - 1]];
     g.fillRect(0, 0, 1024, 1024);
   }
-  put(g, "aura", "back", "collar", "neck", "neckwear", "cloth", "armor");
+  put(g, "aura", "back", "collar");
+  // dressed, only the neck shows: bare shoulders never stick out past a sleeve
+  g.save();
+  if (v.cloth || v.armor) {
+    g.beginPath();
+    g.rect(v.dragon ? 270 : 330, 0, v.dragon ? 490 : 364, 1024);
+    if (v.dragon) g.rect(0, 0, 1024, 560);
+    g.clip();
+  }
+  put(g, "neck", "dragon");
+  g.restore();
+  put(g, "neckwear", "cloth", "armor");
   if (v.armor) put(g, "neckwear");
   // tattoos, scales and scars stay on the skin
+  put(g, "ears"); // behind the head, so they grow from the side of it
   const face = layer();
   put(face, "head");
   face.globalCompositeOperation = "source-atop";
@@ -263,8 +299,16 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
   if (v.beard == 1) put(face, "beard");
   if (v.top == 8) put(face, "top");
   stamp(face);
-  for (const a of P.dragon || []) g.drawImage(a.i, a.x, a.y);
-  put(g, "ears", "earrings", "mouth", "nose");
+  if (P.dragon) {
+    // the jaw comes out over the collar
+    g.save();
+    g.beginPath();
+    JAW[v.dragon].forEach(([x, y]) => g.lineTo(x, y));
+    g.clip();
+    put(g, "dragon");
+    g.restore();
+  }
+  put(g, "earrings", "mouth", "fangs", "nose");
   const eyes = layer();
   put(eyes, "white");
   if (v.white != COL.white[0]) {
@@ -285,7 +329,7 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
   }
   put(eyes, "iris");
   stamp(eyes);
-  put(g, "eyes", "brows", v.beard == 1 ? "" : "beard", "tusks", "piercing", "eyewear", "sides");
+  put(g, "eyes", "brows", v.beard == 1 ? "" : "beard", "tusks", "piercing", "eyewear", v.sides < 5 ? "sides" : "");
   // a circlet goes under loose hair, over smooth hair
   const under = v.hairpiece == 3 && v.top < 7 && v.top != 4;
   if (under) put(g, "hairpiece");
@@ -298,34 +342,50 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
     put(h, "tuck");
     stamp(h);
   }
-  put(g, "bangs", "braids");
+  put(g, "bangs", v.sides > 4 ? "sides" : "");
   if (!under) put(g, "hairpiece");
 }
 
-// a random character of a species, or its plainest version
-const born = (kin, wild) => {
-  const v = { ...BASE, species: PARTS.species.indexOf(kin) + 1 },
+// the species at its plainest, or a random one of them
+const born = (wild) => {
+  const v = { ...BASE },
+    K = KIN[kin],
     one = (a) => (Array.isArray(a) ? (wild ? pick(a) : a[0]) : a),
-    any = (p, off = 0) => (Math.random() < off ? 0 : 1 + Math.floor(Math.random() * PARTS[p].length));
+    any = (p, off = 0) => (Math.random() < off ? 0 : 1 + Math.floor(Math.random() * PARTS[p].length)),
+    fill = (o) => Object.entries(o).forEach(([p, a]) => p != "any" && (v[p] = COL[p] && p != "cloth" ? COL[p][one(a)] : one(a)));
   if (wild) {
-    Object.assign(v, { top: any("top", 0.06), back: any("back", 0.3), sides: any("sides", 0.5), bangs: any("bangs", 0.6), braids: any("braids", 0.85), beard: any("beard", 0.75), eyes: any("eyes"), brows: any("brows"), nose: any("nose"), mouth: any("mouth"), neck: any("neck"), detail: pick([0, 0, 1, 1, 2]), scar: any("scar", 0.85), mark: any("mark", 0.85), earrings: any("earrings", 0.5), piercing: any("piercing", 0.85), eyewear: any("eyewear", 0.92), hairpiece: any("hairpiece", 0.8), neckwear: any("neckwear", 0.5), cloth: any("cloth"), armor: any("armor", 0.8), clothc: pick(COL.cloth) });
+    for (const p of ["head", "eyes", "brows", "nose", "mouth", "neck"]) v[p] = any(p);
+    if (kin != "Dragonborn") Object.assign(v, { top: any("top", 0.06), back: any("back", 0.3), sides: any("sides", 0.5), bangs: any("bangs", 0.6), beard: any("beard", 0.65), detail: pick([0, 0, 1, 1, 2]), scar: any("scar", 0.85), earrings: any("earrings", 0.6), piercing: any("piercing", 0.8), eyewear: any("eyewear", 0.9), hairpiece: any("hairpiece", 0.8) });
+    Object.assign(v, { neckwear: any("neckwear", 0.6), cloth: any("cloth"), armor: any("armor", 0.7), clothc: pick(COL.cloth) });
     for (const c of ["hair", "eye", "ink"]) v[c] = pick(COL[c].slice(0, c == "hair" ? 9 : 8));
   }
-  for (const [p, a] of Object.entries(KIN[kin])) v[p] = COL[p] && p != "cloth" ? COL[p][one(a)] : one(a);
+  fill(K);
+  if (wild) fill(K.any || {});
+  else if (kin == "Dragonborn") v.skin = SCALES[(asked.get("line") || "").split(" ")[0]] || v.skin;
   if (!v.top) v.bangs = v.sides = v.hairpiece = v.back = 0;
   if (v.top == 6 || v.top == 8) v.sides = v.bangs = v.back = v.hairpiece = 0; // shaved sides
   if (v.top > 3) v.bangs = 0; // these have their own
   return v;
 };
 
-let turnNo = 0;
+// one picture at a time: while a colour is dragged, only the latest one waits
+let busy = 0,
+  again = 0;
+async function paint() {
+  if (busy) return void (again = 1);
+  busy = 1;
+  do {
+    again = 0;
+    await draw($("art"), s);
+  } while (again);
+  busy = 0;
+}
 function show(first) {
-  const n = ++turnNo;
-  draw($("art"), s, undefined, () => n == turnNo);
+  paint();
   $("undo").disabled = !past.length;
   $("redo").disabled = !next.length;
   try {
-    localStorage.portrait2 = JSON.stringify(s);
+    localStorage["portrait " + kin] = JSON.stringify(s);
   } catch {}
   options(first);
 }
@@ -334,8 +394,10 @@ function set(v, keepPast) {
   s = v;
   show();
 }
-// thumbnails hide whatever would cover the part being chosen
-const CLEAR = { dragon: [], head: ["beard", "braids", "sides", "back"], ears: ["sides", "braids", "eyewear"], horns: [], tusks: ["beard"], detail: ["bangs", "sides", "beard", "eyewear", "braids"], mark: ["bangs", "sides", "top", "beard", "eyewear", "braids", "hairpiece"], scar: ["bangs", "sides", "beard", "eyewear", "braids"], eyes: ["bangs", "eyewear"], iris: ["bangs", "eyewear"], brows: ["bangs", "eyewear", "sides"], nose: ["beard", "eyewear"], mouth: ["beard"], neck: ["cloth", "armor", "neckwear", "beard", "back"], cloth: ["armor", "beard"], neckwear: ["beard"], earrings: ["sides", "braids"], back: ["braids"], hairpiece: [] };
+// a small picture shows the bare head and the one part being chosen
+const BARE = Object.fromEntries(["top", "bangs", "sides", "back", "beard", "eyewear", "hairpiece", "earrings", "piercing", "neckwear", "cloth", "armor", "aura", "fangs", "tusks", "detail", "mark", "scar"].map((p) => [p, 0])),
+  // which numbers of a part this species can pick, or none
+  choices = (p) => (kin == "Dragonborn" ? !SCALED.includes(p) : ONLY[p] && !ONLY[p].includes(kin)) ? [] : p == "ears" ? KIN[kin].ears : PARTS[p].map((_, i) => i + 1);
 let optNo = 0;
 async function options(top) {
   const box = $("opts"),
@@ -343,37 +405,37 @@ async function options(top) {
     f = document.activeElement?.dataset?.k,
     mine = ++optNo,
     thumbs = [];
-  if (s.dragon && tab == "Hair") tab = "Species"; // dragons have none
-  $("tabs").innerHTML = Object.keys(TABS).filter((t) => t != "Hair" || !s.dragon).map((t) => `<button class="chip ${t == tab ? "on" : ""}" data-tab="${t}" aria-pressed="${t == tab}">${t}</button>`).join("");
+ const tabs = Object.keys(TABS).filter((t) => TABS[t].some(([p, , , c]) => choices(p).length || (c == "eye" && s.dragon)));
+  if (!tabs.includes(tab)) tab = tabs[0];
+  $("tabs").style.setProperty("--n", tabs.length);
+  $("tabs").innerHTML = tabs.map((t) => `<button class="chip ${t == tab ? "on" : ""}" data-tab="${t}" aria-pressed="${t == tab}">${t}</button>`).join("");
   const swatch = (c) =>
       c == "cloth"
         ? `<div class="sw">${COL.cloth.map((d) => `<button class="${s.clothc == d ? "on" : ""}" data-c="clothc" data-v="${d}" data-k="c${d}" aria-label="Cloth colour ${COL.cloth.indexOf(d) + 1}" style="background:hsl(${[168, 5, 232][(s.cloth || 2) - 1 ? (s.cloth == 2 ? 0 : 2) : 1] + d} 38% 32%)"></button>`).join("")}</div>`
-        : `<div class="sw">${COL[c].map((x, i) => `<button class="${s[c] == x ? "on" : ""}" data-c="${c}" data-v="${x}" data-k="${c + x}" aria-label="${c} colour ${i + 1}" style="background:${x}"></button>`).join("")}<label title="Any colour"><input type="color" data-any="${c}" value="${s[c]}" aria-label="Any ${c} colour"></label></div>`,
+        : `<div class="sw">${(c == "skin" ? [...new Set([...(kin == "Dragonborn" ? Object.values(SCALES) : []), ...KIN[kin].skin.map((i) => COL.skin[i]), ...(kin == "Dragonborn" ? [] : COL.skin)])] : COL[c]).map((x, i) => `<button class="${s[c] == x ? "on" : ""}" data-c="${c}" data-v="${x}" data-k="${c + x}" aria-label="${c} colour ${i + 1}" style="background:${x}"></button>`).join("")}<label title="Any colour"><input type="color" data-any="${c}" value="${s[c]}" aria-label="Any ${c} colour"></label></div>`,
     whites = `<h3>Eye whites</h3>${swatch("white")}`,
     eyes = `<label class="chips"><input type="checkbox" id="odd" ${s.eye2 ? "checked" : ""}> Two different eye colours</label>${s.eye2 ? swatch("eye").replace(/data-c="eye"/g, 'data-c="eye2"').replace(/class="on"/g, "").replace('data-any="eye"', 'data-any="eye2"') : ""}`;
-  // a dragon's head has its own eyes, horns and scales: only their colours are left to choose
-  const hidden = (p) => s.dragon && !["species", "dragon", "aura", "cloth", "armor", "neckwear", "bg"].includes(p);
   box.innerHTML = TABS[tab]
     .map(([p, name, off, c, ...crop]) => {
-      if (hidden(p)) return ["skin", "horn", "eye"].includes(c) ? `<div class="grp"><h3>${{ skin: "Scale", horn: "Horn", eye: "Eye" }[c]} colour</h3>${swatch(c)}</div>` : "";
+      const can = choices(p);
+      // of a dragon's eyes, only the colour is left to choose
+      if (!can.length) return c == "eye" && s.dragon ? `<div class="grp"><h3>Eye colour</h3>${swatch(c)}</div>` : "";
       const none = off ? `<button class="${s[p] ? "" : "on"}" data-p="${p}" data-n="0" data-k="${p}0" aria-pressed="${!s[p]}"><i>✕</i><span>None</span></button>` : "";
-      return `<div class="grp"><h3>${name || "Species"}</h3>${c ? swatch(c) : ""}${c == "eye" ? eyes + (s.dragon ? "" : whites) : ""}<div class="opt">${none}${PARTS[p]
-        .map((n, i) => {
-          thumbs.push([p, i + 1, crop.length ? crop : [70, 0, 900]]);
-          return `<button class="${s[p] == i + 1 ? "on" : ""}" data-p="${p}" data-n="${i + 1}" data-k="${p}${i + 1}" aria-pressed="${s[p] == i + 1}"><canvas width="200" height="200" aria-hidden="true"></canvas><span>${n}</span></button>`;
+      return `<div class="grp"><h3>${name}</h3>${c ? swatch(c) : ""}${c == "eye" ? eyes + whites : ""}<div class="opt">${none}${can
+        .map((n) => {
+          thumbs.push([p, n, crop]);
+          return `<button class="${s[p] == n ? "on" : ""}" data-p="${p}" data-n="${n}" data-k="${p}${n}" aria-pressed="${s[p] == n}"><canvas width="200" height="200" aria-hidden="true"></canvas><span>${PARTS[p][n - 1]}</span></button>`;
         })
         .join("")}</div></div>`;
     })
-    .join("") || `<p>A dragon head has no ${tab.toLowerCase()} to change. Pick None under Species, Dragon head, to bring them back.</p>`;
+    .join("");
   box.scrollTop = top ? 0 : y;
   if (f) box.querySelector(`[data-k="${f}"]`)?.focus({ preventScroll: true });
   const cv = [...box.querySelectorAll("canvas")];
   for (let i = 0; i < thumbs.length; i++) {
     const [p, n, crop] = thumbs[i];
     if (mine != optNo) return;
-    const v = p == "species" ? born(PARTS.species[n - 1]) : { ...s, bg: p == "bg" ? n : 0, [p]: n };
-    if (p == "species") v.bg = 0;
-    for (const q of CLEAR[p] || []) v[q] = 0;
+    const v = { ...s, ...BARE, bg: p == "bg" ? n : 0, [p]: n };
     await draw(cv[i], v, crop, () => mine == optNo);
   }
 }
@@ -382,19 +444,32 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   const { tab: t, p, n, c, v } = b.dataset;
   if (t) ((tab = t), options(true));
-  else if (p == "species") set(born(PARTS.species[n - 1]));
   else if (p) set({ ...s, [p]: +n });
   else if (c) set({ ...s, [c]: c == "clothc" ? +v : v });
 });
-document.addEventListener("change", (e) => {
+// colours follow the pointer; the undo step is kept for when the picker closes
+let before = null;
+document.addEventListener("input", (e) => {
   const c = e.target.dataset.any;
-  if (c) set({ ...s, [c]: e.target.value });
+  if (!c) return;
+  before ||= s;
+  s = { ...s, [c]: e.target.value };
+  paint();
+});
+document.addEventListener("change", (e) => {
+  if (e.target.dataset.any && before) {
+    past.push(before);
+    next = [];
+    before = null;
+    show();
+  }
   if (e.target.id == "odd") set({ ...s, eye2: e.target.checked ? pick(COL.eye.filter((x) => x != s.eye)) : "" });
+  if (e.target.id == "kin") ((kin = e.target.value), (past = []), (next = []), open());
 });
 $("undo").onclick = () => (next.push(s), set(past.pop(), true));
 $("redo").onclick = () => (past.push(s), set(next.pop(), true));
-$("rand").onclick = () => set(born(pick(PARTS.species), true));
-$("reset").onclick = () => set({ ...born("Human") });
+$("rand").onclick = () => set(born(true));
+$("reset").onclick = () => set(born());
 $("save").onclick = async () => {
   const c = sheet(1024);
   await draw(c, s);
@@ -404,9 +479,22 @@ $("save").onclick = async () => {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
 };
-try {
-  s = { ...BASE, ...JSON.parse(localStorage.portrait2) };
-} catch {
-  s = born("Elf");
+// hand the picture back to Origin
+$("use").onclick = async () => {
+  const c = sheet(900);
+  await draw(c, s);
+  parent.postMessage({ portrait: c.toDataURL("image/jpeg", 0.9) }, location.origin);
+};
+$("use").hidden = $("close").hidden = !inOrigin;
+$("close").onclick = () => parent.postMessage({ portrait: "" }, location.origin);
+$("who").innerHTML = inOrigin ? "" : `<select id="kin" aria-label="Species">${Object.keys(KIN).map((k) => `<option ${k == kin ? "selected" : ""}>${k}</option>`).join("")}</select>`;
+function open() {
+  try {
+    s = JSON.parse(localStorage["portrait " + kin]);
+  } catch {
+    s = born();
+  }
+  tab = Object.keys(TABS)[0];
+  show(true);
 }
-show(true);
+open();

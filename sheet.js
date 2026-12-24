@@ -341,7 +341,7 @@ function sheet() {
   $("v").innerHTML =
     `<div class="spw shw noprint"><div class="col"><div class="p acts"><div class="idh"><div class="face">${picture}</div><div><h2>${esc(d.nm) || "Unnamed hero"}</h2><p>Level ${S.lv} ${who}<br>${BG[S.b][0]}${sub() ? " · " + sub() : ""}<br>Played by ${esc(d.pl)}</p></div></div>
 ${PHONE.matches ? "" : '<div id="rests"></div>'}<button class="nav wide" data-st="2" data-edit>${px("Anvil")}Edit Character</button><button class="cta" id="prt">View as PDF</button>
-<div class="k gap">Portrait</div><div class="chips"><button class="chip ${!S.img && !S.blank ? "on" : ""}" data-pic="art">Origin art</button><button class="chip ${S.img ? "on" : ""}" id="upl">Upload an image</button><button class="chip ${!S.img && S.blank ? "on" : ""}" data-pic="blank">Leave blank to draw</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div><p class="note" id="pmsg" role="status">${S.img ? "Using your image. It stays on your device." : ""}</p>
+<div class="k gap">Portrait</div><div class="chips"><button class="chip ${!S.img && !S.blank ? "on" : ""}" data-pic="art">Origin art</button><button class="chip ${S.img && S.made ? "on" : ""}" id="mkp">Make a portrait</button><button class="chip ${S.img && !S.made ? "on" : ""}" id="upl">Upload an image</button><button class="chip ${!S.img && S.blank ? "on" : ""}" data-pic="blank">Leave blank to draw</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div><p class="note" id="pmsg" role="status">${S.img ? "Using your image. It stays on your device." : ""}</p>
 ${PHONE.matches ? "" : `<div class="k gap">Bardic Tunes</div>${turntable()}`}${unmet().length ? `<p class="note">Check with your DM: ${unmet().join("; ")}.</p>` : ""}<div class="row end">${S.rand ? `<button class="nav" id="again">${DIE} Another hero</button>` : ""}<button class="nav" data-tav>◀ Back to the tavern</button></div></div></div>
 <div class="dash" id="dash"></div></div><div class="pages" id="pages" aria-hidden="true"></div>`;
   dash(list, a0, groups, U, dice);
@@ -485,6 +485,7 @@ ${PHONE.matches ? "" : `<div class="k gap">Bardic Tunes</div>${turntable()}`}${u
   box1.querySelectorAll(".tot").forEach((e) => (e.textContent = box1.children.length));
   // ---- actions ----
   $("prt").onclick = () => print();
+  $("mkp").onclick = makePortrait;
   $("upl").onclick = () => $("file").click();
   $("file").onchange = (e) => e.target.files[0] && portrait(e.target.files[0]);
   document.querySelectorAll("[data-pic]").forEach((b) => (b.onclick = () => ((S.img = null), (S.blank = b.dataset.pic == "blank"), sheet())));
@@ -594,6 +595,26 @@ ${arms.length || list.length || b ? `<section class="cbx dsp">${b ? sec(b[0] + "
   $("hp").onchange = (e) => setHP(parseInt(e.target.value));
   rests(max, mod("CON"), redo);
 }
+// The portrait maker opens over the sheet, set to this hero's species
+function makePortrait() {
+  const d = document.createElement("dialog"),
+    f = document.createElement("iframe"),
+    n = SP[S.s].n,
+    got = (e) => {
+      if (e.source != f.contentWindow || e.origin != location.origin || typeof e.data?.portrait != "string") return;
+      const im = e.data.portrait;
+      d.close();
+      if (im.startsWith("data:image/jpeg;base64,")) ((S.img = im), (S.made = true), sheet());
+    };
+  d.className = "mkp";
+  f.title = "Portrait maker";
+  f.src = "portrait.html?" + new URLSearchParams({ species: lin() == "Drow" ? "Drow" : n, line: lin() || "" });
+  d.append(f);
+  document.body.append(d);
+  addEventListener("message", got);
+  d.onclose = () => (removeEventListener("message", got), d.remove());
+  d.showModal();
+}
 // Shrink the chosen picture in the browser; it never leaves the device
 function portrait(file) {
   const url = URL.createObjectURL(file),
@@ -608,6 +629,7 @@ function portrait(file) {
     g.fillRect(0, 0, cv.width, cv.height);
     g.drawImage(im, 0, 0, cv.width, cv.height);
     S.img = cv.toDataURL("image/jpeg", 0.88);
+    S.made = false;
     URL.revokeObjectURL(url);
     sheet();
   };

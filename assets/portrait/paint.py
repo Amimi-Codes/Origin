@@ -68,7 +68,7 @@ TUSKS={
 # ---- hair: overlapping locks, each with its own ink, shadow and shine -------
 def hairline(r):
     """hair combed back grows out of the skin: thin and strandy at the edge, never a hard line"""
-    f,l=r;P=[(-214,440),(-196,392),(-172,338),(-124,280),(-62,258),(0,264)];P=P+[(-x,y) for x,y in P[-2::-1]]
+    f,l=r;P=[(-158,440),(-156,392),(-147,338),(-116,280),(-62,258),(0,264)];P=P+[(-x,y) for x,y in P[-2::-1]]
     m=np.full((1024,1024),255,np.uint8);cv2.fillPoly(m,[np.int32([(C+x,y) for x,y in P])],0);d=cv2.distanceTransform(m,cv2.DIST_L2,5)
     yy,xx=np.mgrid[0:1024,0:1024].astype(np.float32);t=np.arctan2(yy-430,xx-C);R=np.random.RandomState(4).rand(720).astype(np.float32)
     k=np.clip((d-R[np.int32((t+np.pi)/(2*np.pi)*719)]*20)/22,0,1);k=cv2.GaussianBlur(k*k*(3-2*k),(0,0),.8);k[d>60]=1
