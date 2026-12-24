@@ -233,11 +233,7 @@ const skinned = (v, grey, shape) => {
     const face = sheet(1024),
       f = face.getContext("2d");
     for (const n of grey) {
-      if (n.startsWith("eyes")) {
-        lids(f, v.eyes);
-        bags(m, v);
-        continue;
-      }
+      if (n.startsWith("eyes")) bags(m, v);
       const a = await flat(n);
       f.drawImage(a.i, a.x, a.y);
       if (shape && n == "head1") {
@@ -329,6 +325,7 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
       teeth: F("mouth", (n) => own(n + "_t")),
       ears: F("ears", on(v.skin)),
       earrings: F("earrings", (n) => repaint(n, v.earringsc, v.earringsg)),
+      white: F("eyes", (n) => flat(n + "_w")),
       brows: F("brows", on(v.hair)),
       beard: F("beard", (n) => onJaw([n], v.head, by(v.hair, on(v.hair)))),
       beads: F("beard", (n) => BOX[n + "_c"] && onJaw([n + "_c"], v.head, by("", flat))),
@@ -458,7 +455,7 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
   const iris = layer(),
     r = LIDS[v.eyes - 1][5],
     E = [CX - EYE.x, EYE.y, r, CX + EYE.x, EYE.y, r];
-  eyeballs(iris, v);
+  eyeballs(iris, v, P.white);
   iris.globalCompositeOperation = "source-atop";
   for (const [x, y, r] of [E.slice(0, 3), E.slice(3)]) {
     iris.beginPath();
@@ -594,14 +591,19 @@ async function paint() {
   busy = 1;
   do {
     again = 0;
-    await draw($("art"), s);
+    // a quick half-size draft while a colour is dragged
+    const art = $("art"),
+      c = sheet(before ? 768 : art.width);
+    await draw(c, s);
+    art.getContext("2d").clearRect(0, 0, art.width, art.height);
+    art.getContext("2d").drawImage(c, 0, 0, art.width, art.height);
   } while (again);
   busy = 0;
   if (tell) {
     // in Origin's portrait step every change is kept
     tell = false;
-    const c = sheet(900);
-    c.getContext("2d").drawImage($("art"), 0, 0, 900, 900);
+    const c = sheet(1024);
+    c.getContext("2d").drawImage($("art"), 0, 0, 1024, 1024);
     parent.postMessage({ portrait: c.toDataURL("image/jpeg", 0.9) }, location.origin);
   }
 }
@@ -648,7 +650,7 @@ async function options(top) {
       return `<div class="grp"><h3>${name}</h3>${c ? swatch(c) : ""}${c == "eye" ? eyes + whites : ""}${GEMS[p]?.includes(s[p]) ? `<h4>Gems and details</h4>${swatch(p + "g")}` : ""}${p == "cloth" ? `<h4>Leather, metal and trim</h4>${swatch("trimc")}` : ""}<div class="opt">${none}${can
         .map((n) => {
           thumbs.push([p, n, crop]);
-          return `<button class="${s[p] == n ? "on" : ""}" data-p="${p}" data-n="${n}" data-k="${p}${n}" aria-pressed="${s[p] == n}"><canvas width="200" height="200" aria-hidden="true"></canvas><span>${PARTS[p][n - 1]}</span></button>`;
+          return `<button class="${s[p] == n ? "on" : ""}" data-p="${p}" data-n="${n}" data-k="${p}${n}" aria-pressed="${s[p] == n}"><canvas width="240" height="240" aria-hidden="true"></canvas><span>${PARTS[p][n - 1]}</span></button>`;
         })
         .join("")}</div></div>`;
     })
@@ -695,7 +697,7 @@ $("redo").onclick = () => (past.push(s), set(next.pop(), true));
 $("rand").onclick = () => set(born(true));
 $("reset").onclick = () => set(born());
 $("save").onclick = async () => {
-  const c = sheet(1024);
+  const c = sheet(2048);
   await draw(c, s);
   c.toBlob((b) => {
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(b), download: "portrait.png" });
@@ -705,7 +707,7 @@ $("save").onclick = async () => {
 };
 // hand the picture back to Origin
 $("use").onclick = async () => {
-  const c = sheet(900);
+  const c = sheet(1024);
   await draw(c, s);
   parent.postMessage({ portrait: c.toDataURL("image/jpeg", 0.9) }, location.origin);
 };

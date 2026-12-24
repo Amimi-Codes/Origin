@@ -75,40 +75,6 @@ const airbrush = (c, colour, blur, f) => {
 };
 const rgba = (c, a) => `rgba(${[1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))},${a})`,
   oval = (c, x, y, rx, ry, turn = 0) => (c.beginPath(), c.ellipse(x, y, rx, ry, turn, 0, 7), c.fill());
-// the shape of the skin round the eye, as light and shade on the grey face
-function lids(c, n) {
-  const e = LIDS[n - 1],
-    [, a, b, up, lo, , fold] = e;
-  c.save();
-  c.globalCompositeOperation = "source-atop";
-  both(c, () => {
-    const dark = (k) => `rgba(20,20,20,${k})`;
-    airbrush(c, dark(0.42), 8, () => oval(c, -33, -14, 11, 16, 0.3));
-    airbrush(c, dark(0.3), 6, () => crescent(c, lift(a, -4, -6), lift(up, 0, -fold - 2), lift(b, 10, -6), 9));
-    airbrush(c, dark(0.3), 5, () => crescent(c, lift(a, 0, 5), lift(lo, 0, 9), lift(b, 2, 6), 5));
-    airbrush(c, "rgba(255,255,255,.35)", 3, () => crescent(c, lift(a, 6, 4), lift(lo, 0, 6), lift(b, -6, 4), 2.5));
-    if (fold) {
-      airbrush(c, dark(0.35), 2.2, () => crescent(c, lift(a, 2, -3), lift(up, 0, -fold), lift(b, 5, -fold * 0.5), 3));
-      c.fillStyle = dark(0.72);
-      crescent(c, lift(a, 4, -3), lift(up, 0, -fold), lift(b, 4, -fold * 0.55), 1.5);
-    }
-    c.fillStyle = dark(0.55);
-    crescent(c, a, lift(lo, 0, 1.6), b, 1.5);
-    if (n == 12) {
-      // laughter lines
-      c.strokeStyle = dark(0.4);
-      c.lineWidth = 1.1;
-      c.lineCap = "round";
-      for (const [y, q] of [[-4, -8], [2, 0], [8, 7]]) {
-        c.beginPath();
-        c.moveTo(38, y);
-        c.quadraticCurveTo(45, y + q * 0.3, 52, y + q);
-        c.stroke();
-      }
-    }
-  });
-  c.restore();
-}
 // what is painted on the skin round the eyes and cheeks
 function makeup(c, v) {
   const [, a, b, up, lo, , fold] = LIDS[v.eyes - 1],
@@ -165,18 +131,22 @@ function bags(c, v) {
   if (v.eyes == 6) both(c, () => airbrush(c, rgba(mix(v.skin, "#43203f", 0.72), 0.9), 5, () => crescent(c, lift(a, 3, 5), lift(lo, -2, 14), lift(b, -3, 4), 11)));
 }
 // whites and iris
-function eyeballs(c, v) {
+function eyeballs(c, v, white) {
+  c.drawImage(white.i, white.x, white.y);
+  if (v.white != COL.white[0]) {
+    c.globalCompositeOperation = "source-atop";
+    c.globalAlpha = 0.85;
+    c.fillStyle = v.white;
+    c.fillRect(0, 0, 1024, 1024);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = "source-over";
+  }
   const e = LIDS[v.eyes - 1],
     [, a, , up, lo, r] = e;
   both(c, (z) => {
     opening(c, e);
     c.save();
     c.clip();
-    c.fillStyle = v.white == COL.white[0] ? "#dccfbe" : v.white;
-    c.fillRect(-60, -40, 120, 80);
-    // the ball is round: darker towards the corners
-    airbrush(c, "rgba(90,60,70,.5)", 5, () => (oval(c, a[0] - 3, a[1], 9, 12), oval(c, e[2][0] + 4, e[2][1], 9, 12)));
-    airbrush(c, "rgba(190,90,80,.55)", 2.5, () => oval(c, a[0] + 1, a[1], 4, 3));
     const col = z < 0 ? v.eye : v.eye2 || v.eye,
       g = c.createRadialGradient(0, 0, r * 0.2, 0, 0, r);
     g.addColorStop(0, mix(col, "#000000", 0.25));
@@ -209,10 +179,9 @@ function lashes(c, v) {
     c.save();
     opening(c, e);
     c.clip();
-    airbrush(c, "rgba(30,12,20,.75)", 2.4, () => crescent(c, lift(a, -4, 0), lift(up, 0, 3.5), lift(b, 4, 0), 9));
+    airbrush(c, "rgba(30,12,20,.6)", 2, () => crescent(c, lift(a, -4, 0), lift(up, 0, 3.5), lift(b, 4, 0), 9));
     c.restore();
-    c.fillStyle = "#1e1312";
-    crescent(c, lift(a, -1, 0.5), up, lift(b, 2, -0.5), line);
+    // the lash line itself is part of the painting
     c.fillStyle = v.linerc;
     if (v.liner && v.liner < 6) crescent(c, lift(a, -1, 0.5), lift(up, 0, 0.6), lift(b, 3, -1), [0, 3.6, 4, 5, 4.2, 4][v.liner]);
     const wing = (x, y, low) => {
