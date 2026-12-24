@@ -140,17 +140,45 @@ def body(n,h):
     hd=cv2.dilate((h>.5).astype(np.uint8),EL(17));k=blur(np.maximum(hd,(yy<yt)),4);k=np.where(yy<yt,1,k)
     w=blur((a>.9)&(k<.2)&(yy<960)&(np.abs(xx-CX)<190),30);t=blur(np.where((a>.9)&(k<.2)&(yy<960)&(np.abs(xx-CX)<190),g-ng,0),30)/np.maximum(w,.02);ng=ng+t*np.clip(w*8,0,1)
     return g*(1-k)+ng*k,(a*(1-k)+na*k)*np.clip((yy-690)/20,0,1)
-def stout(h):
-    """the broad build with a neck as wide as the jaw, and higher shoulders"""
-    g,a=body('b_broad',h);e=lambda q:np.clip(q,0,1)**2*(3-2*np.clip(q,0,1));w=.98+.22*e((yy-735)/75)-.08*e((yy-860)/330);mx=CX+(xx-CX)/w;my=np.where(yy>790,1280-(1280-yy)*(1280-850)/(1280-790),yy+60*np.clip((yy-700)/90,0,1)).astype(f)
+def stout(h,soft):
+    """dwarves: a neck as wide as the jaw and high shoulders, muscular or soft"""
+    g,a=body('base' if soft else 'b_broad',h);e=lambda q:np.clip(q,0,1)**2*(3-2*np.clip(q,0,1));up=52 if soft else 60
+    w=(1.02+.30*e((yy-745)/125)-.10*e((yy-900)/300)) if soft else (.98+.22*e((yy-735)/75)-.08*e((yy-860)/330))
+    mx=CX+(xx-CX)/w;my=np.where(yy>790,1280-(1280-yy)*(490-up)/490,yy+up*np.clip((yy-700)/90,0,1)).astype(f)
+    if soft: # the muscles are smoothed away, the outline stays
+        k=np.clip(cv2.distanceTransform((a>.5).astype(np.uint8),cv2.DIST_L2,5)/16-.4,0,1);m=blur(a,16);k*=.8;g=g*(1-k)+(blur(g*a,16)/np.maximum(m,.01)*.6+REF*.95*.4)*k
     q=lambda z:cv2.remap(z.astype(f),mx.astype(f),my,cv2.INTER_CUBIC);return q(g),q(a).clip(0,1)
+def frame(n,h): return stout(h,n=='b_soft') if n in('b_stout','b_soft') else body(n,h)
+def pointed(h):
+    """human ears with the top drawn up to a point"""
+    g=G('base');a=ear('base',h);G2,A2=g.copy(),a.copy();out=1-blur(cv2.erode((h>.5).astype(np.uint8),EL(3)),1)
+    for z in(-1,1):
+        ax=CX+z*(213+.06*np.clip(612-yy,0,80));t=np.clip((612-yy)/66,0,1);sy=np.where(yy<612,612-(612-yy)*.62,yy).astype(f);pin=np.clip(1-t**2*.93,.07,1);sx=(CX+z*213+(xx-ax)/pin).astype(f);m=((xx-CX)*z>120)&(yy<612)&(yy>535)
+        wa=cv2.remap((a*out).astype(f),sx,sy,cv2.INTER_LINEAR);wg=cv2.remap(g.astype(f),sx,sy,cv2.INTER_LINEAR);keep=a*(1-out);A2=np.where(m,np.maximum(wa,keep),A2);G2=np.where(m&(wa>keep*.5),wg,G2)
+    return G2,A2
+def fit(h):
+    """where every necklace ends on every neck: [height, left, right] on the page"""
+    O={};N='f1 f2 f3 f5 f4 f6'.split()
+    row=lambda a,y:(lambda q:(CX-q[0],q[-1]-CX))(np.where(a[int(y)]>.5)[0])
+    S=[frame(n,h)[1] for n in NECK];A=[]
+    for a in S: A.append(next((y for y in range(745,990) if sum(row(a,y+10))-sum(row(a,y-10))>14),930))
+    for i,n in enumerate(N):
+        m=necklace(n)[1];y=int(np.where((m>.5).sum(1)>2)[0][0])+4;l,r=row(m,y);t=[]
+        for a,b in zip(S,A): q=min(b,A[1]+15)+(y-A[1])*(.4 if b<850 else 1);t.append([round((q-Y0)*K,1)]+[round(float(v*K),1) for v in row(a,q)])
+        O[i+1]=[round((y-Y0)*K,1),round(float(l*K),1),round(float(r*K),1),t]
+    return O
+FANG=(lambda im:poly([(560+x/3,850+(250+y/3)*.93) for x,y in((188,180),(190,250),(200,310),(222,370),(255,430),(300,485),(345,520),(370,522),(345,480),(325,440),(312,380),(305,310),(312,250),(313,180))],.6))
+def necklace(n): return thing(n,(yy>830)&~((np.abs(xx-CX)>128)&(yy<905)&(n=='f2')),more=FANG if n=='f1' else None,gap=900 if n=='f3' else 60,sq=dict(f1=.93,f2=.84,f5=.92).get(n,0))
 def gold(im,a):
     """metal beads in the hair keep their own colour"""
     t=(im[...,1]>im[...,2]*.62)&(im[...,1]<im[...,2]*.9)&(hue(im)>.35)&(a>.5);m=big(cv2.morphologyEx(close(t,5),cv2.MORPH_OPEN,EL(5)),90);return blur(m,1)
 def hair(n,cut=1,lo=.10,hi=.42):
     im=load(n)
+    if n=='t_mohawk': im=cv2.remap(im,(CX+(xx-CX)/np.interp(yy,(100,300),(.92,.78))).astype(f),(yy-12).astype(f),cv2.INTER_CUBIC,borderValue=(253,253,253)).clip(0,255) # narrow enough to stand on the skull
     if n=='t_bun': im=cv2.remap(im,xx,np.where(yy<330,330-(330-yy)/.84,yy).astype(f),cv2.INTER_CUBIC,borderValue=(253,253,253)).clip(0,255) # a tall bun, made to fit
-    a=dyed(im,lo,hi)*cut;g=even(lum(im),a);return tone(g,np.median(g[a>.9]) if (a>.9).any() else np.median(g[a>.5]),.8),a,im,gold(im,a)
+    a=dyed(im,lo,hi)*cut
+    if n=='t_mohawk': _,L,S,_=cv2.connectedComponentsWithStats((a>.3).astype(np.uint8));a*=blur(cv2.dilate((L==1+S[1:,4].argmax()).astype(np.uint8),EL(5)),1) # no loose specks
+    g=even(lum(im),a);return tone(g,np.median(g[a>.9]) if (a>.9).any() else np.median(g[a>.5]),.8),a,im,gold(im,a)
 def thing(n,where=1,lo=.09,hi=.26,gap=500,least=60,more=None,sq=0):
     """jewellery and the like: anything with a colour of its own"""
     im=load(n)
@@ -164,12 +192,13 @@ def garment(n,body0):
     a=np.clip(blur(m,1.2)*1.5-.35,0,1);return im,np.minimum(a,np.maximum(solid(im),cv2.erode(m.astype(np.uint8),EL(9))))
 def scar(n):
     im=load(n);s=hue(blur(im,.6))*(im[...,0]>im[...,1]+4)*((im[...,0]>=im[...,2]-6));a=np.clip((s-.05)/.12,0,1);a=blur(big(a>.4,25)*a,.8);r=blur(a,1.2);e=np.roll(np.roll(r,2,0),2,1)-np.roll(np.roll(r,-2,0),-2,1);return 128+e*70,a*.9
-NECK=['b_sloped','base','b_square','b_broad','b_angular','b_stout']
+NECK=['b_sloped','base','b_square','b_broad','b_angular','b_stout','b_soft']
 HAIR=dict(top='t_middle t_side t_slick t_bun t_wind t_afro t_mohawk t_corn k_locs t_buzz k_straight k_wavy k_curls k_locs k_braid k_pony'.split(),bangs='g_blunt g_curtain g_swept g_choppy g_curly g_soft'.split(),sides='s_wavy s_straight s_twin s_single'.split(),beard='be_stubble be_tash be_goatee be_short be_long be_braid'.split(),horns='o_nubs o_swept o_tall o_ram o_broken o_antler'.split())
 def job(j):
     p,i,n=j;P,h,h0=[np.load(f'{OUT}/shell.npz')[k] for k in'Phg'];r={};k=f'{p}{i}';s=lambda *a,**b:r.update([save(*a,**b)])
     if p=='head': s(k,tone(h0,REF,MATTE),h)
-    elif p=='neck': g,a=stout(h) if n=='b_stout' else body(n,h);s(k,tone(g,REF*.95,MATTE),a)
+    elif p=='neck': g,a=frame(n,h);s(k,tone(g,REF*.95,MATTE),a)
+    elif p=='ears' and n=='ear_point': g,a=pointed(h);s(k,tone(g,REF,MATTE),a)
     elif p=='ears': s(k,tone(G(n),REF,MATTE),ear(n,h))
     elif p=='eyes':
         g,m,W,I,ir,ref,e=eyes(n);d=clone(g,h0,cv2.dilate((np.maximum(poly(EYE),poly(flip(EYE)))>.5).astype(np.uint8),EL(3)));s(k,tone(d,REF,MATTE),m,88);s(k+'_w',np.dstack([lum(load(n)).clip(0,238)]*3)*f([1,.985,.97][::-1])[None,None],W,88);s(k+'_i',tone(ir,ref,.9),I,90);r['eye'+k]=[round(float(v),1) for v in e]
@@ -206,8 +235,7 @@ def job(j):
         q+=.32*np.exp(-((xx-CX)/30)**2-((yy-712)/20)**2);rs=np.random.RandomState(3);nz=blur(rs.randn(1280,1280),1.4);nz/=nz.std();s(k,np.full_like(q,128),q*.62*(1+.10*nz))
     elif p=='scar': s(k,*scar(n))
     elif p=='earrings': s(k,*thing(n,(np.abs(xx-CX)>168)&(yy>590)&(yy<885),least=25,gap=60),q=88)
-    elif p=='neckwear':
-        w=(yy>830)&~((np.abs(xx-CX)>128)&(yy<905)&(n=='f2'));more=(lambda im:poly([(560+x/3,850+(250+y/3)*.93) for x,y in((188,180),(190,250),(200,310),(222,370),(255,430),(300,485),(345,520),(370,522),(345,480),(325,440),(312,380),(305,310),(312,250),(313,180))],.6)) if n=='f1' else None;s(k,*thing(n,w,more=more,gap=900 if n=='f3' else 60,sq=dict(f1=.93,f2=.84).get(n,0)),q=88)
+    elif p=='neckwear': s(k,*necklace(n),q=88)
     elif p=='hairpiece': s(k,*thing(n,(yy<640)&((yy<555)|(np.abs(xx-CX)>172)),gap=300),q=88)
     elif p=='eyewear':
         im,a=thing(n,yy<800,lo=.05,hi=.2,gap=60)
@@ -218,7 +246,7 @@ def job(j):
         x,y,w=dict(Septum=(639,719,28),Lip=(685,785,34),Stud=(671,681,16),Bar=(772,552,34))[n];s(k,*thing('p_all',np.hypot(xx-x,yy-y)<w,lo=.08,hi=.25,least=8,gap=30),q=90)
     elif p=='cloth': s(k,*garment(n,solid(load('base'))),q=86)
     return r
-PARTS=dict(head=[('Head','x')],neck=list(zip(('Sloped','Rounded','Square','Broad','Angular','Stout'),NECK)),
+PARTS=dict(head=[('Head','x')],neck=list(zip(('Sloped','Rounded','Square','Broad','Angular','Stout, muscular','Stout, soft'),NECK)),
  ears=list(zip(('Human','Small point','Elf','Long elf','Drooping','Upswept'),'base ear_point ear_elf ear_long ear_droop ear_up'.split())),
  eyes=list(zip(('Almond','Winged','Hooded','Doe','Sly','Tired','Soft','Smoky','Gentle','Wide','Narrow','Wise'),'base f1 f2 f3 f4 f5 f6 f7 f8 e_round e_narrow e_old'.split())),
  brows=list(zip(('Arched','Natural','Thin','Angled','Bushy','Soft','Fierce','Worried'),'f1 f2 f3 f4 f5 f6 f7 f8'.split())),
@@ -247,15 +275,18 @@ if __name__=='__main__':
     with Pool(4) as ex:
         for r in ex.map(job,J): old.update(r)
     if 'blush2' in old: old['detail2']=old.pop('blush2');os.replace(OUT+'/blush2.webp',OUT+'/detail2.webp')
+    old['fit']=fit(h)
     json.dump(old,open(OUT+'/box.json','w'))
     # the dragons and halos have their own art and stay as they are
     HERE=os.path.dirname(os.path.abspath(__file__));t=open(os.environ.get('PARTS',HERE+'/parts.js')).read();gr=lambda k:json.loads(t[t.index(k+'=')+len(k)+1:].split('\n')[0].rstrip(',;'))
     op,ob=gr('PARTS'),gr('BOX');bx={k:v for k,v in ob.items() if k.startswith(('dragon','aura'))};ex={'eye':{},'wide':{},'root':{}}
+    ft=old['fit']
     for k,v in old.items():
+        if k=='fit': continue
         e=next((e for e in ex if k.startswith(e) and k[len(e):len(e)+4] in('eyes','topt','horn') or k.startswith(e+'top')),None)
         if e: ex[e][int(''.join(c for c in k if c.isdigit()))]=v
         else: bx[k]=v
     names={p:[n for n,_ in L] for p,L in PARTS.items()};names['head']=['Oval','Round','Square','Long','Heart','Diamond']
     for k in('iris','aura','dragon','dhorns'): names[k]=op[k]
     d=lambda v:json.dumps(v,separators=(',',':'))
-    open(OUT+'/parts.js','w').write('// made by human.py\nconst PARTS='+d(names)+',\n  BOX='+d(bx)+',\n  EYES='+d(ex['eye'])+',\n  WIDE='+d(ex['wide'])+',\n  ROOT='+d(ex['root'])+';\n')
+    open(OUT+'/parts.js','w').write('// made by human.py\nconst PARTS='+d(names)+',\n  BOX='+d(bx)+',\n  EYES='+d(ex['eye'])+',\n  WIDE='+d(ex['wide'])+',\n  ROOT='+d(ex['root'])+',\n  FIT='+d(ft)+';\n')
