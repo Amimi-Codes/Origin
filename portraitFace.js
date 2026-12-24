@@ -20,7 +20,7 @@ const EYE = { x: 74, y: 459 }, // from the middle of the face, and down the page
 PARTS.eyes = LIDS.map((e) => e[0]);
 Object.assign(PARTS, {
   shadow: ["Soft lid", "Smoky", "Winged", "Cut crease", "Sunset", "Under-eye"],
-  liner: ["Thin", "Wing", "Cat eye", "Kohl", "Graphic", "Fae dots"],
+  liner: ["Thin", "Wing", "Cat eye", "Kohl", "Fae dots"],
   lips: ["Sheer", "Matte", "Glossy", "Dark edge"],
   blush: ["Cheeks", "Sun-kissed", "Draped", "Contour", "Cold nose"],
 });
@@ -117,7 +117,7 @@ function makeup(c, v) {
       airbrush(c, rgba(k, 0.8), 4, () => lid(6, 4));
     }
     if (v.shadow == 6) airbrush(c, rgba(k, 0.75), 4, () => crescent(c, lift(a, 0, 3), lift(lo, 0, 11), lift(b, 4, 2), 9));
-    if (v.liner == 6) {
+    if (v.liner == 5) {
       c.fillStyle = v.linerc;
       [[-9, 19, 1.7], [0, 21.5, 2.4], [9, 20.5, 1.9], [17.5, 17, 1.4]].forEach(([x, y, r]) => oval(c, x, y + lo[1] - 9, r, r));
     }
@@ -182,7 +182,7 @@ function lashes(c, v) {
     c.restore();
     // the lash line itself is part of the painting
     c.fillStyle = v.linerc;
-    if (v.liner && v.liner < 6) crescent(c, lift(a, -1, 0.5), lift(up, 0, 0.6), lift(b, 3, -1), [0, 3.6, 4, 5, 4.2, 4][v.liner]);
+    if (v.liner && v.liner < 5) crescent(c, lift(a, -1, 0.5), lift(up, 0, 0.6), lift(b, 3, -1), [0, 3.6, 4, 5, 4.2][v.liner]);
     const wing = (x, y, low) => {
       c.beginPath();
       c.moveTo(b[0] - 11, lerp(b[1], up[1], 0.42) - 1.5);
@@ -202,10 +202,6 @@ function lashes(c, v) {
     if (v.liner == 4) {
       airbrush(c, rgba(v.linerc, 0.85), 2, () => crescent(c, lift(a, -1, 0), lift(up, 0, 0), lift(b, 5, -1), 6));
       airbrush(c, rgba(v.linerc, 0.85), 1.6, () => crescent(c, lift(a, 0, 1), lift(lo, 0, 4), lift(b, 4, 0), 3.5));
-    }
-    if (v.liner == 5) {
-      wing(16, 12, 0.5);
-      crescent(c, lift(a, 8, -fold - 3), lift(up, 3, -fold - 3), lift(b, 15, -20), 2);
     }
   });
 }

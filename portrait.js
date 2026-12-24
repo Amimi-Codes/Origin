@@ -136,13 +136,60 @@ const dye = (n, c) =>
     g.fillRect(0, 0, o.width, o.height);
     return { ...a, i: o };
   });
+// Clothes cut to a body: they're painted on the Rounded one, and moved with the outline of the neck and
+// shoulders. CUT has points on this body's outline and the same places on the Rounded one.
+const tailored = (n, neck) =>
+  keep(["cut", n, neck] + "", async () => {
+    const a = await flat(n),
+      [from, to] = [sheet(1024), sheet(1024)].map((c) => c.getContext("2d", { willReadFrequently: true })),
+      N = 33, // the move is worked out on a grid, 32 pixels apart
+      grid = new Float32Array(N * N * 2),
+      points = CUT[neck].flatMap((side, i) => side.map(([x, y, u, w]) => (i ? [CX + x, y, u - x, w - y] : [CX - x, y, x - u, w - y])));
+    from.drawImage(a.i, a.x, a.y);
+    for (let i = 0; i < N * N; i++) {
+      const [x, y] = [(i % N) * 32, ((i / N) | 0) * 32];
+      let [dx, dy, all] = [0, 0, 0];
+      for (const [px, py, mx, my] of points) {
+        const w = ((x - px) ** 2 + (y - py) ** 2 + 220) ** -1.5;
+        dx += w * mx;
+        dy += w * my;
+        all += w;
+      }
+      grid[2 * i] = dx / all;
+      // there's no cloth below the page: so it's stretched from the shoulder down, and on low shoulders gathered a little
+      const top = Math.min(900, Math.max(...CUT[neck][+(x > CX)].filter(([px], j) => !j || px <= Math.abs(x - CX)).map((q) => q[1])));
+      grid[2 * i + 1] = (dy / all) * (1 - Math.min(1, Math.max(0, (y - top) / (1024 - top))) * (dy > 0 ? 1 : 0.6));
+    }
+    const src = from.getImageData(0, 0, 1024, 1024).data,
+      out = to.createImageData(1024, 1024),
+      d = out.data,
+      inside = (q) => Math.min(1022, Math.max(0, q));
+    for (let y = 0, k = 0; y < 1024; y++)
+      for (let x = 0; x < 1024; x++, k += 4) {
+        const g = 2 * ((y >> 5) * N + (x >> 5)),
+          [u, w] = [(x & 31) / 32, (y & 31) / 32],
+          move = (j) => (grid[g + j] * (1 - u) + grid[g + 2 + j] * u) * (1 - w) + (grid[g + 2 * N + j] * (1 - u) + grid[g + 2 * N + 2 + j] * u) * w,
+          [sx, sy] = [inside(x + move(0)), inside(y + move(1))],
+          [ix, iy] = [sx | 0, sy | 0],
+          [fx, fy] = [sx - ix, sy - iy],
+          p = (iy * 1024 + ix) * 4,
+          q = [(1 - fx) * (1 - fy) * src[p + 3], fx * (1 - fy) * src[p + 7], (1 - fx) * fy * src[p + 4099], fx * fy * src[p + 4103]],
+          alpha = q[0] + q[1] + q[2] + q[3];
+        if (!alpha) continue;
+        for (let i = 0; i < 3; i++) d[k + i] = (q[0] * src[p + i] + q[1] * src[p + 4 + i] + q[2] * src[p + 4096 + i] + q[3] * src[p + 4100 + i]) / alpha;
+        d[k + 3] = alpha;
+      }
+    to.putImageData(out, 0, 0);
+    return { i: to.canvas, x: 0, y: 0 };
+  });
 // New colours for a painted thing: main for metal, leather and trim, gem for whatever has a stronger
 // colour of its own (stones, petals, cloth). Light and shade stay.
-const repaint = (n, main, gem) =>
-  !main && !gem
-    ? flat(n)
-    : keep([n, main, gem] + "", async () => {
-        const a = await flat(n),
+const repaint = (n, main, gem, neck) => {
+  const plain = CUT[neck] ? tailored(n, neck) : flat(n);
+  return !main && !gem
+    ? plain
+    : keep([n, main, gem, neck] + "", async () => {
+        const a = await plain,
           o = sheet(a.i.width, a.i.height),
           g = o.getContext("2d", { willReadFrequently: true });
         g.drawImage(a.i, 0, 0);
@@ -183,6 +230,7 @@ const repaint = (n, main, gem) =>
         g.putImageData(p, 0, 0);
         return { ...a, i: o };
       });
+};
 // Face shapes: the skull never changes, only the jaw below the ears.
 // [width at the corner of the jaw, width at the chin, longer by]
 const SHAPE = [, [0.985, 1.04, 3], [1.05, 1.3, -10], [1.09, 1.36, 0], [0.98, 1.08, 34], [0.94, 1.12, 2], [0.915, 1.06, 14]],
@@ -254,9 +302,9 @@ const skinned = (v, grey, shape) => {
 };
 // A necklace, bent so that both ends meet the sides of this neck. The pendant keeps its shape.
 const DRAGON = [, [660, 262, 114], [731, 208, 132]];
-const hang = (v, dressed, wide) => {
+const hang = (v) => {
   const [y, l, r, necks] = FIT[v.neckwear],
-    to = v.dragon ? DRAGON[v.dragon] : dressed ? necks[1].map((x, i) => (i ? x * wide : x)) : necks[v.neck - 1];
+    to = v.dragon ? DRAGON[v.dragon] : necks[v.neck - 1];
   return keep(["hang", v.neckwear, to, v.neckwearc, v.neckwearg] + "", async () => {
     const a = await repaint("neckwear" + v.neckwear, v.neckwearc, v.neckwearg),
       o = sheet(1024),
@@ -295,16 +343,13 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
     F = (part, how) => !v.dragon && L(part, how),
     on = (c) => (n) => tint(n, c),
     own = (n) => BOX[n] && flat(n), // the colours it was painted in
-    dressed = v.cloth,
     long = v.top > 10, // long hair: behind the ears and shoulders
-    stout = v.neck > 5,
-    wide = v.dragon ? 1 : stout ? 1.16 : v.neck == 4 ? 1.06 : 1, // clothes are cut to the shoulders
     jobs = {
       map: v.bg == 1 && load("map"),
       aura: L("aura", (n) => repaint(n, v.aurac, v.aurac)),
-      neck: !v.dragon && skinned(v, ["neck" + (dressed ? 2 : v.neck)]),
-      cloth: L("cloth", (n) => repaint(n, v.trimc, v.clothc || WORN[v.cloth])),
-      neckwear: L("neckwear", () => hang(v, dressed, wide)),
+      neck: !v.dragon && skinned(v, ["neck" + v.neck]),
+      cloth: L("cloth", (n) => repaint(n, v.trimc, v.clothc || WORN[v.cloth], !v.dragon && v.neck)),
+      neckwear: L("neckwear", () => hang(v)),
       dragon: L("dragon", async (n) => {
         n += "h" + (v.dhorns || 0);
         return keep([n, v.skin, v.horn, v.eye] + "", async () => {
@@ -377,34 +422,23 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
   const shape = layer(); // the outline of body and clothes
   for (const c of [g, shape]) {
     c.save();
-    c.translate(CX, 0);
-    c.scale(wide, 1);
-    c.translate(-CX, 0);
     if (P.neck && COLLAR.includes(v.cloth)) {
       // the inside of the collar, so nothing shows between it and the neck
       c.save();
       c.transform(0.93, 0, 0, 1, CX * 0.07, 0);
-      if (stout) c.transform(1, 0, 0, 1.12, 0, 1024 * -0.12);
       put(c, "cloth");
       c.restore();
     }
     if (P.neck) {
       // the head's shadow falls on the neck, whatever the jaw
       const n = layer();
-      n.save();
-      if (dressed) n.transform(wide, 0, 0, 1, CX * (1 - wide), 0);
       put(n, "neck");
-      n.restore();
       n.globalCompositeOperation = "source-atop";
       over(n, 0.6, 34, 18, "face");
-      c.save();
-      c.setTransform(k, 0, 0, k, -cx * k, -cy * k);
       c.drawImage(n.canvas, cx, cy, size, size);
-      c.restore();
     }
     put(c, "dragon");
     if (v.dragon == 1) c.transform(1.2, 0, 0, 1.2, CX * -0.2 - 45, 1024 * -0.2); // a thicker neck needs a wider collar
-    if (stout) c.transform(1, 0, 0, 1.12, 0, 1024 * -0.12); // and a short one, higher shoulders
     c == g ? over(c, 0.45, 14, 5, "cloth") : put(c, "cloth");
     c.restore();
   }
@@ -627,7 +661,7 @@ function show(first) {
   $("undo").disabled = !past.length;
   $("redo").disabled = !next.length;
   try {
-    localStorage["portrait 6 " + kin] = JSON.stringify(s);
+    localStorage["portrait 7 " + kin] = JSON.stringify(s);
   } catch {}
   options(first);
 }
@@ -730,7 +764,7 @@ $("close").onclick = () => parent.postMessage({ portrait: "" }, location.origin)
 $("who").innerHTML = inOrigin ? "" : `<select id="kin" aria-label="Species">${Object.keys(KIN).map((k) => `<option ${k == kin ? "selected" : ""}>${k}</option>`).join("")}</select>`;
 function open() {
   try {
-    s = JSON.parse(localStorage["portrait 6 " + kin]);
+    s = JSON.parse(localStorage["portrait 7 " + kin]);
   } catch {
     s = born();
   }

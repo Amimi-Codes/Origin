@@ -155,12 +155,42 @@ def stout(h,soft):
     if soft: # the muscles are smoothed away, the outline stays
         k=np.clip(cv2.distanceTransform((a>.5).astype(np.uint8),cv2.DIST_L2,5)/16-.4,0,1);m=blur(a,16);k*=.6;g=g*(1-k)+(blur(g*a,16)/np.maximum(m,.01)*.6+REF*.95*.4)*k
     q=lambda z:cv2.remap(z.astype(f),mx.astype(f),my,cv2.INTER_CUBIC);return q(g),q(a).clip(0,1)
+def side(a,z,soft=0,far=636):
+    """the outline of one side of a body, from under the jaw to where it leaves the picture: points [out from the middle, down]"""
+    P=[]
+    for y in range(745,1280,2):
+        q=np.where(a[y]>.5)[0];P.append((abs((q[0] if z<0 else q[-1])-CX),y))
+        if P[-1][0]>=far: break
+    P=np.array(P,float);d=np.r_[0,np.hypot(*np.diff(P,axis=0).T)].cumsum();t=np.arange(0,d[-1],2.);P=np.c_[np.interp(t,d,P[:,0]),np.interp(t,d,P[:,1])]
+    if soft: q=np.exp(-(np.arange(-90,91)/soft)**2/2);n=90;E=np.r_[2*P[0]-P[n:0:-1],P,2*P[-1]-P[-2:-n-2:-1]];P=np.c_[[np.convolve(E[:,i],q/q.sum(),'valid') for i in(0,1)]].T
+    d=np.gradient(P,axis=0);d=np.c_[[np.convolve(np.pad(d[:,i],12,'edge'),np.ones(25)/25,'valid') for i in(0,1)]].T;w=np.degrees(np.arctan2(d[:,0],d[:,1])) # 0: straight down, 90: straight out
+    j=int(np.argmax(w>42));c=j+30+int(np.argmax(w[j+30:]<42)) if (w[j+30:]<42).any() else len(P)-1;return P,j,c # where the neck meets the shoulder, and the shoulder the arm
+def pairs(A,B,corner=0):
+    """points on outline B and the same places on outline A, measured along the shoulder"""
+    (P,j,c),(Q,m,e)=A,B;k=(c-j)/(e-m) if corner else min(1,(len(P)-1-j)/(len(Q)-1-m));at=lambda t:np.c_[[np.interp(t,np.arange(len(P)),P[:,i]) for i in(0,1)]].T
+    i=np.unique(np.linspace(0,len(Q)-1,26).astype(int));t=np.where(i<m,j+(i-m),j+(i-m)*k)
+    u=t.clip(0,len(P)-1);out=at(u);out[:,1]+=2*np.minimum(t,0);return Q[i],out
+def bent(im,L,power=3):
+    """a picture moved with its outline. L: pairs for the left and the right side"""
+    y,x=np.mgrid[0:1281:32,0:1281:32].astype(float);D=np.zeros((2,)+x.shape);W=np.zeros_like(x)
+    for z,(to,fro) in zip((-1,1),L):
+        for q,p in zip(to,fro): w=1/(np.hypot(x-CX-z*q[0],y-q[1])**2+300)**(power/2);D+=w*np.array([z*(p[0]-q[0]),p[1]-q[1]])[:,None,None];W+=w
+    D/=W;u=[cv2.remap(d.astype(f),xx/32,yy/32,cv2.INTER_CUBIC) for d in D];sx,sy=xx+u[0],yy+u[1];sy=np.where(u[1]>0,yy+u[1]*(1-np.clip((yy-1050)/229,0,1)**2),sy).astype(f);return [cv2.remap(i.astype(f),sx.astype(f),sy,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE) for i in im]
 def frame(n,h):
     if n in('b_stout','b_soft'): return stout(h,n=='b_soft')
     g,a=body(n,h)
+    if n=='b_sloped': # shoulders as high as the angular ones, with the corners rounded off
+        t=body('b_angular',h)[1];g,a=bent((g,a),[pairs(side(a,z),side(t,z,24),1) for z in(-1,1)])
     if n in('b_sloped','b_angular'): # a slimmer neck; the shoulders keep their width
         e=lambda q:np.clip(q,0,1)**2*(3-2*np.clip(q,0,1));mx=(CX+(xx-CX)/(1-.075*(1-e((yy-890)/190)))).astype(f);g,a=[cv2.remap(z.astype(f),mx,yy,cv2.INTER_CUBIC) for z in(g,a)];a=a.clip(0,1)
     return g,a
+def cuts(h):
+    """how clothes, painted on the Rounded body, are cut to the others: for each side of each neck [out, down, and the same place on Rounded]"""
+    O={};A=[side(frame('base',h)[1],z,8,598) for z in(-1,1)]
+    for i,n in enumerate(NECK):
+        if n=='base': continue
+        a=frame(n,h)[1];O[i+1]=[[[round(float(v),1) for v in(q[0]*K,(q[1]-Y0)*K,p[0]*K,(p[1]-Y0)*K)] for q,p in zip(*pairs(A[j],side(a,z,8,598)))] for j,z in enumerate((-1,1))]
+    return O
 def pointed(h):
     """human ears with the top drawn up to a point"""
     g=G('base');a=ear('base',h);G2,A2=g.copy(),a.copy();out=1-blur(cv2.erode((h>.5).astype(np.uint8),EL(3)),1)
@@ -229,6 +259,8 @@ def garment(n,body0):
         im=cv2.remap(im,((xx-CX)/1.148+638).astype(f),((yy+up)*.867-217).astype(f),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).clip(0,255)
     b=load('base');m=(hue(blur(im,1.2))>.13)|((solid(im)>.9)&(body0<.1)&(n not in LOW));m|=(np.abs(blur(lum(im),2)-blur(lum(b),2))>38)&(n=='a_fur')|((lum(im)<45)&(n not in LOW));m&=(yy>770)&((np.abs(xx-CX)>150)|(yy>890))
     m=cv2.morphologyEx(close(m,9),cv2.MORPH_OPEN,EL(7));k,L,S,_=cv2.connectedComponentsWithStats(m);m=np.isin(L,[i for i in range(1,k) if S[i,4]>.04*S[1:,4].max()]);m=holes(m,60000 if n[0]=='a' else 4000)
+    if n=='c_noble': # a clean edge inside the collar
+        e=(m>.5)&~((np.abs(xx-CX)<175)&(yy>898)&(lum(blur(im,1.5))<92)&(cv2.distanceTransform((m>.5).astype(np.uint8),cv2.DIST_L2,5)<9));e=np.clip((blur(e,3.2)-.5)*5+.5,0,1);m=np.where((np.abs(xx-CX)<175)&(yy>898),e,m)
     a=np.clip(blur(m,1.2)*1.5-.35,0,1);return soft_cloth(im),np.minimum(a,np.maximum(solid(im),cv2.erode(m.astype(np.uint8),EL(9))))
 # ---- casual clothes, cut from the painted cloak's cloth and the painted shirt's collar and laces
 bzr=lambda P:np.concatenate([((1-q)**3*np.array(a)+3*(1-q)**2*q*np.array(b)+3*(1-q)*q*q*np.array(c)+q**3*np.array(d)) for (a,b,c,d) in P for q in [np.linspace(0,1,40)[:,None]]])
@@ -382,18 +414,18 @@ if __name__=='__main__':
     old=json.load(open(OUT+'/box.json')) if only else {}
     with Pool(os.cpu_count()) as ex:
         for r in ex.map(job,J): old.update(r)
-    old['fit']=fit(h)
+    old['fit']=fit(h);old['cut']=cuts(h)
     json.dump(old,open(OUT+'/box.json','w'))
     # the dragons and halos have their own art and stay as they are
     HERE=os.path.dirname(os.path.abspath(__file__));t=open(os.environ.get('PARTS',HERE+'/parts.js')).read();gr=lambda k:json.loads(t[t.index(k+'=')+len(k)+1:].split('\n')[0].rstrip(',;'))
     op,ob=gr('PARTS'),gr('BOX');bx={k:v for k,v in ob.items() if k.startswith('dragon')};ex={'wide':{},'root':{},'crown':{}}
     ft=old['fit']
     for k,v in old.items():
-        if k=='fit': continue
+        if k in('fit','cut'): continue
         e=next((e for e in ex if k.startswith(e) and k[len(e):len(e)+4] in('horn',) or k.startswith(e+'top')),None)
         if e: ex[e][int(''.join(c for c in k if c.isdigit()))]=v
         else: bx[k]=v
     names={p:[n for n,_ in L] for p,L in PARTS.items()};names['head']=['Oval','Round','Square','Long','Heart','Diamond']
     for k in('iris','dragon','dhorns'): names[k]=op[k]
     d=lambda v:json.dumps(v,separators=(',',':'))
-    open(OUT+'/parts.js','w').write('// made by human.py\nconst PARTS='+d(names)+',\n  BOX='+d(bx)+',\n  WIDE='+d(ex['wide'])+',\n  ROOT='+d(ex['root'])+',\n  CROWN='+d(ex['crown'])+',\n  FIT='+d(ft)+';\n')
+    open(OUT+'/parts.js','w').write('// made by human.py\nconst PARTS='+d(names)+',\n  BOX='+d(bx)+',\n  WIDE='+d(ex['wide'])+',\n  ROOT='+d(ex['root'])+',\n  CROWN='+d(ex['crown'])+',\n  FIT='+d(ft)+',\n  CUT='+d(old['cut'])+';\n')
