@@ -159,7 +159,7 @@ def frame(n,h):
     if n in('b_stout','b_soft'): return stout(h,n=='b_soft')
     g,a=body(n,h)
     if n in('b_sloped','b_angular'): # a slimmer neck; the shoulders keep their width
-        e=lambda q:np.clip(q,0,1)**2*(3-2*np.clip(q,0,1));mx=(CX+(xx-CX)/(1-.15*(1-e((yy-890)/190)))).astype(f);g,a=[cv2.remap(z.astype(f),mx,yy,cv2.INTER_CUBIC) for z in(g,a)];a=a.clip(0,1)
+        e=lambda q:np.clip(q,0,1)**2*(3-2*np.clip(q,0,1));mx=(CX+(xx-CX)/(1-.075*(1-e((yy-890)/190)))).astype(f);g,a=[cv2.remap(z.astype(f),mx,yy,cv2.INTER_CUBIC) for z in(g,a)];a=a.clip(0,1)
     return g,a
 def pointed(h):
     """human ears with the top drawn up to a point"""
@@ -192,21 +192,27 @@ def hair(n,cut=1,lo=.10,hi=.42):
     if n=='t_mohawk': _,L,S,_=cv2.connectedComponentsWithStats((a>.3).astype(np.uint8));a*=blur(cv2.dilate((L==1+S[1:,4].argmax()).astype(np.uint8),EL(5)),1) # no loose specks
     g=even(lum(im),a);return tone(g,np.median(g[a>.9]) if (a>.9).any() else np.median(g[a>.5]),.8),a,im,gold(im,a)
 def wispy():
-    """the blunt bangs thinned out: fine, separate strands with skin between them, longer at the temples"""
-    side=np.clip((np.abs(xx-CX)-118)/70,0,1);side=side*side*(3-2*side);k=1.03+.16*side
-    q=lambda z:cv2.remap(z.astype(f),xx,(330+(yy-330)/np.where(yy>330,k,1)).astype(f),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
-    g,a,im,c=hair('g_blunt');g,a=q(g),q(a).clip(0,1);R=np.random.default_rng(7)
-    u=(xx-CX)/(yy+260)*830;down=np.clip((yy-372)/150,0,1);keep=np.zeros_like(u);lit=np.zeros_like(u)+.5
-    def strand(c,w,end,lean,bend,see,to):
-        nonlocal keep,lit
-        t=np.clip((yy-372)/(end-372),0,1);half=w*(1-.42*t)*np.clip((1-t)/.42,0,1)**.65;d=np.abs(u-c-(to-c)*.62*t**1.4-lean*(yy-420)*.1-bend*np.sin(t*3.1)*2.2);m=np.clip(half-d+.5,0,1)*np.where(yy<end,1,0)*see
-        lit=np.where(m>keep,1-.75*(d/np.maximum(half,.8)).clip(0,1)**2,lit);keep=np.maximum(keep,m)
-    tufts=np.array([-196,-160,-122,-92,-55,-27,9,38,74,101,138,170,200])
-    for c in np.arange(-206,207,9.5):
-        c+=R.uniform(-3.5,3.5);to=tufts[np.abs(tufts-c).argmin()];far=np.clip((abs(c)-105)/75,0,1);end=568-R.uniform(0,1)**1.6*62+far*74
-        strand(c,R.uniform(2.4,5.2)+far*3.5,end,R.uniform(-.5,.5),R.uniform(-1,1),1,to)
-        for _ in range(3): strand(c+R.uniform(-8,8),R.uniform(1.,1.7),end-R.uniform(-9,46),R.uniform(-1.4,1.4),R.uniform(-1.6,1.6),R.uniform(.55,.95),to+R.uniform(-9,9))
-    root=1-np.clip((yy-360)/50,0,1);keep=np.maximum(keep,root);a=blur(a*keep,.45);g=g*(.84+.24*np.maximum(lit,root*.7));return g,a,im,a*0
+    """see-through bangs, drawn hair by hair: they fan out from the crown in loose locks, longest at the temples"""
+    R=np.random.default_rng(11);Z=4;ox,oy,w,h=CX-290,290,580,470;g=np.full((h*Z,w*Z),92,np.uint8);a=np.zeros_like(g);q=np.linspace(0,1,26)[:,None];hairs=[]
+    def path(s,end):
+        r=abs(s);z=np.sign(s);P=[(92*r,316+46*r*r),(166*r,392+34*r),(200*r**.95,480+44*r),(196*r**.92-22*max(0,r-.7)*3,end)]
+        P=[np.array([CX+z*x,y]) for x,y in P];return (1-q)**3*P[0]+3*(1-q)**2*q*P[1]+3*(1-q)*q*q*P[2]+q**3*P[3]
+    long=lambda r:np.interp(r,[0,.2,.45,.68,.85,1],[584,576,574,592,652,712])
+    locks=np.sort(np.r_[np.linspace(-1,1,23)+R.normal(0,.024,23)])
+    for c in locks:
+        r=abs(c);L=long(r)+R.normal(0,12);tone_=R.normal(0,9);pull=R.uniform(.22,.6);sway=R.normal(0,5);n=int(R.uniform(22,34)+16*r)
+        for _ in range(n):
+            d=R.normal(0,.038);stray=R.random()<.14;short=R.random()<.52;e=L-abs(R.normal(0,(22+34*r) if not stray else 50))-(R.uniform(40,150) if short else 0);p0=path(np.clip(c+d,-1.06,1.06),e);p1=path(np.clip(c+d*(pull if not stray else 1.9),-1.06,1.06),e);t=q**1.5;p=p0*(1-t)+p1*t;p[:,0]+=sway*q[:,0]**2+R.normal(0,1.6)*np.sin(q[:,0]*3.1)
+            hairs.append((R.random()+(.6 if stray else 0),p,tone_+R.normal(0,15),R.uniform(.8,1.25)*(.7 if stray else 1)))
+    for _,p,v,k in sorted(hairs,key=lambda z:z[0]):
+        S=np.int32(np.round((p-[ox,oy])*Z*16));f_=np.linspace(0,1,len(S))
+        for m in range(len(S)-1):
+            y=p[m,1];shine=26*np.exp(-((y-438)/34)**2)-20*np.exp(-((y-335)/36)**2);th=max(1,int(round(Z*1.6*k*(1-.74*f_[m]**1.4))));col=int(np.clip(108+v+shine,30,190))
+            cv2.line(g,tuple(map(int,S[m])),tuple(map(int,S[m+1])),col,th,cv2.LINE_AA,4);cv2.line(a,tuple(map(int,S[m])),tuple(map(int,S[m+1])),255,th,cv2.LINE_AA,4)
+    # colour spreads past the hairs' own edges, so they never get a pale rim
+    m=(a>0).astype(f);b=blur(g*m,6)/np.maximum(blur(m,6),.02);g=np.where(a>0,g,np.where(blur(m,6)>.02,b,100)).astype(f)
+    G=np.full((1280,1280),100,f);A=np.zeros((1280,1280),f);ds=lambda z:cv2.resize(z.astype(f),(w,h),interpolation=cv2.INTER_AREA);G[oy:oy+h,ox:ox+w]=ds(g);A[oy:oy+h,ox:ox+w]=ds(a)/255
+    return tone(G,108,.8),A,np.dstack([G]*3),A*0
 def thing(n,where=1,lo=.09,hi=.26,gap=500,least=60,more=None,sq=0):
     """jewellery and the like: anything with a colour of its own"""
     im=load(n)
