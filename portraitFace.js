@@ -21,7 +21,6 @@ PARTS.eyes = LIDS.map((e) => e[0]);
 Object.assign(PARTS, {
   shadow: ["Soft lid", "Smoky", "Winged", "Cut crease", "Sunset", "Under-eye"],
   liner: ["Thin", "Wing", "Cat eye", "Kohl", "Graphic", "Fae dots"],
-  lash: ["Light", "Long", "Doll"],
   lips: ["Sheer", "Matte", "Glossy", "Dark edge"],
   blush: ["Cheeks", "Sun-kissed", "Draped", "Contour", "Cold nose"],
 });
@@ -171,7 +170,7 @@ function eyeballs(c, v, white) {
     c.restore();
   });
 }
-// the lid's shadow on the eye, the lash line, and any liner and lashes on it
+// the lid's shadow on the eye, the lash line, and any liner on it
 function lashes(c, v) {
   const e = LIDS[v.eyes - 1],
     [, a, b, up, lo, , fold, line] = e;
@@ -207,32 +206,6 @@ function lashes(c, v) {
     if (v.liner == 5) {
       wing(16, 12, 0.5);
       crescent(c, lift(a, 8, -fold - 3), lift(up, 3, -fold - 3), lift(b, 15, -20), 2);
-    }
-    if (v.lash) {
-      const n = [0, 9, 12, 13][v.lash],
-        long = [0, 5, 8.5, 9][v.lash],
-        hair = (x, y, dx, dy, w) => {
-          c.beginPath();
-          c.moveTo(x - w, y);
-          c.quadraticCurveTo(x + dx * 0.25, y + dy * 0.7, x + dx, y + dy);
-          c.quadraticCurveTo(x + dx * 0.35 + w, y + dy * 0.45, x + w, y);
-          c.fill();
-        };
-      c.fillStyle = v.lashc;
-      for (let i = 0; i < n; i++) {
-        const t = i / (n - 1),
-          x = lerp(-14, b[0] + 1, t),
-          [p, m, q] = x < up[0] ? [a, up, (x - a[0]) / (up[0] - a[0])] : [b, up, (b[0] - x) / (b[0] - up[0])],
-          y = p[1] + (m[1] - p[1]) * (1 - (1 - Math.max(0, q)) ** 2.1) - line * 0.6,
-          len = long * (0.55 + 0.45 * t);
-        hair(x, y, lerp(-0.1, 0.95, t) * len, -len * lerp(1, 0.75, t), 0.75);
-      }
-      if (v.lash == 3)
-        for (let i = 0; i < 7; i++) {
-          const t = i / 6,
-            x = lerp(-6, b[0] - 5, t);
-          hair(x, lo[1] + 1 - (Math.abs(x - lo[0]) / 26) ** 2 * (lo[1] - b[1]) * 0.75, lerp(0, 0.6, t) * 4.5, 4.2, 0.6);
-        }
     }
   });
 }

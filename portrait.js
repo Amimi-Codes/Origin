@@ -17,16 +17,15 @@ const $ = (id) => document.getElementById(id),
     trimc: ["", ..."#d9a83e #c4c9d4 #b5653a #6e4a30 #3a2a22 #2c2c36 #8a2a24 #e6dcc8".split(" ")],
     shadowc: "#8a3f56 #8a5a44 #b0563c #c98a3a #a8485a #7a4a96 #3f66b0 #2f7a6a #6f8a4a #2c2430 #e8c0b0".split(" "),
     linerc: "#17101a #4a2a1e #24407a #7a2440 #2f6a4a #e8e4e6 #d9a83e".split(" "),
-    lashc: "#17101a #4a2a1e #24407a #7a4a96 #e8e4e6".split(" "),
     lipc: "#a8323e #d0485a #7a2438 #c8705a #e08a92 #5a2f6a #2c2430 #3f6a7a".split(" "),
     blushc: ["", ..."#d0485a #c8705a #a8485a #b0563c #7a4a96 #3f66b0".split(" ")],
   },
   // [part, heading, can be left off, colour, crop: x, y, size]
   TABS = {
-    "Skin and face": [["head", "Face shape", 0, "skin", 252, 205, 520], ["dragon", "Head shape", 0, "skin", 90, 60, 900], ["dhorns", "Horns", 1, "horn", 0, 0, 800], ["neck", "Neck and shoulders", 0, "", 80, 180, 844], ["ears", "Ears", 0, "", 220, 295, 300], ["horns", "Horns", 1, "horn", 192, 0, 640], ["detail", "Skin details", 1, "dc", 292, 240, 440], ["mark", "Markings", 1, "ink", 292, 240, 440], ["scar", "Scars", 1, "", 352, 320, 360], ["aura", "Halo", 1, "aurac", 0, 0, 1024]],
+    Base: [["head", "Face shape", 0, "skin", 252, 205, 520], ["dragon", "Head shape", 0, "skin", 90, 60, 900], ["dhorns", "Horns", 1, "horn", 0, 0, 800], ["neck", "Neck and shoulders", 0, "", 80, 180, 844], ["ears", "Ears", 0, "", 220, 295, 300], ["horns", "Horns", 1, "horn", 192, 0, 640], ["detail", "Skin details", 1, "dc", 292, 240, 440], ["mark", "Markings", 1, "ink", 292, 240, 440], ["scar", "Scars", 1, "", 352, 320, 360], ["aura", "Halo", 1, "aurac", 0, 0, 1024]],
     Features: [["eyes", "Eyes", 0, "", 357, 380, 155], ["iris", "Pupils and eye colour", 0, "eye", 545, 410, 90], ["brows", "Eyebrows", 1, "", 352, 300, 320], ["nose", "Nose", 0, "", 422, 440, 180], ["mouth", "Mouth, fangs and tusks", 0, "", 397, 495, 230]],
     Hair: [["top", "Hairstyle", 1, "hair", 62, 0, 900], ["bangs", "Bangs", 1, "", 302, 180, 420], ["sides", "Side locks and braids", 1, "", 172, 200, 680], ["beard", "Facial hair", 1, "", 242, 360, 540]],
-    Makeup: [["shadow", "Eyeshadow", 1, "shadowc", 357, 380, 155], ["liner", "Eyeliner", 1, "linerc", 357, 380, 155], ["lash", "Lashes", 1, "lashc", 357, 380, 155], ["blush", "Blush and contour", 1, "blushc", 312, 330, 400], ["lips", "Lipstick", 1, "lipc", 422, 520, 180]],
+    Makeup: [["shadow", "Eyeshadow", 1, "shadowc", 357, 380, 155], ["liner", "Eyeliner", 1, "linerc", 357, 380, 155], ["blush", "Blush and contour", 1, "blushc", 312, 330, 400], ["lips", "Lipstick", 1, "lipc", 422, 520, 180]],
     Extras: [["hairpiece", "Hair pieces", 1, "hairpiecec", 252, 20, 520], ["earrings", "Earrings", 1, "earringsc", 285, 450, 220], ["neckwear", "Necklaces", 1, "neckwearc", 212, 424, 600], ["eyewear", "Eyewear", 1, "eyewearc", 322, 280, 380], ["piercing", "Piercings", 1, "piercingc", 417, 375, 280]],
     Outfit: [["cloth", "Clothes and armor", 1, "clothc", 80, 180, 844], ["bg", "Backdrop", 1, "", 0, 0, 1024]],
   },
@@ -34,8 +33,8 @@ const $ = (id) => document.getElementById(id),
   // gems, petals and cloth in another. Which pieces have the second kind:
   GEMS = { hairpiece: [1, 2, 3], earrings: [3], neckwear: [3, 4, 5] },
   // the colour some clothes start in, when it is not the one they were painted in
-  WORN = { 9: "#d8cdb4", 10: "#8a4a2c", 11: "#4f6440", 12: "#e6dcc8", 13: "#2f4160", 14: "#6e3038" },
-  COLLAR = [1, 2, 3, 4, 9, 13, 14], // clothes that also show behind the neck
+  WORN = { 9: "#d8cdb4", 10: "#8a4a2c", 11: "#2f4160" },
+  COLLAR = [1, 2, 3, 4, 9, 11], // clothes that also show behind the neck
   EXTRA = ["hairpiece", "earrings", "neckwear", "eyewear", "piercing"],
   // parts only some species have
   ONLY = { horns: ["Tiefling"], dragon: ["Dragonborn"], dhorns: ["Dragonborn"], aura: ["Aasimar"] },
@@ -43,7 +42,7 @@ const $ = (id) => document.getElementById(id),
   SCALED = ["dragon", "dhorns", "eyecolour", "neckwear", "cloth", "bg"],
   BG = { Map: "", Parchment: "#e6d5ae", Navy: "#2f4160", Moss: "#5d7258", Rust: "#96492c", Brass: "#a9843c" },
   // everyone starts bald, with nothing on
-  BASE = { head: 1, ears: 1, neck: 2, eyes: 1, iris: 1, brows: 2, nose: 1, mouth: 1, bg: 1, skin: COL.skin[2], hair: COL.hair[2], eye: COL.eye[3], horn: COL.horn[0], ink: COL.ink[0], white: COL.white[0], dc: "", clothc: "", trimc: "", aurac: "", shadowc: "#8a3f56", linerc: "#17101a", lashc: "#17101a", lipc: "#a8323e", blushc: "" },
+  BASE = { head: 1, ears: 1, neck: 2, eyes: 1, iris: 1, brows: 2, nose: 1, mouth: 1, bg: 1, skin: COL.skin[2], hair: COL.hair[2], eye: COL.eye[3], horn: COL.horn[0], ink: COL.ink[0], white: COL.white[0], dc: "", clothc: "", trimc: "", aurac: "", shadowc: "#8a3f56", linerc: "#17101a", lipc: "#a8323e", blushc: "" },
   // What a species looks like: the first of each list to begin with, any of them for "Surprise me".
   // "ears" is also the full choice of ears. beards: how often "Surprise me" gives one
   KIN = {
@@ -434,6 +433,33 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
   const tucked = [1, 3, 8, 9].includes(v.top); // behind the ears
   if (tucked) put(g, "top");
   put(g, "ears");
+  // hair pieces: on the face for their shadow, then whole on top of everything
+  const crown = (c) => {
+    if (!P.hairpiece) return;
+    if (v.hairpiece == 2) {
+      // a crown is worn down on the hair, not stretched round it
+      c.save();
+      c.translate(CX, CROWN[v.top || 0]);
+      c.scale(0.82, 0.82);
+      c.translate(-CX, -384);
+      over(c, 0.5, 10, 5, "hairpiece");
+      return c.restore();
+    }
+    // each half is stretched to reach the edge of the hair, so the band goes all the way round
+    const w = (v.top && WIDE[v.top]) || [0, 0];
+    w.forEach((far, i) => {
+      const q = Math.min(1.42, Math.max(1, (far + 2) / [, 172, 154, 215, 166][v.hairpiece]));
+      c.save();
+      c.beginPath();
+      c.rect(i ? CX : 0, 0, i ? 1024 : CX, 1024);
+      c.clip();
+      c.translate(CX, 0);
+      c.scale(q, 1);
+      c.translate(-CX, 0);
+      over(c, 0.45, 8, 4, "hairpiece");
+      c.restore();
+    });
+  };
   // hair throws its shadow on the face
   const face = layer();
   put(face, "face");
@@ -451,7 +477,8 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
   if (v.top == 10) put(face, "top");
   else over(face, 0.5, 16, 8, "top");
   over(face, 0.5, 14, 9, "bangs");
-  over(face, 0.45, 12, 4, "sides", "hairpiece");
+  over(face, 0.45, 12, 4, "sides");
+  crown(face);
   // that also painted the parts themselves, only where the head is; they're drawn whole further down
   stamp(face);
   if (v.beard != 1) over(g, 0.45, 10, 5, "beard");
@@ -540,22 +567,7 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
   if (P.bangs) root("bangs", "top");
   if (P.sides) root("sides", "top", "bangs");
   put(g, "sidesc");
-  if (P.hairpiece) {
-    // each half is stretched to reach the edge of the hair, so the band goes all the way round
-    const w = (v.top && WIDE[v.top]) || [0, 0];
-    w.forEach((far, i) => {
-      const q = Math.min(1.42, Math.max(1, (far + 2) / [, 172, 154, 215, 166][v.hairpiece]));
-      g.save();
-      g.beginPath();
-      g.rect(i ? CX : 0, 0, i ? 1024 : CX, 1024);
-      g.clip();
-      g.translate(CX, 0);
-      g.scale(q, 1);
-      g.translate(-CX, 0);
-      over(g, 0.45, 8, 4, "hairpiece");
-      g.restore();
-    });
-  }
+  crown(g);
   inkAndWash(cv, k, cx, cy);
 }
 
@@ -570,7 +582,7 @@ const born = (wild) => {
   }
   // everything becomes something other than it was
   const other = (p, list) => list.length && (v[p] = pick(list.filter((x) => x != s[p] || list.length < 2))),
-    ODDS = { top: 0.94, bangs: 0.45, sides: 0.4, beard: K.beards ?? 0.4, detail: 0.35, mark: 0.3, scar: 0.2, aura: 0.85, shadow: 0.35, liner: 0.35, lash: 0.35, blush: 0.4, lips: 0.35, hairpiece: 0.3, earrings: 0.45, neckwear: 0.45, eyewear: 0.15, piercing: 0.25 };
+    ODDS = { top: 0.94, bangs: 0.45, sides: 0.4, beard: K.beards ?? 0.4, detail: 0.35, mark: 0.3, scar: 0.2, aura: 0.85, shadow: 0.35, liner: 0.35, blush: 0.4, lips: 0.35, hairpiece: 0.3, earrings: 0.45, neckwear: 0.45, eyewear: 0.15, piercing: 0.25 };
   for (const p of Object.values(TABS).flat().map((t) => t[0])) if (Math.random() < (ODDS[p] ?? 1)) other(p, choices(p));
   if (kin != "Dragonborn") other("mouth", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, ...(K.mouth || []).filter((n) => n > 10)]); // fangs and tusks only where they belong
   for (const c in COL) if (COL[c][0] || Math.random() < 0.5) other(c, c == "skin" ? K.skin.map((i) => COL.skin[i]) : COL[c]);
@@ -616,7 +628,7 @@ function show(first) {
   $("undo").disabled = !past.length;
   $("redo").disabled = !next.length;
   try {
-    localStorage["portrait 5 " + kin] = JSON.stringify(s);
+    localStorage["portrait 6 " + kin] = JSON.stringify(s);
   } catch {}
   options(first);
 }
@@ -626,7 +638,7 @@ function set(v, keepPast) {
   show();
 }
 // a small picture shows the bare head and the one part being chosen
-const BARE = Object.fromEntries(["top", "bangs", "sides", "beard", "eyewear", "hairpiece", "earrings", "piercing", "neckwear", "cloth", "aura", "detail", "mark", "scar", "shadow", "liner", "lash", "lips", "blush"].map((p) => [p, 0])),
+const BARE = Object.fromEntries(["top", "bangs", "sides", "beard", "eyewear", "hairpiece", "earrings", "piercing", "neckwear", "cloth", "aura", "detail", "mark", "scar", "shadow", "liner", "lips", "blush"].map((p) => [p, 0])),
   // which numbers of a part this species can pick, or none
   choices = (p) => (kin == "Dragonborn" ? !SCALED.includes(p) : ONLY[p] && !ONLY[p].includes(kin)) ? [] : p == "ears" || (p == "neck" && kin == "Dwarf") ? KIN[kin][p] : p == "neck" ? [1, 2, 3, 4, 5] : PARTS[p].map((_, i) => i + 1);
 let optNo = 0;
@@ -719,7 +731,7 @@ $("close").onclick = () => parent.postMessage({ portrait: "" }, location.origin)
 $("who").innerHTML = inOrigin ? "" : `<select id="kin" aria-label="Species">${Object.keys(KIN).map((k) => `<option ${k == kin ? "selected" : ""}>${k}</option>`).join("")}</select>`;
 function open() {
   try {
-    s = JSON.parse(localStorage["portrait 5 " + kin]);
+    s = JSON.parse(localStorage["portrait 6 " + kin]);
   } catch {
     s = born();
   }
