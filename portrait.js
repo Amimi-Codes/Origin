@@ -54,7 +54,7 @@ let s = BASE,
 PARTS.bg = Object.keys(BG);
 // Origin says who this is for. Opened on its own, the page lets you choose
 const asked = new URLSearchParams(location.search),
-  inOrigin = parent != window;
+  inOrigin = parent != window && asked.has("species");
 let kin = KIN[asked.get("species")] ? asked.get("species") : "Human";
 
 const load = (n) => (img[n] ||= new Promise((ok, no) => Object.assign(new Image(), { onload: (e) => ok(e.target), onerror: no, src: (window.PACK?.[n]) || `assets/portrait/${n}.webp` }))),
