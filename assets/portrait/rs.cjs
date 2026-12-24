@@ -1,3 +1,0 @@
-// node rs.cjs in.json : {name: svg} -> out/name.png
-const{chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch(),j=JSON.parse(fs.readFileSync(process.argv[2])),out=process.argv[3];fs.mkdirSync(out,{recursive:true});const n=Object.keys(j);
-await Promise.all([0,1,2,3].map(async w=>{const p=await b.newPage({viewport:{width:1024,height:1024}});for(let i=w;i<n.length;i+=4){await p.setContent('<style>body{margin:0;background:transparent}svg{display:block}</style>'+j[n[i]]);await p.screenshot({path:out+'/'+n[i]+'.png',omitBackground:true})}}));await b.close()})()
