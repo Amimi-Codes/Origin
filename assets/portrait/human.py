@@ -116,7 +116,7 @@ def mouth(n,h0):
     hull=np.zeros((1280,1280),np.uint8)
     if lip.any(): p,_=cv2.findContours(lip.astype(np.uint8),0,2);p=np.vstack(p);inside=holes(close(lip,5),9000);hull=inside.astype(np.uint8)
     ivory=(im[...,2]>im[...,0]+12)&(lum(im)>120)&(t<.35)&(yy>650)&(yy<880)&(np.abs(xx-CX)<130)&~lip if n in TEETH else np.zeros_like(lip)
-    ivory=big(cv2.morphologyEx(ivory.astype(np.uint8),cv2.MORPH_OPEN,EL(3)),40);ivory=holes(ivory,120);keep=ivory|((hull>0)&~lip&(~red)) if n in TEETH else ivory
+    ivory=big(cv2.morphologyEx(ivory.astype(np.uint8),cv2.MORPH_OPEN,EL(3)),40);ivory=holes(close(ivory,9),4000) if n=='m_tusk' else holes(ivory,120);keep=ivory|((hull>0)&~lip&(~red)) if n in TEETH else ivory
     if n=='m_shark': # no drips
         lip=cv2.morphologyEx(lip.astype(np.uint8),cv2.MORPH_OPEN,EL(13)).astype(bool)|(lip&(yy<815));core=big(cv2.morphologyEx((lip|(hull>0)).astype(np.uint8),cv2.MORPH_OPEN,EL(31)),2000);lip&=core;keep&=core;ivory&=core
     lipa=blur(lip&~keep,.9);ka=np.clip(blur(keep,1)*1.5-.3,0,1)
