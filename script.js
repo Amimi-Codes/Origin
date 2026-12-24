@@ -213,6 +213,7 @@ const ROWS = {
       draw: story,
     },
   ],
+  Portrait: () => [{ id: "pic", t: "Your portrait", v: S.img ? (S.made ? "Made by you" : "Your image") : "Optional", left: [], draw: portraitStep }],
   Abilities: () => [
     { id: "scores", t: "Ability scores", v: spent() ? AB.map((a) => `${a} ${fin(a)}`).join(" · ") : "", left: spent() < 27 ? [many(27 - spent(), "ability point") + " to spend"] : [], draw: abl },
     asks("feats", "Level-up feats", () => chOf("Abilities")),

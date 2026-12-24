@@ -328,6 +328,7 @@ function sheet() {
     // classes with their own list of picks get a page for them
     picks = (cls() == "Druid" && S.lv >= 2) || ["inv", "meta", "man"].some((id) => O(id).length),
     longer = groups.flatMap(([, r]) => r).map(([n, t]) => `<p class="fe"><b>${n}${dots(U[n] || 0)}.</b> ${boldDice(t)}</p>`).join("");
+  freshPortrait();
   const picture = S.img ? `<img src="${S.img}" alt="Portrait of ${esc(d.nm) || "your hero"}">` : S.blank ? "<i>Draw your hero</i>" : ch(look(S.s, c[5]), "30 -10 240 262");
   const p1 = `<div class="in1"><header class="top"><div><p class="kick1">Origin · 2024 rules · Page 1/<u class="tot"></u></p><h1>${who}</h1><p class="sub1">Level ${S.lv} · ${BG[S.b][0]} background${sub() ? " · " + sub() : ""}</p><p class="nm1">Hero name: <b>${esc(d.nm) || "________________"}</b> &nbsp; Player: <b>${esc(d.pl) || "____________"}</b></p></div><div class="pic">${picture}</div></header>
 <div class="six1">${AB.map((a) => `<div class="cbx"><h3>${a}</h3><strong>${sg(md(a))}</strong><span>score ${fin(a)}</span></div>`).join("")}</div>
@@ -341,7 +342,7 @@ function sheet() {
   $("v").innerHTML =
     `<div class="spw shw noprint"><div class="col"><div class="p acts"><div class="idh"><div class="face">${picture}</div><div><h2>${esc(d.nm) || "Unnamed hero"}</h2><p>Level ${S.lv} ${who}<br>${BG[S.b][0]}${sub() ? " · " + sub() : ""}<br>Played by ${esc(d.pl)}</p></div></div>
 ${PHONE.matches ? "" : '<div id="rests"></div>'}<button class="nav wide" data-st="2" data-edit>${px("Anvil")}Edit Character</button><button class="cta" id="prt">View as PDF</button>
-<div class="k gap">Portrait</div><div class="chips"><button class="chip ${!S.img && !S.blank ? "on" : ""}" data-pic="art">Origin art</button><button class="chip ${S.img ? "on" : ""}" id="upl">Upload an image</button><button class="chip ${!S.img && S.blank ? "on" : ""}" data-pic="blank">Leave blank to draw</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div><p class="note" id="pmsg" role="status">${S.img ? "Using your image. It stays on your device." : ""}</p>
+<div class="k gap">Portrait</div><div class="chips"><button class="chip ${!S.img && !S.blank ? "on" : ""}" data-pic="art">Origin art</button><button class="chip ${S.img && S.made ? "on" : ""}" id="mkp">Make a portrait</button><button class="chip ${S.img && !S.made ? "on" : ""}" id="upl">Upload an image</button><button class="chip ${!S.img && S.blank ? "on" : ""}" data-pic="blank">Leave blank to draw</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div><p class="note" id="pmsg" role="status">${S.img ? "Using your image. It stays on your device." : ""}</p>
 ${PHONE.matches ? "" : `<div class="k gap">Bardic Tunes</div>${turntable()}`}${unmet().length ? `<p class="note">Check with your DM: ${unmet().join("; ")}.</p>` : ""}<div class="row end">${S.rand ? `<button class="nav" id="again">${DIE} Another hero</button>` : ""}<button class="nav" data-tav>◀ Back to the tavern</button></div></div></div>
 <div class="dash" id="dash"></div></div><div class="pages" id="pages" aria-hidden="true"></div>`;
   dash(list, a0, groups, U, dice);
@@ -485,6 +486,7 @@ ${PHONE.matches ? "" : `<div class="k gap">Bardic Tunes</div>${turntable()}`}${u
   box1.querySelectorAll(".tot").forEach((e) => (e.textContent = box1.children.length));
   // ---- actions ----
   $("prt").onclick = () => print();
+  $("mkp").onclick = makePortrait;
   $("upl").onclick = () => $("file").click();
   $("file").onchange = (e) => e.target.files[0] && portrait(e.target.files[0]);
   document.querySelectorAll("[data-pic]").forEach((b) => (b.onclick = () => ((S.img = null), (S.blank = b.dataset.pic == "blank"), sheet())));
@@ -594,6 +596,53 @@ ${arms.length || list.length || b ? `<section class="cbx dsp">${b ? sec(b[0] + "
   $("hp").onchange = (e) => setHP(parseInt(e.target.value));
   rests(max, mod("CON"), redo);
 }
+// ---- the portrait maker: a step of its own, and over the sheet ----
+const makerFor = () => (lin() == "Drow" ? "Drow" : SP[S.s].n),
+  makerURL = (o) => "portrait.html?" + new URLSearchParams({ species: makerFor(), line: lin() || "", ...o }),
+  isPicture = (x) => typeof x == "string" && x.startsWith("data:image/jpeg;base64,");
+const keepPortrait = (im) => Object.assign(S, { img: im, made: makerFor(), blank: false });
+// a portrait made for one species isn't used for another
+const freshPortrait = () => S.img && S.made && S.made != makerFor() && ((S.img = null), (S.made = false));
+const onSheet = () =>
+  `<div class="k">On your sheet</div>${S.img ? `<img src="${S.img}" alt="Your portrait">` : ch(look(S.s, CL[S.c][5]), "30 -10 240 262")}<p class="note">${S.img ? "Changes are kept as you go." : "This step is optional. Change anything in the maker to use it, or continue with the Origin art."}</p>${S.img ? '<button class="nav" id="noart">Use the Origin art instead</button>' : ""}`;
+function portraitStep() {
+  freshPortrait();
+  const side = `<div class="p onsh" id="onsh">${onSheet()}</div>`;
+  return {
+    side: PHONE.matches ? "" : side,
+    body: PHONE.matches ? `${side}<button class="cta" id="mkp">${S.made ? "Change the portrait" : "Make a portrait"}</button>` : `<iframe class="maker" id="maker" title="Portrait maker" src="${makerURL({ step: 1 })}"></iframe>`,
+    on() {
+      if ($("noart")) $("noart").onclick = () => ((S.img = null), (S.made = false), rd());
+      if ($("mkp")) $("mkp").onclick = makePortrait;
+    },
+  };
+}
+// the maker in the step sends every change; only the picture beside it is redrawn
+addEventListener("message", (e) => {
+  if (!$("maker") || e.source != $("maker").contentWindow || e.origin != location.origin || !isPicture(e.data?.portrait)) return;
+  keepPortrait(e.data.portrait);
+  $("onsh").innerHTML = onSheet();
+  document.querySelector("[data-row=pic] span").textContent = "Made by you";
+  $("noart").onclick = () => ((S.img = null), (S.made = false), rd());
+});
+function makePortrait() {
+  const d = document.createElement("dialog"),
+    f = document.createElement("iframe"),
+    got = (e) => {
+      if (e.source != f.contentWindow || e.origin != location.origin || typeof e.data?.portrait != "string") return;
+      const im = e.data.portrait;
+      d.close();
+      if (isPicture(im)) (keepPortrait(im), rd());
+    };
+  d.className = "mkp";
+  f.title = "Portrait maker";
+  f.src = makerURL();
+  d.append(f);
+  document.body.append(d);
+  addEventListener("message", got);
+  d.onclose = () => (removeEventListener("message", got), d.remove());
+  d.showModal();
+}
 // Shrink the chosen picture in the browser; it never leaves the device
 function portrait(file) {
   const url = URL.createObjectURL(file),
@@ -608,6 +657,7 @@ function portrait(file) {
     g.fillRect(0, 0, cv.width, cv.height);
     g.drawImage(im, 0, 0, cv.width, cv.height);
     S.img = cv.toDataURL("image/jpeg", 0.88);
+    S.made = false;
     URL.revokeObjectURL(url);
     sheet();
   };

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Portrait maker · Origin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css?v=22" />
+    <style>
+      .maker { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; max-width: 1280px; margin: auto; padding: 16px; height: 100vh; height: 100dvh; }
+      .maker > section { display: flex; flex-direction: column; min-height: 0; }
+      .maker h2 { margin: 0; }
+      .ttl { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; }
+      .ttl select { padding: 6px 10px; font: 700 15px Nunito; color: var(--ink); background: #1d120d; border: 1.5px solid var(--ln); }
+      .maker [hidden] { display: none; }
+      #art { display: block; width: min(100%, 100vh - 300px); aspect-ratio: 1; margin: 12px auto; border: 2px solid var(--g); background: #eddfbb; }
+      .acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; flex: none; }
+      .acts .nav { min-height: 0; padding: 12px 6px; }
+      .acts .go { background: var(--g); color: #2b1a13; }
+      .tabs { width: 100%; max-width: none; display: grid; grid-template-columns: repeat(var(--n, 5), auto); gap: 6px; margin-bottom: 8px; }
+      .tabs .chip { padding: 9px 2px; }
+      #opts { overflow-y: auto; flex: 1; min-height: 0; padding: 0 8px 0 4px; scrollbar-color: var(--ln) transparent; }
+      .grp { margin: 10px 0 18px; }
+      .grp h3 { margin: 0 0 8px; font: 800 20px Px, Nunito; color: var(--g); }
+      .sw { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+      .sw button, .sw label { width: 28px; height: 28px; padding: 0; border: 2px solid #0006; cursor: pointer; position: relative; }
+      .sw button.on { outline: 2px solid var(--g); outline-offset: 2px; }
+      .sw label { background: conic-gradient(#d55, #dd5, #5d5, #5dd, #55d, #d5d, #d55); }
+      .sw input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+      .sw label:focus-within { outline: 2px solid var(--g); outline-offset: 2px; }
+      .opt { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+      .opt button { padding: 0; border: 1.5px solid var(--ln); background: #0003; color: var(--ink); font: 700 12.5px Nunito; cursor: pointer; }
+      .opt canvas, .opt i { display: block; width: 100%; aspect-ratio: 1; background: #d9c6a0; }
+      .opt i { display: grid; place-items: center; background: #0003; color: var(--mute); font-size: 22px; font-style: normal; }
+      .opt span { display: block; padding: 5px 2px; }
+      .opt button.on { border-color: var(--g); background: #f3c26b2b; box-shadow: 0 0 14px #f3c26b55; }
+      /* inside Origin's portrait step the panels around it are already there */
+      html:has(.step), .step { background: none; }
+      .step::before, .step::after { display: none; }
+      .step .maker { padding: 0; }
+      .step .maker > .p { padding: 0; border: 0; background: none; box-shadow: none; }
+      .step .ttl { display: none; }
+      .step #art { width: min(100%, 100vh - 120px); margin-top: 0; }
+      @media (max-width: 760px) {
+        .maker { display: block; height: auto; padding: 8px; }
+        .maker > section:first-child { position: sticky; top: 0; z-index: 2; padding: 8px; }
+        #art { width: min(100%, 34vh); margin: 6px auto; }
+        .maker > section:first-child h2 { font-size: 18px; }
+        .acts .nav { padding: 9px 2px; }
+        .tabs { grid-template-columns: repeat(3, 1fr); }
+        #opts { overflow: visible; padding: 0; }
+        .opt { grid-template-columns: repeat(3, 1fr); }
+        .sw button, .sw label { width: 34px; height: 34px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="maker">
+      <section class="p">
+        <div class="ttl"><h2>Portrait maker</h2><span id="who"></span><button class="nav" id="close" hidden>Close</button></div>
+        <canvas id="art" width="1024" height="1024" role="img" aria-label="Your portrait"></canvas>
+        <div class="acts">
+          <button class="nav" id="undo">Undo</button>
+          <button class="nav" id="redo">Redo</button>
+          <button class="nav" id="rand" style="grid-column: span 2">Surprise me</button>
+          <button class="nav" id="reset" style="grid-column: span 2">Start over</button>
+          <button class="nav" id="save" style="grid-column: span 2">Download picture</button>
+          <button class="nav go" id="use" style="grid-column: 1 / -1" hidden>Use this portrait</button>
+        </div>
+      </section>
+      <section class="p">
+        <div class="tabs" id="tabs"></div>
+        <div id="opts"></div>
+      </section>
+    </main>
+    <script src="assets/portrait/parts.js?v=22"></script>
+    <script src="portrait.js?v=22"></script>
+  </body>
+</html>
