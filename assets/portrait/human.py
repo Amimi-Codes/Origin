@@ -194,7 +194,7 @@ def thing(n,where=1,lo=.09,hi=.26,gap=500,least=60,more=None,sq=0):
     if more is not None: a=np.maximum(a,more(im)*where)
     c=holes(big(close(a>.5,5),least),gap);near=blur(cv2.dilate(c.astype(np.uint8),EL(3)),.8);return paint(im,2),np.maximum(np.clip(a,0,1)*near,np.clip(blur(c,.9)*1.4-.3,0,1))
 def soft_cloth(im): return im.astype(f)
-LOW=dict(c_gown=(250,350)) # clothes painted lower than the page shows: how far up the sides and the middle go
+LOW=dict(c_gown=(165,262)) # clothes painted lower than the page shows: how far up the sides and the middle go
 def garment(n,body0):
     im=load(n)
     if n in LOW:
@@ -203,6 +203,93 @@ def garment(n,body0):
     b=load('base');m=(hue(blur(im,1.2))>.13)|((solid(im)>.9)&(body0<.1)&(n not in LOW));m|=(np.abs(blur(lum(im),2)-blur(lum(b),2))>38)&(n=='a_fur')|((lum(im)<45)&(n not in LOW));m&=(yy>770)&((np.abs(xx-CX)>150)|(yy>890))
     m=cv2.morphologyEx(close(m,9),cv2.MORPH_OPEN,EL(7));k,L,S,_=cv2.connectedComponentsWithStats(m);m=np.isin(L,[i for i in range(1,k) if S[i,4]>.04*S[1:,4].max()]);m=holes(m,60000 if n[0]=='a' else 4000)
     a=np.clip(blur(m,1.2)*1.5-.35,0,1);return soft_cloth(im),np.minimum(a,np.maximum(solid(im),cv2.erode(m.astype(np.uint8),EL(9))))
+# ---- casual clothes, cut from the painted cloak's cloth and the painted shirt's collar and laces
+bzr=lambda P:np.concatenate([((1-q)**3*np.array(a)+3*(1-q)**2*q*np.array(b)+3*(1-q)*q*q*np.array(c)+q**3*np.array(d)) for (a,b,c,d) in P for q in [np.linspace(0,1,40)[:,None]]])
+ramp=lambda a,lo,hi:np.clip((a-lo)/(hi-lo),0,1)
+GOLD=f([70,150,200]);CASUAL='w_linen w_tunic w_wrap w_blouse w_cape w_hood'.split()
+def torso():
+    """the body's own outline, a finger wider: (alpha, height of the shoulder at each x)"""
+    m=(solid(load('base'))>.5)&(yy>790);m=cv2.dilate(m.astype(np.uint8),EL(15));a=np.clip(blur(m,1.2)*1.6-.3,0,1)
+    return a,np.argmax(m,0).astype(f)
+def cloth(top,sway=0.):
+    """painted cloth from the cloak, stretched to hang from the shoulder line"""
+    im=load('c_cloak');d=xx-CX;u=np.abs(d);side=np.where(d<0,-1,1)
+    su=152+(u/640)**.95*480+sway*np.sin(yy/70+u/90)*6 # the clasp and what is under it are left out
+    rim=np.interp(su,[96,140,240,340,440,500,540,580,610,640],[1140,1100,1066,1054,1062,1072,1084,1112,1150,1205])
+    y=rim+np.clip((yy-top)/(1282-top),0,1)*(1276-rim)
+    return cv2.remap(im,(CX+side*su).astype(f),y.astype(f),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).clip(0,255)
+def dark(im,k): return im*(1-np.clip(k,0,1))[...,None]
+def hem(im,a,w=3.2):
+    """an inked edge all round"""
+    d=cv2.distanceTransform((a>.5).astype(np.uint8),cv2.DIST_L2,5);return dark(im,.82*(1-ramp(d,w*.4,w))+.28*(1-ramp(d,2,17)))
+def neckhole(P): return poly(np.r_[[[P[0,0],500]],P,np.c_[2*CX-P[::-1,0],P[::-1,1]],[[2*CX-P[0,0],500]]])
+def stitch(im,d,at,col,step=15,w=2.3,s=None):
+    """a row of stitches at this distance from an edge"""
+    s=np.arctan2(yy-900,xx-CX)*330 if s is None else s;on=(1-ramp(np.abs(d-at),w*.5,w))*ramp(np.abs((s%step)-step/2)*-1,-step*.34,-step*.26)
+    return im*(1-on[...,None])+col*on[...,None]
+def band(im,hole,w,col=GOLD,pat=True):
+    """a woven border round the neckline"""
+    d=cv2.distanceTransform((hole<.5).astype(np.uint8),cv2.DIST_L2,5);s=np.where((yy>1075)&(np.abs(xx-CX)<55),yy*1.,np.arctan2(yy-850,xx-CX)*300);tex=(lum(im)/max(1,np.median(lum(im)[(d>0)&(d<w)])))[...,None]
+    im=dark(im,.42*(1-ramp(np.abs(d-w-3),1,9))*(d>w));inn=(1-ramp(d,w-1,w+1));im=im*(1-.45*inn[...,None])
+    g=np.maximum(1-ramp(np.abs(d-4.5),2,3.4),1-ramp(np.abs(d-w+3),2,3.4))
+    if pat: z=np.abs(((s/26)%1)-.5)*2;r=np.abs(d-w/2)/(w*.27);g=np.maximum(g,ramp(1-np.abs(z+r-.72)/.2,0,.6)*(r<1));g=np.maximum(g,ramp(1-(1-z+r)/.32,0,.5))
+    g=np.clip(g,0,1)*(d>0);k=np.clip(.62+.38*tex,0,1.25);sh=(1+.3*np.sin(d*1.3))[...,None]*0+1
+    im=im*(1-g[...,None])+col*k*sh*g[...,None];return dark(im,.6*(1-ramp(np.abs(d-w),.4,1.8))+.8*(1-ramp(d,.8,2.6))*(d>0)),d
+def tunic(neck=1085,slit=0):
+    a,top=torso();im=cloth(top[None]);P=bzr([((CX-196,800),(CX-190,955),(CX-128,neck),(CX,neck))]);h=neckhole(P)
+    if slit: h=np.maximum(h,poly([(CX-15,neck-12),(CX+15,neck-12),(CX+2,slit),(CX-2,slit)]))
+    return im,a,h
+def cord(im,al,P,w,col):
+    """a round twisted cord"""
+    m=np.zeros((1280,1280),np.uint8);cv2.polylines(m,[np.int32(np.round(P*16))],0,255,1,cv2.LINE_8,4);d=cv2.distanceTransform(255-m,cv2.DIST_L2,5);a=np.clip(w+1-d,0,1);im=dark(im,.45*(1-ramp(d,w,w+9)));t=.55+.45*(1-(d/w)**2).clip(0,1);t=t*(.82+.18*np.sin((xx*.8+yy)*.55));ink=1-ramp(w-d,0,1.6)
+    return im*(1-a[...,None])+(col*t[...,None]*(1-.75*ink[...,None]))*a[...,None],np.maximum(al,a)
+def casual(n):
+    if n=='w_linen':
+        # the painted shirt, with cloth where the leather vest was
+        im=load('c_shirt');a0=garment('c_shirt',solid(load('base')))[1];br=(im[...,2]>im[...,0]*.98)&(a0>.4)&~((np.abs(xx-CX)<112)&(yy>1110));br&=~((np.abs(xx-CX)<96)&(yy>1080))
+        v=cv2.dilate(close(big(br,1500),25),EL(17));v=np.where((np.abs(xx-CX)<205)&(yy<1100),v*(np.abs(xx-CX)>188),v);v=blur(v,2.2).clip(0,1)*(a0>0)
+        t=np.argmax(a0>.5,0).astype(f);q=np.arange(1280);ok=(np.abs(q-CX)>222);top=np.interp(q,q[ok],t[ok]).astype(f);c=cloth(top[None]-4,1.);a=a0;k=np.median(lum(im)[(xx<90)&(yy>1130)])/np.median(lum(c)[(yy>1050)&(a>.5)]);c=c*min(1.15,max(.9,k))
+        out=im*(1-v[...,None])+c*v[...,None];al=np.where(v>.5,np.minimum(a0,1),a0)
+        # shoulder seam and the shadow of the collar
+        for s in(-1,1):
+            q=bzr([((CX+s*521,1052),(CX+s*497,1110),(CX+s*468,1190),(CX+s*452,1290))]);m=np.zeros((1280,1280),np.uint8);cv2.polylines(m,[np.int32(q*16)],0,255,1,cv2.LINE_8,4);d=cv2.distanceTransform(255-m,cv2.DIST_L2,5);out=dark(out,(.62*(1-ramp(d,.6,2.6))+.25*(1-ramp(d,2,16)))*(al>.3))
+        return hem(out,al,2.6)*v[...,None]+out*(1-v[...,None]),al
+    if n in('w_tunic','w_cape','w_hood'):
+        im,a,h=tunic(1078 if n!='w_tunic' else 1062,1190 if n=='w_tunic' else 0);al=a*(1-h);im=hem(im,al);im,d=band(im,h,36 if n=='w_tunic' else 30,pat=n=='w_tunic')
+        if n=='w_tunic': return im,al
+        im=f([118,160,192])*(np.clip(lum(im)/62,0,1.32)**.85)[...,None] # undyed cloth, so it stands apart from the cape
+        c=load('c_cloak');ca=garment('c_cloak',solid(load('base')))[1];leaf=ramp(hue(blur(c,1)),.3,.45)*(c[...,2]>c[...,0]*1.25)*(np.abs(yy-1084)<33)*(np.abs(xx-CX)<165)*(blur(lum(c),2)>48)
+        brown=(c[...,2]>c[...,0])*(yy>1098)*(np.abs(xx-CX)<165)*(1-(leaf>.2));ca=ca*(1-blur(cv2.dilate(close(big(brown>0,60),9),EL(5)),.8).clip(0,1))
+        if n=='w_hood':
+            # only the hood, lying on the shoulders
+            q=np.abs(xx-CX);rim=np.interp(q,[0,96,140,240,340,430,470,500,516],[1125,1112,1078,1060,1045,1046,1036,1016,990]);ca=ca*np.clip((rim-yy)/1.6+.5,0,1);ca=np.maximum(ca,leaf*(q<165));wx,wy=xx,yy;cm,am=c,ca
+        else:
+            # the two halves open from the clasp down
+            q=np.abs(xx-CX);s=np.where(xx<CX,-1,1);sh=66*ramp(yy,955,1090)**1.5+210*ramp(yy,1090,1290);cm=cv2.remap(c,(xx-s*sh).astype(f),yy,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).clip(0,255);am=cv2.remap(ca,(xx-s*sh).astype(f),yy,cv2.INTER_LINEAR)*(q>sh-2)
+            am=np.maximum(am,0)
+        am=np.clip(am,0,1);body=(solid(load('base'))>.5);under=blur(np.roll(am,14,0),11)*(1-am);im=dark(im,.75*under)
+        al2=np.maximum(al,am);out=im*(1-am[...,None])+cm*am[...,None]
+        if n=='w_cape':
+            t=np.linspace(-1,1,80);P=np.c_[CX+t*74,1092+34*(1-t*t)];out,al2=cord(out,al2,P,4.6,f([90,170,215]))
+        return out,al2
+    if n=='w_blouse':
+        a,top=torso();im=cloth(top[None]);P=bzr([((CX-452,1000),(CX-330,1050),(CX-170,1128),(CX,1128))]);P=np.r_[[[CX-640,860],[CX-520,960]],P];h=neckhole(P);d=cv2.distanceTransform((h<.5).astype(np.uint8),cv2.DIST_L2,5)
+        s=xx+(xx-CX)*(d/900);w=np.sin(s/8.2+2*np.sin(s/41.)+1.3*np.sin(s/17.));im=im*(1+.34*w*np.exp(-np.maximum(d-20,0)/62)*ramp(d,15,27))[...,None]
+        # a gathered frill, a drawstring under it
+        fr=d+3.2*np.sin(s/8.2+1);im=im*np.where(d<20,1.12+.26*np.sin(s/8.2+2*np.sin(s/41.)),1)[...,None];al=a*np.clip(fr-3.5,0,1)*(1-h);im=hem(im,al,2.8);im=dark(im,.75*(1-ramp(np.abs(d-19),1,4)))
+        L=np.array([[CX-6,1150],[CX-40,1178],[CX-52,1215],[CX-44,1262]],float);R=np.array([[CX+6,1150],[CX+34,1185],[CX+40,1225],[CX+58,1275]],float);col=f([80,140,185])
+        for Q in(L,R): im,al=cord(im,al,bzr([tuple(map(tuple,Q))]),3.6,col)
+        for s_ in(-1,1): im,al=cord(im,al,bzr([((CX,1148),(CX+s_*34,1112),(CX+s_*74,1140),(CX,1152))]),3.6,col)
+        return im,al
+    if n=='w_wrap':
+        a,top=torso();out=None;al=np.zeros((1280,1280),f)
+        for s in(1,-1): # the under side, then the one that crosses over it
+            E=bzr([((CX-s*-196,850),(CX+s*188,985),(CX+s*70,1130),(CX-s*150,1300))]);side=poly(np.r_[E,[[CX+s*900,1300],[CX+s*900,700],[CX+s*196,700]]]);m=np.zeros((1280,1280),np.uint8);cv2.polylines(m,[np.int32(E*16)],0,255,1,cv2.LINE_8,4);d=cv2.distanceTransform(255-m,cv2.DIST_L2,5)
+            im=cloth(top[None],1.);g=np.sin(d/11.5+1.2*np.sin(yy/120));im=im*(1+.2*g*np.exp(-d/150)*ramp(d,30,60))[...,None];pa=a*side;im=hem(im,pa)
+            tex=(lum(im)/np.median(lum(im)[(d<30)&(pa>.5)]))[...,None];b=(1-ramp(d,27,29));im=im*(1-b[...,None])+GOLD*.62*(.55+.45*tex)*b[...,None];im=dark(im,.75*(1-ramp(np.abs(d-28),1,3))+.7*(1-ramp(d,1,3.5)));im=stitch(im,d,8,f([150,205,235]),13,1.7,yy*1.25);im=stitch(im,d,21,f([150,205,235]),13,1.7,yy*1.25)
+            if out is None: out,al=im,pa
+            else: out=dark(out,.55*blur(pa,12)*(1-pa));out=out*(1-pa[...,None])+im*pa[...,None];al=np.maximum(al,pa)
+        return out,al
 def scar(n):
     im=load(n);s=hue(blur(im,.6))*(im[...,0]>im[...,1]+4)*((im[...,0]>=im[...,2]-6));a=np.clip((s-.05)/.12,0,1);a=blur(big(a>.4,25)*a,.8);r=blur(a,1.2);e=np.roll(np.roll(r,2,0),2,1)-np.roll(np.roll(r,-2,0),-2,1);return 128+e*70,a*.9
 NECK=['b_sloped','base','b_square','b_broad','b_angular','b_stout','b_soft']
@@ -261,16 +348,17 @@ def job(j):
         im,a=thing(n,yy<800,lo=.05,hi=.2,gap=60)
         if n!='w_patch': # thin wire: skin shows through the paint, so the gold is laid on again
             q=load(n);a=np.clip((hue(q)-.10)/.14,0,1)*(yy<800);a=np.clip(blur(big(a>.3,30)*a,.7)*1.35,0,1);im=f([52,132,190])[None,None]*(np.clip(lum(q)/135,.45,1.35)[...,None])
+        N,L,S,_=cv2.connectedComponentsWithStats((a>.15).astype(np.uint8));a=a*cv2.dilate((L==1+S[1:,4].argmax()).astype(np.uint8),EL(5)) # only the piece itself, not the lashes behind it
         s(k,im,a,q=90)
     elif p=='piercing':
         x,y,w=dict(Septum=(639,719,28),Lip=(685,785,34),Stud=(671,681,16),Bar=(772,552,34))[n];s(k,*thing('p_all',np.hypot(xx-x,yy-y)<w,lo=.08,hi=.25,least=8,gap=30),q=90)
-    elif p=='cloth': s(k,*garment(n,solid(load('base'))),q=86)
+    elif p=='cloth': s(k,*(casual(n) if n in CASUAL else garment(n,solid(load('base')))),q=90)
     return r
-PARTS=dict(eyes=[(e[0],'x') for e in shapes()],aura=[('Filigree halo','v_halo'),('Sunburst halo','v_sun'),('Constellation','v_stars'),('Wings of light','v_wings'),('Holy fire','v_fire'),('Arcane circle','v_circle')],head=[('Head','x')],neck=list(zip(('Sloped','Rounded','Square','Broad','Angular','Stout, muscular','Stout, soft'),NECK)),
+PARTS=dict(eyes=[(e[0],'x') for e in shapes()],aura=[('Filigree halo','v_halo'),('Sunburst halo','v_sun'),],head=[('Head','x')],neck=list(zip(('Sloped','Rounded','Square','Broad','Angular','Stout, muscular','Stout, soft'),NECK)),
  ears=list(zip(('Human','Small point','Elf','Long elf','Drooping','Upswept'),'base ear_point ear_elf ear_long ear_droop ear_up'.split())),
  brows=list(zip(('Arched','Natural','Thin','Angled','Bushy','Soft','Fierce','Worried'),'f1 f2 f3 f4 f5 f6 f7 f8'.split())),
  nose=list(zip(('Straight','Upturned','Classic','Button','Narrow','Large','Broad','Flat','Hooked'),'base f1 f2 f3 f4 f5 f6 f7 f8'.split())),
- mouth=list(zip(('Calm','Soft smile','Solemn','Pout','Smirk','Warm smile','Full','Stern','Parted','Grin','Fox teeth','One fang','Upper fangs','Vampire','Lower fangs','Small tusks','Big tusks','Demon','Sharp teeth'),'base f1 f2 f3 f4 f5 f6 f7 f8 m_smile m_fox m_one m_upper m_vampire m_lower m_half m_tusk m_demon m_shark'.split())),
+ mouth=list(zip(('Calm','Soft smile','Solemn','Pout','Smirk','Warm smile','Full','Stern','Parted','Grin','Fox teeth','One fang','Upper fangs','Lower fangs','Big tusks','Demon'),'base f1 f2 f3 f4 f5 f6 f7 f8 m_smile m_fox m_one m_upper m_lower m_tusk m_demon'.split())),
  top=list(zip(('Middle part','Side sweep','Slicked back','High bun','Windswept','Afro','Mohawk','Cornrows','Locs','Buzz cut','Long straight','Long wavy','Long curls','Long locs','Side braid','Ponytail'),HAIR['top'])),
  bangs=list(zip(('Blunt','Curtain','Side-swept','Choppy','Curly','Soft'),HAIR['bangs'])),
  sides=list(zip(('Wavy strands','Straight locks','Twin braids','Beaded braid'),HAIR['sides'])),
@@ -284,7 +372,7 @@ PARTS=dict(eyes=[(e[0],'x') for e in shapes()],aura=[('Filigree halo','v_halo'),
  hairpiece=list(zip(('Circlet','Crown','Flowers','Laurel'),'h_circlet h_crown h_flowers h_laurel'.split())),
  eyewear=list(zip(('Glasses','Patch','Monocle'),'w_glasses w_patch w_monocle'.split())),
  piercing=list(zip(('Septum ring','Lip ring','Nose stud','Brow bar'),('Septum','Lip','Stud','Bar'))),
- cloth=list(zip(('Robe','Shirt and vest','Noble coat','Cloak','Leather armor','Fur and chain','Plate armor','Ball gown'),'c_robe c_shirt c_noble c_cloak a_leather a_fur a_plate c_gown'.split())))
+ cloth=list(zip(('Robe','Shirt and vest','Noble coat','Cloak','Leather armor','Fur and chain','Plate armor','Ball gown','Laced shirt','Tunic','Wrap shirt','Peasant blouse','Cape over tunic','Hood and tunic'),'c_robe c_shirt c_noble c_cloak a_leather a_fur a_plate c_gown '.split()+CASUAL)))
 if __name__=='__main__':
     os.makedirs(OUT,exist_ok=True);P,h,h0,_=shell();np.savez(f'{OUT}/shell.npz',P=P,h=h,g=h0)
     J=[(p,i+1,s) for p,L in PARTS.items() for i,(n,s) in enumerate(L)];only=os.environ.get('ONLY')
