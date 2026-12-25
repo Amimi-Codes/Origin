@@ -605,8 +605,17 @@ const keepPortrait = (im) => Object.assign(S, { img: im, made: makerFor(), blank
 const freshPortrait = () => S.img && S.made && S.made != makerFor() && ((S.img = null), (S.made = false));
 const onSheet = () =>
   `<div class="k">On your sheet</div>${S.img ? `<img src="${S.img}" alt="Your portrait">` : face()}<p class="note">${S.img ? "Changes are kept as you go." : "This step is optional. Change anything in the maker to use it, or continue with this one."}</p>${S.img ? '<button class="nav" id="noart">Use the Origin art instead</button>' : ""}`;
+let drawing = false,
+  moving = null; // where to go when it's done
+function drawn() {
+  const go = moving;
+  drawing = false;
+  moving = null;
+  if (go) go();
+}
 function portraitStep() {
   freshPortrait();
+  drawing = false;
   const side = `<div class="p onsh" id="onsh">${onSheet()}</div>`;
   return {
     side: PHONE.matches ? "" : side,
@@ -623,11 +632,14 @@ try {
 } catch {}
 // the maker in the step sends every change; only the picture beside it is redrawn
 addEventListener("message", (e) => {
-  if (!$("maker") || e.source != $("maker").contentWindow || e.origin != location.origin || !isPicture(e.data?.portrait)) return;
+  if (!$("maker") || e.source != $("maker").contentWindow || e.origin != location.origin) return;
+  if (e.data?.drawing) drawing = true;
+  if (!isPicture(e.data?.portrait)) return;
   keepPortrait(e.data.portrait);
   $("onsh").innerHTML = onSheet();
   document.querySelector("[data-row=pic] span").textContent = "Made by you";
   $("noart").onclick = () => ((S.img = null), (S.made = false), rd());
+  drawn();
 });
 function makePortrait() {
   const d = document.createElement("dialog"),

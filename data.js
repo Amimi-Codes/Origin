@@ -128,20 +128,20 @@ const SP = [
     lh: "Gnomish Lineage",
     L: [
       {
-        n: "Forest Gnome",
-        d: "Friend to small creatures.",
-        x: [
-          ["Minor Illusion", "Cantrip"],
-          ["Speak with Animals", "Always prepared, free proficiency bonus times per long rest"],
-        ],
-      },
-      {
         n: "Rock Gnome",
         d: "A natural inventor.",
         x: [
           ["Mending", "Cantrip"],
           ["Prestidigitation", "Cantrip"],
           ["Clockwork Device", "Craft tiny gadgets"],
+        ],
+      },
+      {
+        n: "Forest Gnome",
+        d: "Friend to small creatures.",
+        x: [
+          ["Minor Illusion", "Cantrip"],
+          ["Speak with Animals", "Always prepared, free proficiency bonus times per long rest"],
         ],
       },
     ],
