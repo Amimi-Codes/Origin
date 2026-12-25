@@ -9,6 +9,8 @@ const cls = () => CL[S.c][0],
   sub = () => O("sub")[0],
   subRow = () => (SUB[cls()] || []).find((x) => x[0] == sub()),
   cast = () => (S.lv >= 3 && THIRDS[sub()]) || CAST[cls()],
+  // the level a class picks its subclass at
+  subAt = (c = cls()) => (ED == 2014 && { Cleric: 1, Sorcerer: 1, Warlock: 1, Druid: 2, Wizard: 2 }[c]) || 3,
   bgFeat = () => BG[S.b][4].replace(/ \(.*/, ""),
   spell = (n) => SPL.find((x) => x[0] == n),
   SKN = SKL.map((x) => x[0]),
@@ -16,7 +18,7 @@ const cls = () => CL[S.c][0],
   prof2 = () => 2 + Math.floor((S.lv - 1) / 4);
 // Origin feats this character has: [source id, feat]
 const originFeats = () => [
-  ["bg", bgFeat()],
+  ...(ED == 2014 ? [] : [["bg", bgFeat()]]),
   ...(O("hf")[0] ? [["hu", O("hf")[0]]] : []),
   ...(O("lf")[0] ? [["lo", O("lf")[0]]] : []),
 ];
@@ -24,13 +26,15 @@ const genFeats = () => ASIL().filter((l) => l <= S.lv && O("a" + l)[0]).map((l) 
 const hasFeat = (n) => [...originFeats(), ...genFeats()].some((x) => x[1] == n) || O("fs").includes(n);
 // Skills from anything other than the class and species skill picks
 const extraSkills = (skip) =>
-  ["bgs", "hus", "los", "lore", "bms", "fws", ...ASIL().flatMap((l) => [`a${l}s`, `a${l}k`])]
+  ["bgs", "hus", "los", "lore", "bms", "fws", "know", "nat", ...ASIL().flatMap((l) => [`a${l}s`, `a${l}k`])]
     .filter((id) => id != skip)
     .flatMap(O)
     .concat(S.lv >= 3 && sub() == "Warrior of Mercy" ? ["Insight", "Medicine"] : [])
+    .concat(ED == 2014 && O("inv").includes("Beguiling Influence") ? ["Deception", "Persuasion"] : [])
     .filter((n) => SKN.includes(n));
 const allSkills = (skip) => [...new Set([...skFix(), ...extraSkills(skip)])];
 const armorTraining = () => {
+  if (ED == 2014) return train14();
   const c = cls(),
     heavy = ["Fighter", "Paladin"].includes(c) || O("order")[0] == "Protector",
     medium = heavy || ["Barbarian", "Cleric", "Ranger"].includes(c) || O("porder")[0] == "Warden" || sub() == "College of Valor";
@@ -197,7 +201,7 @@ const fin = (a) => Math.min(20, S.ab.s[a] + bon()(a) + added(a)),
   pb = prof2;
 // Expertise: chosen, plus Keen Mind / Observant in a skill already known
 const experts = () => {
-  const e = new Set(O("exp"));
+  const e = new Set([...O("exp"), ...O("know")]);
   for (const l of ASIL()) {
     O(`a${l}e`).forEach((n) => e.add(n));
     O(`a${l}k`).forEach((n) => allSkills(`a${l}k`).includes(n) && e.add(n));
@@ -207,7 +211,7 @@ const experts = () => {
 function skillMod(n) {
   const a = SKL.find((s) => s[0] == n)[1],
     know = allSkills().includes(n);
-  let v = md(a) + (know ? pb() * (experts().has(n) ? 2 : 1) : cls() == "Bard" && S.lv >= 2 ? Math.floor(pb() / 2) : 0);
+  let v = md(a) + (know ? pb() * (experts().has(n) ? 2 : 1) : ED == 2014 ? dabble14(a) : cls() == "Bard" && S.lv >= 2 ? Math.floor(pb() / 2) : 0);
   if ((O("order")[0] == "Thaumaturge" && ["Arcana", "Religion"].includes(n)) || (O("porder")[0] == "Magician" && ["Arcana", "Nature"].includes(n))) v += Math.max(1, md("WIS"));
   if (sub() == "Fey Wanderer" && a == "CHA") v += Math.max(1, md("WIS"));
   return v;
@@ -221,7 +225,7 @@ const saveMod = (a) => md(a) + (saveProfs().includes(a) ? pb() : 0) + (cls() == 
 function maxHP() {
   const die = +CL[S.c][4].slice(1, 3),
     lv = S.lv,
-    per = (SP[S.s].n == "Dwarf") + 2 * hasFeat("Tough") + (sub() == "Draconic Sorcery");
+    per = (ED == 2014 ? lin() == "Hill Dwarf" : SP[S.s].n == "Dwarf") + 2 * hasFeat("Tough") + /^Draconic/.test(sub());
   // full die at level 1, then the average (half + 1); never less than 1 a level
   return Math.max(1, die + md("CON")) + (lv - 1) * Math.max(1, die / 2 + 1 + md("CON")) + per * lv;
 }
@@ -232,10 +236,10 @@ function speed() {
     worn = Array.isArray(o[2]) && o[2][0] != 10,
     heavy = worn && !o[2][1],
     // chain mail, splint and plate slow you down if you're not strong enough
-    drag = heavy && fin("STR") < ({ 16: 13, 17: 15, 18: 15 }[o[2][0]] || 0);
-  return ((l && l.sp) || x.sp) + (cls() == "Barbarian" && S.lv >= 5 && !heavy) * 10 + (cls() == "Monk" && !worn && !(o[2] || [])[2] ? upTo({ 2: 10, 6: 15, 10: 20 }) : 0) + (cls() == "Ranger" && S.lv >= 6 && !heavy) * 10 + hasFeat("Speedy") * 10 - drag * 10;
+    drag = heavy && !(ED == 2014 && x.n == "Dwarf") && fin("STR") < ({ 16: 13, 17: 15, 18: 15 }[o[2][0]] || 0);
+  return ((l && l.sp) || x.sp) + (cls() == "Barbarian" && S.lv >= 5 && !heavy) * 10 + (cls() == "Monk" && !worn && !(o[2] || [])[2] ? upTo({ 2: 10, 6: 15, 10: 20 }) : 0) + (ED == 2024 && cls() == "Ranger" && S.lv >= 6 && !heavy) * 10 + (hasFeat("Speedy") || hasFeat("Mobile")) * 10 - drag * 10;
 }
-const initiative = () => md("DEX") + hasFeat("Alert") * pb() + (sub() == "Gloom Stalker" ? Math.max(0, md("WIS")) : 0);
+const initiative = () => md("DEX") + (ED == 2014 ? hasFeat("Alert") * 5 + dabble14("DEX") : hasFeat("Alert") * pb()) + (sub() == "Gloom Stalker" ? Math.max(0, md("WIS")) : 0);
 function acOf(o) {
   const c = cls(),
     ar = o[2],
@@ -244,6 +248,7 @@ function acOf(o) {
   let ac = 10 + dex;
   if (c == "Barbarian") ac = 10 + dex + md("CON");
   if (c == "Monk") ac = 10 + dex + md("WIS");
+  if (sub() == "Draconic Bloodline") ac = 13 + dex;
   if (sub() == "Draconic Sorcery" || sub() == "College of Dance") ac = 10 + dex + md("CHA");
   // a shield works without armor too, but not with a Monk's or dancer's style
   const sh = (Array.isArray(ar) && ar[2]) || 0;
@@ -270,24 +275,25 @@ function attacks(o = myKit()) {
   const c = cls(),
     names = [...new Set([...o[3], ...(S.bq ? [] : BGEAR[BG[S.b][0]][1])])],
     known = [...O("wm"), ...ASIL().flatMap((l) => O(`a${l}w`))],
-    mDie = upTo({ 1: 6, 5: 8, 11: 10 });
+    new5 = ED == 2024,
+    mDie = upTo({ 1: 6, 5: 8, 11: 10 }) - (new5 ? 0 : 2);
   const list = names.map((n) => {
     const [dmg, type, st, mas, tag] = WPN[n],
       ranged = tag.includes("r"),
-      monk = c == "Monk" && !ranged && (tag[0] == "s" || tag.includes("l")),
+      monk = c == "Monk" && !ranged && (new5 ? tag[0] == "s" || tag.includes("l") : (tag[0] == "s" && !tag.includes("2")) || n == "Shortsword"),
       pact = O("inv").includes("Pact of the Blade") && !ranged,
       best = (...a) => Math.max(...a.map(md)),
       mod = pact ? best("CHA", "STR") : st == "D" ? md("DEX") : st == "F" || monk ? best("STR", "DEX") : md("STR"),
       hit = mod + (wields(n) ? pb() : 0) + (ranged && O("fs").includes("Archery") ? 2 : 0),
-      plus = mod + (O("fs").includes("Dueling") && !ranged && !tag.includes("2") ? 2 : 0) + (O("fs").includes("Thrown Weapon Fighting") && tag.includes("t") ? 2 : 0) + (hasFeat("Great Weapon Master") && tag.includes("h") ? pb() : 0),
+      plus = mod + (O("fs").includes("Dueling") && !ranged && !tag.includes("2") ? 2 : 0) + (O("fs").includes("Thrown Weapon Fighting") && tag.includes("t") ? 2 : 0) + (new5 && hasFeat("Great Weapon Master") && tag.includes("h") ? pb() : 0),
       die = monk && +dmg.slice(2) < mDie ? "1d" + mDie : dmg;
-    return { n, hit, dmg: die + (plus ? sg(plus) : ""), type, rng: RNG[n] || "", mas: known.includes(n) ? mas : "", fx: known.includes(n) ? effect(mas, mod, type) : "" };
+    return { n, hit, dmg: die + (plus ? sg(plus) : ""), type, rng: RNG[n] || "", mas: new5 && known.includes(n) ? mas : "", fx: new5 && known.includes(n) ? effect(mas, mod, type) : "" };
   });
   if (c == "Monk") list.unshift({ n: "Unarmed Strike", hit: Math.max(md("STR"), md("DEX")) + pb(), dmg: `1d${mDie}${sg(Math.max(md("STR"), md("DEX")))}`, type: "bludgeoning", rng: "", mas: "" });
   return list;
 }
 const attacksPer = () => (cls() == "Fighter" && S.lv >= 11 ? 3 : (["Barbarian", "Fighter", "Monk", "Paladin", "Ranger"].includes(cls()) && S.lv >= 5) || (sub() == "College of Valor" && S.lv >= 6) || O("inv").includes("Thirsting Blade") ? 2 : 1);
-const tools = () => [
+const tools = () => ED == 2014 ? tools14() : [
   ...new Set(
     [
       ...(/^One /.test(BG[S.b][6]) ? O("tool") : [BG[S.b][6].replace(/’/g, "'")]),
@@ -301,7 +307,9 @@ const tools = () => [
     ].filter(Boolean),
   ),
 ];
-const languages = () => ["Common", ...O("lang"), ...O("rlang"), ...O("rlang2"), ...(cls() == "Druid" ? ["Druidic"] : []), ...(cls() == "Rogue" ? ["Thieves' Cant"] : [])];
+const languages = () => ED == 2014 ? langs14() : ["Common", ...O("lang"), ...O("rlang"), ...O("rlang2"), ...(cls() == "Druid" ? ["Druidic"] : []), ...(cls() == "Rogue" ? ["Thieves' Cant"] : [])];
+// What you notice without looking: 10 + Perception
+const passive = (m = skillMod("Perception")) => 10 + m + 5 * (ED == 2014 && hasFeat("Observant"));
 // Feats whose ability requirement isn't met: a gentle warning, not a block
 const unmet = () =>
   genFeats()

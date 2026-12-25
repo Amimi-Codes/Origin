@@ -22,9 +22,10 @@ const rolls = (t, what, save = (/^DC \d+ [A-Z]{3}/.exec(t) || [""])[0]) => {
 // What a successful save still takes, for things that aren't stopped by one
 const halved = (n) => {
   const t = BRIEF_TXT[n] || "";
+  if (ED == 2014 && /half as much/i.test(STXT[n])) return "half damage";
   if (/Save: half the first/.test(t)) return "half the first damage";
   if (["Breath Weapon", "Arms of Hadar"].includes(n) || /Save: half|half on a success/.test(t)) return "half damage";
-  return sub() == "Evoker" && info(n)?.[1] === 0 ? "half damage" : ""; // Potent Cantrip
+  return evoker() && info(n)?.[1] === 0 ? "half damage" : ""; // Potent Cantrip
 };
 let trayT, table;
 // The 3D dice (github.com/sarahRosannaBusch/dice, MIT) load once a character is ready to play
@@ -124,6 +125,7 @@ document.addEventListener(
 // What a short rest brings back. A long rest brings back everything
 const REST1 = ["Wild Shape", "Channel Divinity", "Second Wind", "Rage", "Psionic Power"],
   restAll = () => [
+    ...(ED == 2014 ? REST14 : []),
     "Action Surge", "Monk's Focus", "Adrenaline Rush", "Combat Superiority", "War Priest", "Clairvoyant Combatant", "Illusory Self",
     ...(S.lv >= 5 ? ["Bardic Inspiration"] : []),
     ...(S.lv >= 6 ? ["Warding Flare"] : []),
@@ -226,14 +228,17 @@ function cost(h, n, t) {
   const m = /^(\d) points?\./.exec(t);
   if (m) return ["Font of Magic", +m[1]];
   if (h == "Maneuvers") return ["Combat Superiority", 1];
+  if (/^a\d/.test(h) || h == "Maneuvers (feat)") return ["Martial Adept", 1];
   if (n == "Tactical Mind") return ["Second Wind", 1];
   if (n == "Cutting Words") return ["Bardic Inspiration", 1];
   if (n != "Channel Divinity" && /^Channel Divinity/.test(t)) return ["Channel Divinity", 1];
   if (/spend Wild Shape/i.test(t)) return ["Wild Shape", 1];
   if (/spend (a |2 )?focus/i.test(t)) return ["Monk's Focus", /spend 2/i.test(t) ? 2 : 1];
+  const ki = /spend (\d) ki/i.exec(t);
+  if (ki) return ["Ki", +ki[1]];
   if (/spend a sorcery point/i.test(t)) return ["Font of Magic", 1];
 }
-const UNIT = { "Font of Magic": "sorcery point", "Monk's Focus": "focus point", "Wild Shape": "Wild Shape use", "Combat Superiority": "superiority die", "Bardic Inspiration": "Bardic Inspiration", "Channel Divinity": "Channel Divinity use", "Second Wind": "Second Wind use" },
+const UNIT = { Ki: "ki point", "Martial Adept": "superiority die", "Font of Magic": "sorcery point", "Monk's Focus": "focus point", "Wild Shape": "Wild Shape use", "Combat Superiority": "superiority die", "Bardic Inspiration": "Bardic Inspiration", "Channel Divinity": "Channel Divinity use", "Second Wind": "Second Wind use" },
   units = (k, n) => `${n} ${n == 1 ? UNIT[k] : UNIT[k].replace(/die$/, "dice").replace(/(use|point)$/, "$1s")}`,
   TRADES = ["Wild Companion", "Wild Resurgence", "Font of Magic", "Font of Inspiration", "Magical Cunning", "Arcane Recovery", "Natural Recovery", "Sorcerous Restoration", "Sorcery Incarnate", "Bastion of Law", "Uncanny Metabolism", "Second Wind", "Rage", "Warrior of the Gods", "Healing Light"],
   actBtn = (h, n, t, U) => {
@@ -297,7 +302,7 @@ function trades(h, n, t, U, max) {
 }
 // Dice inside a feature's text. Rolling them uses the feature up, unless rolling is free
 async function useDice(h, n, t, U, dice, redo) {
-  const free = n == "Portent" || n == "Deflect Attacks",
+  const free = n == "Portent" || n == "Deflect Attacks" || n == "Deflect Missiles",
     c = !free && cost(h, n, t),
     key = c ? c[0] : !free && U[n] ? n : "",
     left = () => U[key] - usedUp(key);
@@ -314,7 +319,7 @@ async function useDice(h, n, t, U, dice, redo) {
 function act(h, n, t, U, redo) {
   const max = maxHP(),
     dice = [...t.matchAll(ROLL)].map((m) => m[0]).find((m) => /d\d/.test(m));
-  if (dice && cost(h, n, t) && n != "Deflect Attacks") return useDice(h, n, t, U, dice, redo);
+  if (dice && cost(h, n, t) && !/^Deflect/.test(n)) return useDice(h, n, t, U, dice, redo);
   if (n == "Wild Shape") return S.ws ? (normal(), redo()) : pickForm(redo);
   if (n == "Rage" && S.rage) return (S.rage = false), redo();
   const g = trades(h, n, t, U, max),
@@ -349,14 +354,16 @@ function act(h, n, t, U, redo) {
 }
 // Pick a form to turn into
 function pickForm(redo) {
-  const ups = S.lv * (moon() ? 3 : 1);
-  pop("Choose a form", `<p class="note">You take on the beast's body and keep your own hit points, mind and skills. You also gain ${ups} temporary hit points.</p><div class="sg wl">${forms().map(beast).map((f) => `<button class="sc" data-ws="${f[0]}"><div class="sh"><b>${f[0]} ${moves(f)}</b><em>CR ${crText(f[1])}</em></div><p class="st1">${f[2]} · AC ${formAC(f)} · ${f[7]}</p><p class="br">${brief(f)}</p></button>`).join("")}</div>`);
+  // 2014: the beast has hit points of its own. They go first, and the form ends with them
+  const old = ED == 2014,
+    ups = (f) => (old ? f[10] : S.lv * (moon() ? 3 : 1));
+  pop("Choose a form", `<p class="note">${old ? "You take on the beast's body and hit points, and keep your own mind and skills. When its hit points run out you turn back, and any damage left over is yours." : `You take on the beast's body and keep your own hit points, mind and skills. You also gain ${ups()} temporary hit points.`}</p><div class="sg wl">${forms().map(beast).map((f) => `<button class="sc" data-ws="${f[0]}"><div class="sh"><b>${f[0]} ${moves(f)}</b><em>CR ${crText(f[1])}</em></div><p class="st1">${f[2]} · AC ${formAC(f)}${old ? ` · ${f[10]} HP` : ""} · ${f[7]}</p><p class="br">${brief(f)}</p></button>`).join("")}</div>`);
   document.querySelectorAll("[data-ws]").forEach(
     (e) =>
       (e.onclick = () => {
         S.ws = e.dataset.ws;
         spend("Wild Shape");
-        S.tp = Math.max(S.tp || 0, ups);
+        S.tp = old ? ups(beast(S.ws)) : Math.max(S.tp || 0, ups());
         if (S.open) S.open[S.ws + " form"] = true;
         shut();
         redo();
@@ -381,7 +388,7 @@ function rests(max, con, redo) {
       dice = S.lv - Math.min(S.lv, S.hd || 0),
       now = Math.min(S.hp == null ? max : S.hp, max),
       back = Object.keys(S.tk).filter((k) => S.tk[k] && (REST1.includes(k) || restAll().includes(k))),
-      extra = ["Arcane Recovery", "Sorcerous Restoration"].filter((k) => abilities().some(([, r]) => r.some(([n]) => n == k)) && !S.tk[k]);
+      extra = ["Arcane Recovery", "Natural Recovery", "Sorcerous Restoration"].filter((k) => abilities().some(([, r]) => r.some(([n]) => n == k)) && !S.tk[k]);
     pop("Short rest", `<p>Rest for an hour. Spend hit dice to heal: each one gives back 1d${d}${con ? sg(con) : ""} hit points.</p><p class="hds"><b>${now}/${max}</b> hit points · <b>${dice}/${S.lv}</b> hit dice left</p>${back.length ? `<p>You'll get back: ${back.map((k) => (REST1.includes(k) ? `one ${k}` : k.replace(/^Level/, "level") + (/slot$/.test(k) ? "s" : ""))).join(", ")}.</p>` : ""}${extra.length ? `<p class="note">You can also use ${extra.join(" and ")} now.</p>` : ""}<div class="row"><button class="nav" id="hdr" ${dice && now < max ? "" : "disabled"}>${DIE} Spend a hit die</button><button class="cta" id="sdone">Finish short rest</button></div>`);
     $("hdr").onclick = async () => {
       $("hdr").disabled = $("sdone").disabled = $("x2").disabled = true;

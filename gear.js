@@ -51,11 +51,12 @@ const gold = () => coins(myKit()[4] + (S.bq ? 50 : BGEAR[BG[S.b][0]][2]));
 const gearList = () => {
   const t = O("tool")[0],
     bgk = S.bq ? "" : BGEAR[BG[S.b][0]][0].replace(/Artisan's Tools|Musical Instrument|Gaming Set/, (m) => t || m),
-    kit = myKit()[1].replace(/Artisan's Tools or instrument/, O("mtool")[0] || "$&").replace(/Musical Instrument/, O("inst")[0] || "$&");
+    kit = myKit()[1].replace(/Artisan's Tools or instrument/, O("mtool")[0] || "$&").replace(/Musical Instrument(?!s)/, O("inst")[0] || "$&");
   return [kit, bgk].filter(Boolean).join(", ");
 };
 // Weapons this class (or a feature) trains you with
 const wields = (n) => {
+  if (ED == 2014) return wields14(n);
   const t = WPN[n][4],
     c = cls();
   return t[0] == "s" || ["Barbarian", "Fighter", "Paladin", "Ranger"].includes(c) || O("order")[0] == "Protector" || O("porder")[0] == "Warden" || sub() == "College of Valor" || (c == "Monk" && t.includes("l")) || (c == "Rogue" && (t.includes("l") || WPN[n][2] == "F"));
@@ -87,8 +88,8 @@ function eqp() {
     kit = (d, on, i, t, star, p, inf, w) => `<button class="sc qa ${on ? "on" : ""}" aria-pressed="${on}" data-e="${d}"><div class="sh"><b>${px(i)}${t}</b><em>${star ? "★ Recommended" : ""}</em></div><p>${p}</p>${inf}${w.length && !mine() ? `<ul class="tr">${using(w).map(atk).join("")}</ul>` : ""}</button>`;
   return {
     side: gearSide(),
-    body: `<div class="tools"><p>Take your class kit as it is, or choose your own weapons, armor and supplies.</p><button class="nav" id="rce">★ Recommended</button></div><div class="k">From your class</div><div class="sg">${kits.map((o, i) => kit(i, i == on, CL[S.c][1], o[0], !i, `${o[1]} · ${o[4]} GP`, `<div class="inf">AC ${acOf(o)}</div>`, o[3])).join("")}${kit("own", !!mine(), "⚔", "Choose your own", 0, mine() ? `${own[1] || "Nothing yet"} · ${own[4]} GP left` : `Trade the kit in and spend its ${coins(own[5])} GP on what you like. You start with the kit's items, so you can swap just one.`, mine() ? `<div class="inf">AC ${acOf(own)}</div>` : "", [])}</div>
-<div class="k gap">From your ${b} background</div><div class="sg">${kit("b0", !S.bq, BG[S.b][1], `${b} kit`, 1, `${G[0]} · ${G[2]} GP`, "", G[1])}${kit("b1", !!S.bq, "Gold", "Gold only", 0, "50 GP to spend", "", [])}</div>`,
+    body: `<div class="tools"><p>Take your class kit as it is, or choose your own weapons, armor and supplies.</p><button class="nav" id="rce">★ Recommended</button></div><div class="k">From your class</div><div class="sg">${kits.map((o, i) => kit(i, i == on, CL[S.c][1], o[0], !i, o[1] + (o[4] ? ` · ${o[4]} GP` : ""), `<div class="inf">AC ${acOf(o)}</div>`, o[3])).join("")}${kit("own", !!mine(), "⚔", "Choose your own", 0, mine() ? `${own[1] || "Nothing yet"} · ${own[4]} GP left` : `Trade the kit in and spend its ${coins(own[5])} GP on what you like. You start with the kit's items, so you can swap just one.`, mine() ? `<div class="inf">AC ${acOf(own)}</div>` : "", [])}</div>
+<div class="k gap">From your ${b} background</div><div class="sg">${kit("b0", !S.bq, BG[S.b][1], `${b} kit`, 1, `${G[0]} · ${G[2]} GP`, "", G[1])}${ED == 2014 ? "" : kit("b1", !!S.bq, "Gold", "Gold only", 0, "50 GP to spend", "", [])}</div>`,
     on() {
       each("[data-e]", ({ e }) => {
         if (e[0] == "b") S.bq = +e[1];

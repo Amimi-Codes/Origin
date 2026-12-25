@@ -59,6 +59,8 @@ function subUses() {
     "Arcane Ward": 2 * S.lv + md("INT"), Portent: 2, "Illusory Self": 1,
   };
 }
+// Evokers whose cantrips still hurt whoever saves against them
+const evoker = () => sub() == "Evoker" || (sub() == "School of Evocation" && S.lv >= 6);
 const NUM = ["No", "One", "Two", "Three", "Four", "Five", "Six"],
   times = (n) => `${NUM[n] || n} use${n == 1 ? "" : "s"}`,
   least1 = (a) => Math.max(1, md(a));
@@ -123,7 +125,7 @@ const BLASTS = ["Agonizing Blast", "Repelling Blast", "Eldritch Spear"],
 // The cantrip those invocations change: Eldritch Blast, or another Warlock one
 const blast = () => {
   const k = cls() == "Warlock" ? known().filter((x) => !x[2] && info(x[0]) && hurts(info(x[0]))) : [];
-  return (k.find((x) => x[0] == "Eldritch Blast") || k.find((x) => far(x[0])) || k[0] || [])[0];
+  return (k.find((x) => x[0] == "Eldritch Blast") || (ED == 2014 && []) || k.find((x) => far(x[0])) || k[0] || [])[0];
 };
 // Eldritch Spear needs a cantrip that reaches at least 10 ft
 const far = (n) => parseInt(info(n)[3]) >= 10;
@@ -142,8 +144,8 @@ function tune(x, a0, short) {
   // cantrips grow with level: show today's dice, not the whole table
   if (!z[1]) {
     t = t.replace(/\n<b>Cantrip Upgrade\.<\/b>.*/, "");
-    if (n == "Shillelagh") t = t.replace(/\bd8\b/, `d${upTo({ 1: 8, 5: 10, 11: 12 })}`);
-    else if (n == "Spare the Dying") out.range = `${15 * [1, 2, 4][more - 1]} ft`;
+    if (n == "Shillelagh" && ED == 2024) t = t.replace(/\bd8\b/, `d${upTo({ 1: 8, 5: 10, 11: 12 })}`);
+    else if (n == "Spare the Dying" && ED == 2024) out.range = `${15 * [1, 2, 4][more - 1]} ft`;
     else if (n == "Eldritch Blast") more > 1 && notes.push(`You fire ${more == 2 ? "two" : "three"} beams, at the same target or different ones, with a separate attack roll for each.`);
     else if (n == "True Strike") more > 1 && notes.push(`The attack deals an extra ${more - 1}d6 Radiant damage.`);
     else if (hurts(z)) t = t.replace(/\b1(d\d+)\b/, `${more}$1`);
@@ -156,7 +158,7 @@ function tune(x, a0, short) {
     // Disciple of Life: 2 + the slot's level
     const e = 2 + z[1],
       was = t;
-    t = t.replace(/(\d+d\d+) \+ (\d+)/, (_, d, v) => `${d} + ${+v + e}`).replace("restoring 70 Hit", `restoring ${70 + e} Hit`);
+    t = t.replace(/(\d+d\d+) \+ (\d+)/, (_, d, v) => `${d} + ${+v + e}`).replace(/(restoring|regain) 70\b/, `$1 ${70 + e}`);
     if (t != was) {
       out.heal = e;
       t = t.replace(/(The healing increases by \S+)/, "$1 + 1");
@@ -166,30 +168,31 @@ function tune(x, a0, short) {
   // when only one of several rolls gets it
   const put = (v, type, single, words) => {
     if (v <= 0) return;
-    const re = new RegExp(`(\\d*d\\d+)( \\+ \\d+)?(?= ${type ? cap(type) : "\\w+"}\\b)`);
+    const re = new RegExp(`(\\d*d\\d+)( \\+ \\d+)?(?= ${type ? cap(type) : "\\w+"}\\b)`, "i");
     if (single && re.test(t)) {
       t = t.replace(re, (_, d, p) => `${d} + ${+(p || "0").replace(/\D/g, "") + v}`);
       out.add += v;
     } else notes.push(words);
   };
   const once = z[10] == "Instant" && !["Scorching Ray", "Magic Missile"].includes(n),
-    typed = (k) => (z[4] == k ? k : z[4] != "varies" && new RegExp(`d\\d+ ${cap(k)} damage`).test(t) ? k : "");
+    typed = (k) => (z[4] == k ? k : z[4] != "varies" && new RegExp(`d\\d+ ${cap(k)} damage`, "i").test(t) ? k : "");
   if (hurts(z)) {
     const L = { Cleric: "C", Druid: "D" }[cls()];
-    if (L && own && (z[2].includes(L) || from == sub()) && [...O("bstr"), ...O("fury")].includes("Potent Spellcasting")) put(md("WIS"), "", true, "");
+    if (L && own && (z[2].includes(L) || from == sub()) && [...O("bstr"), ...O("fury")].includes("Potent Spellcasting") || (own && z[2].includes("C") && S.lv >= 8 && ["Knowledge Domain", "Light Domain"].includes(sub()))) put(md("WIS"), "", true, "");
     if (inv("Agonizing Blast")) put(md("CHA"), "", true, "");
-    if (inv("Repelling Blast")) notes.push("On a hit, you can push a Large or smaller target up to 10 feet away from you.");
-    if (sub() == "Evoker" && own) notes.push(`${z[9] == "Attack roll" ? "On a miss" : "On a successful save"}, the target still takes half the damage.`);
+    if (inv("Repelling Blast")) notes.push(`On a hit, you can push ${ED == 2014 ? "the" : "a Large or smaller"} target up to 10 feet away from you.`);
+    if (evoker() && own && (ED == 2024 || z[9] != "Attack roll")) notes.push(`${z[9] == "Attack roll" ? "On a miss" : "On a successful save"}, the target still takes half the damage.`);
   }
-  if (inv("Eldritch Spear") && far(n)) out.range = `${parseInt(z[3]) + 30 * S.lv} ft`;
+  if (inv("Eldritch Spear") && far(n)) out.range = ED == 2014 ? "300 ft" : `${parseInt(z[3]) + 30 * S.lv} ft`;
   const roll = (v, w = "") => `${w}Add ${v} to one of this spell's damage rolls.`;
-  if (sub() == "Draconic Sorcery" && S.lv >= 6 && O("aff")[0]) {
-    const k = O("aff")[0].toLowerCase(),
+  const aff = sub() == "Draconic Bloodline" ? anc14() : O("aff")[0];
+  if (/^Draconic/.test(sub()) && S.lv >= 6 && aff) {
+    const k = aff.toLowerCase(),
       v = md("CHA");
-    if (z[4] == "varies" && z[5] && new RegExp(cap(k)).test(t)) notes.push(`If you choose ${k}, add ${v} to one of this spell's damage rolls.`);
+    if (z[4] == "varies" && z[5] && new RegExp(cap(k), "i").test(t)) notes.push(`If you choose ${k}, add ${v} to one of this spell's damage rolls.`);
     else if (typed(k)) put(v, k, once, roll(v));
   }
-  if (sub() == "Evoker" && S.lv >= 10 && own && z[12] == "evo" && /d\d+( \+ \d+)? \w+ damage/.test(t)) put(md("INT"), "", once, roll(md("INT")));
+  if (evoker() && S.lv >= 10 && own && z[12] == "evo" && /d\d+( \+ \d+)? \w+ damage/.test(t)) put(md("INT"), "", once, roll(md("INT")));
   if (sub() == "Celestial Patron" && S.lv >= 6) {
     const k = typed("radiant") || typed("fire");
     if (k) put(md("CHA"), k, once && z[9] == "Attack roll", `Once per turn, add ${md("CHA")} to the damage against one target.`);
@@ -215,7 +218,7 @@ function abilities() {
       ...SAY,
       ...sayNow(),
       "Aura of Protection": `Allies within 10 ft add ${sg(Math.max(1, md("CHA")))} to their saving throws.`,
-      "Breath Weapon": `Swap one attack for a 15-ft cone or 30-ft line: ${upTo({ 1: 1, 5: 2, 11: 3 })}d10 ${(l.r || "").toLowerCase()} damage, DC ${8 + pb() + md("CON")} DEX save for half.`,
+      ...(ED == 2024 && { "Breath Weapon": `Swap one attack for a 15-ft cone or 30-ft line: ${upTo({ 1: 1, 5: 2, 11: 3 })}d10 ${(l.r || "").toLowerCase()} damage, DC ${8 + pb() + md("CON")} DEX save for half.` }),
     },
     add = (h, r) => {
       r = r
@@ -227,21 +230,24 @@ function abilities() {
     ...F[cls()].filter((t) => t[0] <= S.lv).map((t) => [t[2], t[3]]),
     ...chosen("bstr"),
     ...chosen("fury"),
+    ["Favored enemies", O("fav").join(", ")],
+    ["Favored terrain", O("terr").join(", ")],
   ]);
-  if (row && S.lv >= 3)
+  if (row && S.lv >= subAt())
     add(row[0], [
       ...Object.keys(row[1]).filter((k) => +k <= S.lv).flatMap((k) => row[1][k].split(/(?<=\.) (?=[A-Z][\w' -]+: )/).map((t) => { const m = /^([^:]+): (.*)$/s.exec(t); return m ? [m[1], cap(m[2])] : [`Level ${k}`, t]; })),
       ["Your land", O("land")[0]],
-      ...from("prey", [["Colossus Slayer", "Once per turn, +1d8 damage to a creature that's already hurt."], ["Horde Breaker", "Once per turn, attack a second creature next to the first."]]),
-      ...from("dtac", [["Escape the Horde", "Opportunity attacks against you have Disadvantage."], ["Multiattack Defense", "After a creature hits you, its other attacks this turn have Disadvantage."]]),
+      ...["prey", "dtac", "multi", "totem", "aspect", "disc"].flatMap(chosen),
     ]);
   add("Fighting style", from("fs", STYLES));
+  add("Pact boon", chosen("pact"));
   add("Metamagic", from("meta", META));
   add("Eldritch invocations", from("inv", INVO));
   add("Maneuvers", from("man", MANEUVERS));
+  add("Maneuvers (feat)", ED == 2014 ? ASIL().flatMap((l) => from(`a${l}m`, MANEUVERS)) : []);
   add("Weapon mastery", attacks().filter((w) => w.mas).map((w) => [`${w.n}: ${w.mas}`, w.fx]));
   add("Feats", [...originFeats().map(([, f]) => [f, text(ORIGIN, f)]), ...genFeats().map(([k, f]) => [f, GEN.find((g) => g[0] == f)[2] + (f == "Elemental Adept" && O(k + "t")[0] ? ` Yours is ${O(k + "t")[0].toLowerCase()}.` : "")])]);
-  const res = x.n == "Dwarf" ? "" : x.r || (/Dragonborn|Tiefling/.test(x.n) && l.r) || "",
+  const res = x.n == "Dwarf" ? "" : x.r || ((ED == 2014 || /Dragonborn|Tiefling/.test(x.n)) && l.r) || "",
     dark = l.n == "Drow" ? 120 : x.dv;
   add(`${spName()} traits`, [
     ["Resistance", res && `Half damage from ${res.toLowerCase().replace(", ", " and ")}.`],
@@ -330,12 +336,12 @@ function sheet() {
     longer = groups.flatMap(([, r]) => r).map(([n, t]) => `<p class="fe"><b>${n}${dots(U[n] || 0)}.</b> ${boldDice(t)}</p>`).join("");
   freshPortrait();
   const picture = S.img ? `<img src="${S.img}" alt="Portrait of ${esc(d.nm) || "your hero"}">` : S.blank ? "<i>Draw your hero</i>" : face();
-  const p1 = `<div class="in1"><header class="top"><div><p class="kick1">Origin · 2024 rules · Page 1/<u class="tot"></u></p><h1>${who}</h1><p class="sub1">Level ${S.lv} · ${BG[S.b][0]} background${sub() ? " · " + sub() : ""}</p><p class="nm1">Hero name: <b>${esc(d.nm) || "________________"}</b> &nbsp; Player: <b>${esc(d.pl) || "____________"}</b></p></div><div class="pic">${picture}</div></header>
+  const p1 = `<div class="in1"><header class="top"><div><p class="kick1">Origin · ${ED} rules · Page 1/<u class="tot"></u></p><h1>${who}</h1><p class="sub1">Level ${S.lv} · ${BG[S.b][0]} background${sub() ? " · " + sub() : ""}</p><p class="nm1">Hero name: <b>${esc(d.nm) || "________________"}</b> &nbsp; Player: <b>${esc(d.pl) || "____________"}</b></p></div><div class="pic">${picture}</div></header>
 <div class="six1">${AB.map((a) => `<div class="cbx"><h3>${a}</h3><strong>${sg(md(a))}</strong><span>score ${fin(a)}</span></div>`).join("")}</div>
 <div class="cols"><div><div class="tri">${[[acOf(kit), "Armor Class"], [sg(initiative()), "Initiative"], [speed(), "Speed (ft)"]].map((b) => `<div class="cbx"><strong>${b[0]}</strong><span>${b[1]}</span></div>`).join("")}</div>
 <section class="cbx"><h3>Hit points</h3><p>Max <b>${maxHP()}</b> &nbsp; Temporary: ______</p><div class="cur">Current</div><p>Hit dice (d${c[4].slice(1, 3).trim()})${dots(S.lv) || ""}${S.lv > 8 ? "" : ""}</p></section>
 <section class="cbx"><h3>Death saves</h3><p>Successes <span class="dot">○○○</span><br>Failures &nbsp;<span class="dot">○○○</span></p></section>
-<section class="cbx"><p>Proficiency bonus <b>${sg(PB)}</b><br>Passive Perception <b>${10 + skillMod("Perception")}</b><br>Heroic Inspiration <span class="dot">☐</span><br>Potions of Healing <span class="dot">○○○</span></p></section>
+<section class="cbx"><p>Proficiency bonus <b>${sg(PB)}</b><br>Passive Perception <b>${passive()}</b><br>Heroic Inspiration <span class="dot">☐</span><br>Potions of Healing <span class="dot">○○○</span></p></section>
 <section class="cbx"><h3>Weapons</h3>${attacks(kit).map((w) => `<p class="wp"><b>${w.n}</b> ${sg(w.hit)} · <strong>${w.dmg} ${w.type}</strong>${w.rng ? ` (${w.rng})` : ""}${w.mas ? ` · <i>${w.mas}</i>` : ""}</p>`).join("") || "<p>________________</p>"}${attacksPer() > 1 ? `<p class="key">${attacksPer()} attacks per Attack action</p>` : ""}</section></div>
 <section class="cbx mid"><h3>Saving throws</h3><ul class="ln">${AB.map((a) => `<li><span><u>${saveProfs().includes(a) ? "●" : "○"}</u> ${a}</span><b>${sg(saveMod(a))}</b></li>`).join("")}</ul><h3>Skills</h3><ul class="ln">${SKL.map(([n]) => `<li><span><u>${experts().has(n) ? "◆" : allSkills().includes(n) ? "●" : "○"}</u> ${n}</span><b>${sg(skillMod(n))}</b></li>`).join("")}</ul><p class="key">○ Untrained: ability modifier only.<br>● Proficient: ${sg(PB)} is added.${experts().size ? `<br>◆ Expertise: ${sg(PB * 2)} is added.` : ""}<br>Bonuses are already in the numbers.</p></section>
 <div class="rt">${spellBox()}<section class="cbx ft1"><h3>Class &amp; species features</h3><div class="fbody">${longer}</div></section></div></div></div>`;
@@ -408,9 +414,9 @@ ${PHONE.matches ? "" : `<div class="k gap">Bardic Tunes</div>${turntable()}`}${u
   put(groups.filter((g) => mine(g[0])), true);
   if (formN()) {
     const mine = forms().map(beast),
-      f = (b) => `<div class="form"><p class="two2"><b>${b[0]} ${moves(b)}</b><span>CR ${crText(b[1])} · ${b[2]}</span></p><div class="fst">${[["STR", sg(b[4])], ["DEX", sg(b[5])], ["CON", sg(b[6])], ["AC", formAC(b)]].map(([t, v]) => `<i>${t}<b>${v}</b></i>`).join("")}</div><p><b>Speed.</b> ${b[7]}${b[8] ? `. <b>Senses.</b> ${b[8]}` : ""}</p>${b[9].split(/ (?=<b>)/).map((t) => `<p>${boldDice(t)}</p>`).join("")}</div>`,
+      f = (b) => `<div class="form"><p class="two2"><b>${b[0]} ${moves(b)}</b><span>CR ${crText(b[1])} · ${b[2]}</span></p><div class="fst">${[["STR", sg(b[4])], ["DEX", sg(b[5])], ["CON", sg(b[6])], ["AC", formAC(b)], ...(b[10] ? [["HP", b[10]]] : [])].map(([t, v]) => `<i>${t}<b>${v}</b></i>`).join("")}</div><p><b>Speed.</b> ${b[7]}${b[8] ? `. <b>Senses.</b> ${b[8]}` : ""}</p>${b[9].split(/ (?=<b>)/).map((t) => `<p>${boldDice(t)}</p>`).join("")}</div>`,
       key = [[flies, FLY, "Flies"], [swims, SWIM, "Swims"]].filter(([t]) => mine.some(t)).map(([, i, t]) => ` &nbsp; ${i} ${t}`).join("");
-    flow.push(["Known forms", [`<p class="fe">You keep your own HP, INT, WIS and CHA in every form, and gain <b>${S.lv * (moon() ? 3 : 1)}</b> temporary HP.${key}</p>`, ...mine.flatMap((b, i) => (i % 2 ? [] : [`<div class="forms">${f(b) + (mine[i + 1] ? f(mine[i + 1]) : "")}</div>`]))]]);
+    flow.push(["Known forms", [`<p class="fe">${ED == 2014 ? "You keep your own INT, WIS and CHA in every form, and use the beast's HP. When it runs out you turn back." : `You keep your own HP, INT, WIS and CHA in every form, and gain <b>${S.lv * (moon() ? 3 : 1)}</b> temporary HP.`}${key}</p>`, ...mine.flatMap((b, i) => (i % 2 ? [] : [`<div class="forms">${f(b) + (mine[i + 1] ? f(mine[i + 1]) : "")}</div>`]))]]);
   }
   // one card per spell: what it takes to cast it, then what it does, one point per line
   const card = (x) => {
@@ -481,6 +487,10 @@ ${PHONE.matches ? "" : `<div class="k gap">Bardic Tunes</div>${turntable()}`}${u
       next();
       open(empty ? h : h + " (continued)");
       sec.append(w);
+      // two very long spells side by side: one above the other takes less room,
+      // and what's still too long gets smaller letters
+      if (!fits(body)) w.querySelector(".spp")?.classList.add("solo");
+      for (let k = 0.96; k > 0.7 && !fits(body); k -= 0.04) w.style.zoom = k;
     }
   }
   box1.querySelectorAll(".tot").forEach((e) => (e.textContent = box1.children.length));
@@ -513,9 +523,9 @@ function dash(list, a0, groups, U, dice) {
     mod = (a) => md(a) + shift(a),
     own = b ? BSK[b[0]] || {} : {},
     skill = (n, a) => Math.max(skillMod(n) + shift(a), own[n] || -9),
-    save = (a) => Math.max(saveMod(a) + shift(a), own[a] || -9) + (b && a == "CON" && moon() && S.lv >= 6 ? least1("WIS") : 0),
+    save = (a) => Math.max(saveMod(a) + shift(a), own[a] || -9) + (b && ED == 2024 && a == "CON" && moon() && S.lv >= 6 ? least1("WIS") : 0),
     init = initiative() + shift("DEX"),
-    pass = 10 + skill("Perception", "WIS"),
+    pass = passive(skill("Perception", "WIS")),
     max = maxHP(),
     hp = Math.min(S.hp == null ? max : S.hp, max),
     kit = myKit(),
@@ -555,7 +565,7 @@ function dash(list, a0, groups, U, dice) {
     dab = `<div class="dab">${AB.map((a) => `<button class="dbx" ${roll(AN2[a][0], mod(a), `<em>${shift(a) ? `${b[0]} form · yours is ${sg(md(a))}` : `Score ${fin(a)}`}</em>${AN2[a][1]}`)}><h3>${a}</h3><strong>${sg(mod(a))}</strong><span>${b && AB.indexOf(a) < 3 ? "beast form" : `score ${fin(a)}`}</span></button>`).join("")}</div>`;
   $("dash").innerHTML = `${PHONE.matches ? document.querySelector(".acts .idh").outerHTML + `<div class="p">${turntable()}</div><div class="p" id="rests"></div>` : ""}${PHONE.matches ? `<section class="cbx">${sec("Ability scores", "", dab)}</section>` : dab}
 <div class="dvi">${stat("Armor Class", b ? formAC(b) : acOf(kit), GL["Armor class"])}${stat("Initiative", sg(init), GL.Initiative, init)}${stat("Speed", b ? b[7].split(",")[0] : speed() + " ft", (b ? `<em>${b[7]}</em>` : "") + GL.Speed)}${stat("Proficiency", sg(PB), "Added to every roll you're proficient in. It's already in the numbers here.")}${stat("Passive Perception", pass, "What you notice without looking for it. Your DM uses this one.")}
-<div class="dbx dhp" ${tip(`<b>Hit points</b>${GL["Hit points"]}`)}><button id="hm" aria-label="Lose a hit point">−</button><div><strong><input id="hp" inputmode="numeric" aria-label="Current hit points" value="${hp}"><i>/ ${max}</i></strong><span>Hit points${S.tp ? ` <b>+${S.tp} temp</b>` : ""}</span></div><button id="hu" aria-label="Regain a hit point">+</button></div></div>
+<div class="dbx dhp" ${tip(`<b>Hit points</b>${GL["Hit points"]}`)}><button id="hm" aria-label="Lose a hit point">−</button><div><strong><input id="hp" inputmode="numeric" aria-label="Current hit points" value="${hp}"><i>/ ${max}</i></strong><span>Hit points${S.tp ? ` <b>+${S.tp} ${b && ED == 2014 ? "beast" : "temp"}</b>` : ""}</span></div><button id="hu" aria-label="Regain a hit point">+</button></div></div>
 <div class="dco"><section class="cbx">${sec("Saving throws", "", `<ul class="dl two3">${AB.map((a) => { const on = saveProfs().includes(a); return line(a, sg(save(a)), on ? "●" : "○", roll(`${AN2[a][0]} save`, save(a), sum(a, save(a), on ? PB : 0, "proficient"))); }).join("")}</ul>`)}${sec("Skills", "", `<ul class="dl">${SKL.map(([n, a, t]) => { const e = ex.has(n), k = known.includes(n); return line(n, sg(skill(n, a)), e ? "◆" : k ? "●" : "○", roll(n, skill(n, a), sum(a, skill(n, a), k ? PB * (e ? 2 : 1) : 0, e ? "expertise" : "proficient") + t)); }).join("")}</ul><p class="key">● proficient${ex.size ? " &nbsp; ◆ expertise" : ""}</p>`)}</section>
 ${arms.length || list.length || b ? `<section class="cbx dsp">${b ? sec(b[0] + " form", "", `<div class="wsf"><p class="key">AC ${formAC(b)} · ${b[7]}${b[8] ? " · " + b[8] : ""}</p>${b[9].split(/ (?=<b>)/).map((t) => `<p>${rolls(t, b[0] + " " + /<b>(.*?)\.?</.exec(t)[1])}</p>`).join("")}<button class="nav" data-act="Wild Shape">Return to normal form</button>${barred && list.length ? `<p class="key">You can't cast spells ${barred}, so they're hidden for now.</p>` : ""}</div>`) : sec("Weapons", arms.length, `<p class="key">${n2 > 1 ? `${n2} attacks each turn` : "One attack each turn"}</p><ul class="dl">${arms.map(armRow).join("")}</ul>`)}${barred && !b && list.length ? `<p class="key">You can't cast spells ${barred}, so they're hidden for now.</p>` : ""}${able.length ? sec(cast() ? "Spells" : "Magic", able.length, `<p class="key">Save DC <b>${8 + PB + md(a0)}</b> · attack <b>${sg(PB + md(a0))}</b></p>${slots ? `<p class="slots">${slots}</p>` : ""}${[0, 1, 2, 3, 4, 5, 6].map((L) => [L, able.filter((x) => info(x[0])[1] == L)]).filter((g) => g[1].length).map(([L, g]) => `<h4>${L ? ord(L) : "Cantrips"}</h4><ul class="dl">${g.map(spellRow).join("")}</ul>`).join("")}`) : ""}</section>` : ""}
 <section class="cbx dfe">${sec("Features", "", `${feats.map(([h, r]) => `<h4>${h}</h4><ul class="dl">${r.map(([n, t]) => `<li class="fx"><div class="nor" tabindex="0" ${tip(`<b>${n}</b>${boldDice(t)}`)}><span>${n}</span><small>${rolls(t, n)}</small></div>${track(n, U[n] || 0)}${actBtn(h, n, t, U)}</li>`).join("")}</ul>`).join("")}`)}</section></div>`;
@@ -591,14 +601,14 @@ ${arms.length || list.length || b ? `<section class="cbx dsp">${b ? sec(b[0] + "
       }),
   );
   // temporary hit points go first
-  $("hm").onclick = () => (S.tp ? (S.tp--, redo()) : setHP(hp - 1));
+  $("hm").onclick = () => (S.tp ? (--S.tp || (ED == 2014 && normal()), redo()) : setHP(hp - 1));
   $("hu").onclick = () => setHP(hp + 1);
   $("hp").onchange = (e) => setHP(parseInt(e.target.value));
   rests(max, mod("CON"), redo);
 }
 // ---- the portrait maker: a step of its own, and over the sheet ----
 const makerFor = () => (lin() == "Drow" ? "Drow" : SP[S.s].n),
-  makerURL = (o) => "portrait.html?" + new URLSearchParams({ species: makerFor(), line: lin() || "", ...o }),
+  makerURL = (o) => "portrait.html?" + new URLSearchParams({ species: makerFor(), line: SP[S.s].L[S.l[S.s] || 0]?.pic ?? (lin() || ""), ...o }),
   isPicture = (x) => typeof x == "string" && x.startsWith("data:image/jpeg;base64,");
 const keepPortrait = (im) => Object.assign(S, { img: im, made: makerFor(), blank: false });
 // a portrait made for one species isn't used for another

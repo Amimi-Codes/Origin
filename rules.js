@@ -1,6 +1,10 @@
 // rules.js: 2024 rules tables and every build choice they offer (levels 1-12).
 // Checked against the System Reference Document 5.2; options that are only in
 // the Player's Handbook are summarised in our own words.
+// Which edition is being played: 2024 is what's in these files, and ed2014.js
+// swaps its own tables and functions in when that one is chosen
+let ED = 2024;
+const EDS = { 2024: "5.5e (2024)", 2014: "5e (2014)" };
 const upTo = (tbl, lv = S.lv) => {
   let v = 0;
   for (const k in tbl) if (+k <= lv) v = tbl[k];
@@ -29,7 +33,7 @@ const SLOTS = {
   pact: ["1", "2", "02", "02", "002", "002", "0002", "0002", "00002", "00002", "00003", "00003"],
 };
 // Levels with an Ability Score Improvement or general feat
-const ASIL = (c = CL[S.c][0]) => [4, ...(c == "Fighter" ? [6] : []), 8, ...(c == "Rogue" ? [10] : []), 12];
+const ASIL = (c = CL[S.c][0]) => [...(ED == 2014 && lin() == "Variant Human" ? [1] : []), 4, ...(c == "Fighter" ? [6] : []), 8, ...(c == "Rogue" ? [10] : []), 12];
 const F = {
   Barbarian: [
     [1, "😡", "Rage", "Bonus action, not in heavy armor: resist bludgeoning, piercing and slashing damage, deal extra damage with Strength attacks, and get Advantage on Strength checks and saves."],

@@ -16,9 +16,9 @@ def pixel(n,N=64):
     px=Image.fromarray(im[on][None]);q=px.quantize(96 if 'Bronze' in n or 'Hill' in n else 28,Image.MEDIANCUT,dither=Image.NONE).convert('RGB');out=np.zeros((N,N,4),np.uint8);out[on]=np.c_[np.asarray(q)[0],np.full(on.sum(),255)]
     pad=np.pad(on,1);near=pad[:-2,1:-1]|pad[2:,1:-1]|pad[1:-1,:-2]|pad[1:-1,2:];out[near&~on]=(26,14,18,255)
     Image.fromarray(out).save(f'{O}/{n.lower()}-pixel.png',optimize=True)
-CROP.update({'Elf-Wood':CROP['Elf'],'Elf-Drow':CROP['Elf'],'Elf':(47,55,930),'Tiefling-Abyssal':(47,30,930),'Tiefling-Chthonic':(47,30,930),'Goliath-Fire':(47,0,930),'Gnome-Forest':(47,60,930),**{'Dragonborn-'+c:(20,50,940) for c in('Black','Copper','Gold','Green','Silver')}})
+CROP.update({'Elf-Wood':CROP['Elf'],'Elf-Drow':CROP['Elf'],'Elf':(47,55,930),'Tiefling-Abyssal':(47,30,930),'Tiefling-Chthonic':(47,30,930),'Goliath-Fire':(47,0,930),'Gnome-Forest':(47,60,930),'Half-Elf':(47,60,930),'Half-Orc':(47,60,930),'Dwarf-Mountain':(47,60,930),'Halfling-Stout':(47,60,930),**{'Dragonborn-'+c:(20,50,940) for c in('Black','Copper','Gold','Green','Silver')}})
 for f in os.listdir(R):
-    if f.endswith('_cut.png'): n=f[:-8];CROP.setdefault(n,CROP[n.split('-')[0]]);pixel(n)
+    if f.endswith('_cut.png'): n=f[:-8];CROP.setdefault(n,CROP.get(n.split('-')[0]));pixel(n)
 for f in os.listdir(R):
     if f.endswith('_cut.png'): continue
     n=f[:-4];im=Image.open(f'{T}/t{SRC[n]}.webp' if n in SRC else f'{R}/{f}').convert('RGB').resize((900,900),Image.LANCZOS);im.save(f'{O}/{n.lower()}.webp',quality=84,method=6)

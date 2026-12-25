@@ -73,9 +73,10 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
 // a portrait from assets/species. Every lineage has its own; the ones listed here use the plain one
 // small: the pixel version, for tiles. li: which lineage, -1 for the plain one
 const face = (i = S.s, small, li = S.l[i] || 0) => {
-  const line = ((SP[i].L[li] || {}).n || "").split(" ")[0],
+  const row = SP[i].L[li] || {},
+    line = row.pic ?? (row.n || "").split(" ")[0],
     who = SP[i].n + (!line || ["High", "Rock", "Stone", "Infernal", "Red"].includes(line) ? "" : "-" + line);
-  return `<img class="${small ? "tiny" : ""}" decoding="sync" src="assets/species/${who.toLowerCase()}${small ? "-pixel.png" : ".webp"}?v=34" alt="">`;
+  return `<img class="${small ? "tiny" : ""}" decoding="sync" src="assets/species/${who.toLowerCase()}${small ? "-pixel.png" : ".webp"}?v=35" alt="">`;
 };
 const q = (t) =>
   `<i class="q" tabindex="0">?<i class="tip"><b>${t}</b>${GL[t]}</i></i>`;
@@ -84,7 +85,7 @@ const box = (b, l, c) =>
 const spName = (i = S.s) => {
   const x = SP[i],
     l = x.L[S.l[i] || 0];
-  return l ? l.n + (/Elf|Gnome|Giant/.test(l.n) ? "" : " " + x.n) : x.n;
+  return l ? l.n + (l.n.includes(x.n) || /Giant/.test(l.n) ? "" : " " + x.n) : x.n;
 };
 // what an ability is for: shown when you point at it or tap it
 const abTip = (a) => `<div class="tip"><b>${AN2[a][0]}</b>${USE[a]}</div>`;
@@ -121,7 +122,7 @@ const ROWS = {
   Background: () => [
     picker("Background", BG[S.b][0], bg),
     asks("skills", "Skills", () => [...skAsk(), ...chOf("Skills")]),
-    asks("extra", "Feat and tools", () => chOf("Background")),
+    asks("extra", ED == 2014 ? "Tools and languages" : "Feat and tools", () => chOf("Background")),
     {
       id: "story",
       t: "Name and backstory",
@@ -180,7 +181,7 @@ function steps() {
     all = ok.every(Boolean),
     // changing a finished hero: the species stays, unless something there needs an answer
     skip = !!S.edit && S.t > 1 && ok[0];
-  return `<div class="p sts"><div class="k">Character creation${PHONE.matches ? '<button class="nav" data-tav>◀ Tavern</button>' : ""}</div><div class="bar"><i style="width:${(L.filter((n, i) => S.seen[at(n)] && ok[i] && (i < L.length - 1 || all)).length / L.length) * 100}%"></i></div><div class="st">${L.map((n, i) => {
+  return `<div class="p sts"><div class="k">Character creation · ${EDS[ED]}${PHONE.matches ? '<button class="nav" data-tav>◀ Tavern</button>' : ""}</div><div class="bar"><i style="width:${(L.filter((n, i) => S.seen[at(n)] && ok[i] && (i < L.length - 1 || all)).length / L.length) * 100}%"></i></div><div class="st">${L.map((n, i) => {
     if (skip && !i) return "";
     const k = at(n),
       seen = !!S.seen[k],
@@ -342,8 +343,8 @@ function levels() {
   $("m2b").innerHTML = `<div class="lrs">${Array.from({ length: 12 }, (_, i) => i + 1)
     .map((l) => {
       const g = F[c[0]].filter((t) => t[0] == l).map((t) => `<li>${px(t[1])} <b>${t[2]}</b> · ${t[3]}</li>`);
-      if (l == 3) g.push(`<li>${px("🌟")} <b>Subclass</b> · Choose your specialty under Class features.</li>`);
-      if (ASIL(c[0]).includes(l)) g.push(`<li>${px("📈")} <b>Feat</b> · +2 to one ability score, +1 to two, or another feat.</li>`);
+      if (l == subAt(c[0])) g.push(`<li>${px("🌟")} <b>Subclass</b> · Choose your specialty under Class features.</li>`);
+      if (ASIL(c[0]).includes(l)) g.push(`<li>${px("📈")} ${ED == 2014 ? "<b>Ability Score Improvement</b> · +2 to one ability score or +1 to two, or a feat if your DM uses them" : "<b>Feat</b> · +2 to one ability score, +1 to two, or another feat"}.</li>`);
       if (l == 5 || l == 9) g.push(`<li>${px("🎓")} <b>Proficiency Bonus +${l == 5 ? 3 : 4}</b></li>`);
       return `<div class="lr ${l <= S.lv ? "on" : ""}"><b>Level ${l}</b><ul>${g.join("")}</ul></div>`;
     })
@@ -430,11 +431,12 @@ function abl() {
     to2 = (k) => `<div class="chips"><span class="note">+${k} to</span>${L.map((a) => chip(`data-p="${k}:${a}"`, o["p" + k] == a, a)).join("")}</div>`;
   return {
     side: `${hero()}<div class="p"><div class="boxes three">${box(maxHP(), "Hit points", "#e58fb6")}${box(acOf(myKit()), "Armor class", "#f3c26b")}${box(sg(initiative()), "Initiative", "#9fe0d0")}</div></div>`,
-    body: `<div class="abs"><div class="abt"><div class="chips"><span class="k">${BG[S.b][0]} bonus${q("Ability bonus")}</span>${chip('data-m="21"', o.m == 21, "+2 / +1")}${chip('data-m="111"', o.m == 111, "+1 / +1 / +1")}</div>${o.m == 21 ? to2(2) + to2(1) : `<p>+1 to ${L.join(", ")}</p>`}</div>
+    body: `<div class="abs">${ED == 2014 ? bonBox14(chip) : `<div class="abt"><div class="chips"><span class="k">${BG[S.b][0]} bonus${q("Ability bonus")}</span>${chip('data-m="21"', o.m == 21, "+2 / +1")}${chip('data-m="111"', o.m == 111, "+1 / +1 / +1")}</div>${o.m == 21 ? to2(2) + to2(1) : `<p>+1 to ${L.join(", ")}</p>`}</div>`}
 <div class="abt"><div class="chips"><span class="k">Points remaining</span><button class="nav" id="rc">★ Recommended</button><button class="nav" id="rs">Reset</button></div><p><b>${left}</b> of 27 · scores go from 8 to 15 before bonuses</p><div class="pips">${Array.from({ length: 27 }, (_, i) => `<i class="${i < 27 - left ? "u" : ""}"></i>`).join("")}</div></div>
 ${AB.map(card).join("")}</div>`,
     on() {
       each("[data-d]", ({ d }) => (o.s[d.slice(0, 3)] += d[3] == "+" ? 1 : -1));
+      each("[data-r]", ({ r }) => o.r.includes(r) || ((o.r = [...o.r.slice(1), r]), (o.own = S.b)));
       each("[data-m]", (d) => ((o.m = +d.m), (o.own = S.b)));
       each("[data-p]", ({ p }) => {
         const [k, a] = p.split(":");
@@ -464,9 +466,11 @@ function skSrc() {
     a.push({ k: "pk", t: "Primal Knowledge", n: 1, from, rec: ["Survival", "Intimidation", "Nature"] });
   return a;
 }
+// Skills you have before picking any: the background's, and in 2014 the race's
+const born = () => [...new Set([...BG[S.b][5], ...(SP[S.s].sk || [])])];
 // Drop picks that no longer fit (class changed, now from background…); returns every proficient skill
 function skFix() {
-  const taken = [...BG[S.b][5]];
+  const taken = born();
   for (const a of skSrc()) {
     S.ks[a.k] = (S.ks[a.k] || [])
       .filter((n) => (!a.from.length || a.from.includes(n)) && !taken.includes(n))
@@ -476,7 +480,7 @@ function skFix() {
   return taken;
 }
 function recSkills(rand) {
-  const taken = [...BG[S.b][5]];
+  const taken = born();
   // narrow lists first, so a broad one can't use up their only options
   const src = skSrc().sort((x, y) => (x.from.length || 99) - (y.from.length || 99));
   for (const a of src) {
@@ -501,7 +505,7 @@ function skAsk() {
 // Skills go with the background, because by then nothing can clash with them.
 // Level-up feats go with the ability scores they raise
 const stepOf = (id) =>
-  /^a\d/.test(id) ? "Abilities" : /^(size|lang|kin)$/.test(id) ? "Species" : /^(exp|lore|bms|fws)$/.test(id) ? "Skills" : /^(tool|bg.|h[fu].?|lf|lo[lacms])$/.test(id) ? "Background" : "Class";
+  /^a\d/.test(id) ? "Abilities" : /^(size|lang|kin|dtool)$/.test(id) ? "Species" : /^(exp|lore|bms|fws|know|nat)$/.test(id) ? "Skills" : /^(tool|blang|bg.|h[fu].?|lf|lo[lacms])$/.test(id) ? "Background" : "Class";
 const chOf = (n) => chFix().filter((c) => stepOf(c.id) == n);
 const got = (c) => (c.k ? S.ks[c.k] || [] : O(c.id)),
   give = (c, l) => ((c.k ? S.ks : S.o)[c.k || c.id] = l),
@@ -686,7 +690,7 @@ function exm() {
     `<p class="note">Pick one and every step is filled in for you. You can still go back and change anything.</p><div class="grid">${EX.map((e, i) => {
       const x = SP.find((s) => s.n == e[1]),
         l = x.L[e[2]];
-      return `<button class="tile" data-x="${i}">${face(SP.indexOf(x), 1, e[2])}${e[0]}<small class="note" style="display:block;padding:0 8px">${l ? l.n.replace(/ ·.*| Elf$/, "") + " " : ""}${e[1]} ${e[4]}<br>${e[5]}</small></button>`;
+      return `<button class="tile" data-x="${i}">${face(SP.indexOf(x), 1, e[2])}${e[0]}<small class="note" style="display:block;padding:0 8px">${!l ? e[1] : l.n.includes(e[1]) ? l.n : l.n.replace(/ ·.*/, "") + " " + e[1]} ${e[4]}<br>${e[5]}</small></button>`;
     }).join("")}</div>`;
   document.querySelectorAll("[data-x]").forEach(
     (b) =>

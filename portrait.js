@@ -54,6 +54,9 @@ const $ = (id) => document.getElementById(id),
     Gnome: { ears: [3, 6, 2, 1], head: [2, 5], skin: [1, 2, 3, 5], nose: [6, 4], eyes: [4, 10, 12], brows: [5, 6], hair: [8, 4, 12, 13, 15], mouth: [6, 2, 10], neck: [8, 9] },
     Goliath: { ears: [1], head: [3, 4], skin: [13, 14, 9, 23], nose: [7, 8, 1], brows: [7, 2], eyes: [11, 3, 1], mouth: [8, 1, 3], neck: [4, 3], ink: [1, 0] },
     Orc: { ears: [2, 3], head: [3, 4], skin: [11, 10, 12, 13], nose: [8, 7], brows: [7, 5], eyes: [11, 3, 8], hair: [0, 1, 9], mouth: [15, 14], neck: [4, 3], ink: [1, 2, 3] },
+    // two more for the 2014 rules
+    "Half-Elf": { beards: 0.4, ears: [3, 2, 6], skin: [2, 0, 1, 3, 4, 5, 6, 7], head: [1, 5, 6, 3], eyes: [1, 2, 5, 9], brows: [2, 1, 3, 4], nose: [2, 1, 5, 3], mouth: [6, 1, 2, 3, 4, 9], neck: [2, 1, 5, 4] },
+    "Half-Orc": { ears: [2, 3], head: [3, 4, 1], skin: [10, 9, 11, 12, 13, 3], nose: [3, 8, 7], brows: [7, 5, 2], eyes: [2, 11, 3, 8], hair: [0, 1, 2, 9], mouth: [15, 14], neck: [2, 4, 3], ink: [1, 2, 3] },
     Tiefling: { beards: 0.2, ears: [3, 6, 2], horns: [2, 4, 3, 5, 1, 6], head: [6, 1, 5, 4], skin: [18, 19, 16, 22, 14, 4], eye: [10, 2, 8, 9], iris: [4, 7, 1], white: [1, 1, 0, 2], horn: [0, 1, 4], hair: [0, 1, 10, 14], mouth: [12, 13, 11, 16, 2], brows: [4, 1, 7], eyes: [2, 5, 8, 1], nose: [1, 5, 2] },
     Dragonborn: { dragon: [1, 2], dsnout: [1], djaw: [1], deye: [1], dhorns: [1], skin: [19, 25, 22, 12, 24, 21, 23, 14, 5], horn: [0, 1, 3], eye: [2, 8, 10, 5] },
     Aasimar: { beards: 0, ears: [1, 2], skin: [4, 0, 1, 6, 7, 23], eye: [10, 9, 5], iris: [1, 7], hair: [6, 7, 8], head: [1, 5, 6], mouth: [1, 2, 9] },
@@ -69,6 +72,8 @@ const $ = (id) => document.getElementById(id),
     Dwarf: { head: 3, ears: 1, neck: 6, eyes: 3, iris: 2, brows: 5, nose: 6, mouth: 6, skin: "#e3ae84", hair: "#b8532c", eye: "#7a4a2a", cloth: 9, top: 3, sides: 3, beard: 6, scar: 1 },
     Halfling: { head: 2, ears: 2, neck: 3, eyes: 7, iris: 4, brows: 6, nose: 4, mouth: 12, skin: "#e3ae84", hair: "#6b3a24", eye: "#4f9fc0", cloth: 9, top: 16, detail: 2, dc: "#2f8a70", liner: 1, lips: 1 },
     Goliath: { head: 5, ears: 1, neck: 4, eyes: 8, iris: 2, brows: 7, nose: 8, mouth: 8, skin: "#6f7391", hair: "#24212a", eye: "#c4405a", ink: "#2c3350", mark: 3, neckwear: 1 },
+    "Half-Elf": { head: 6, ears: 6, neck: 2, eyes: 2, iris: 1, brows: 2, nose: 2, mouth: 4, skin: "#cf9468", hair: "#24212a", eye: "#3f8a62", cloth: 9, clothc: "#24407a", trimc: "#c4c9d4", top: 38, sides: 4, earrings: 2 },
+    "Half-Orc": { head: 3, ears: 2, neck: 2, eyes: 5, iris: 1, brows: 4, nose: 3, mouth: 14, skin: "#a3a184", hair: "#24212a", eye: "#d9a23c", ink: "#6e2028", cloth: 9, clothc: "#6e4a30", top: 14, sides: 3, liner: 1, scar: 1 },
     Gnome: { head: 1, ears: 1, neck: 9, eyes: 9, iris: 2, brows: 6, nose: 9, mouth: 9, skin: "#7b4630", hair: "#24212a", eye: "#f0d060", clothc: "#20242c", cloth: 9, top: 6, liner: 2, lips: 1, earrings: 4, eyewear: 2 },
   },
   // what each lineage or ancestry changes in it. High Elf, Rock Gnome, Stone Giant, Infernal and Red are the ones above
@@ -76,6 +81,8 @@ const $ = (id) => document.getElementById(id),
     Wood: { head: 3, neck: 2, skin: "#c08555", hair: "#4a2a1e", eye: "#6f9a4a", iris: 1, eyes: 2, brows: 2, nose: 3, mouth: 1, ink: "#4e7a3e", top: 38, sides: 4, liner: 0, lips: 0, shadow: 0, hairpiece: 0, earrings: 0, neckwear: 0, trimc: BASE.trimc, clothc: "#4f6b3a" },
     Drow: { head: 6, neck: 4, ears: 4, skin: "#6f7391", hair: "#d9d4d2", eye: "#c4405a", ink: "#f2e6d2", eyes: 8, brows: 7, mouth: 3, top: 39, sides: 0, mark: 4, liner: 0, lips: 0, shadow: 0, hairpiece: 0, earrings: 0, neckwear: 4, trimc: BASE.trimc, clothc: "#3a3048" },
     Forest: { head: 3, ears: 3, neck: 8, skin: "#cf9468", hair: "#b8532c", eye: "#6f9a4a", eyes: 9, iris: 1, nose: 6, mouth: 6, brows: 5, top: 5, beard: 4, eyewear: 0, earrings: 0, liner: 0, lips: 0, detail: 1, clothc: "#4f6b3a" },
+    Mountain: { head: 1, ears: 1, neck: 7, skin: "#9a5d3b", hair: "#8f4628", eye: "#d9a23c", eyes: 5, iris: 1, brows: 2, nose: 7, mouth: 8, top: 40, sides: 3, beard: 0, scar: 0, liner: 1, lips: 1, neckwear: 6, clothc: "#4a5a6a" },
+    Stout: { head: 3, neck: 2, skin: "#b9794f", hair: "#24212a", eye: "#7a4a2a", eyes: 4, iris: 1, nose: 4, mouth: 6, brows: 2, top: 26, detail: 1, dc: "", liner: 0, lips: 0, clothc: "#7a2440" },
     Cloud: { head: 1, neck: 2, skin: "#a9b7c4", hair: "#e4e2e4", eye: "#4f9fc0", ink: "#3f66b0", iris: 1, eyes: 1, brows: 1, nose: 1, mouth: 7, top: 40, liner: 1, lips: 1, neckwear: 4, cloth: 9, clothc: "#4a6a94" },
     Fire: { skin: "#6b4a46", hair: "#d0602a", eye: "#d9a23c", ink: "#0a080a", head: 3, top: 7, beard: 4, mark: 2, neckwear: 6 },
     Frost: { skin: "#86a9c4", hair: "#e8eef2", eye: "#8fc4d6", ink: "#eaf4fa", mark: 16, head: 3, top: 3, sides: 4, beard: 5, neckwear: 0 },
@@ -119,7 +126,7 @@ const asked = new URLSearchParams(location.search),
   inOrigin = parent != window && asked.has("species");
 let kin = KIN[asked.get("species")] ? asked.get("species") : "Human";
 
-const load = (n) => (img[n] ||= new Promise((ok, no) => Object.assign(new Image(), { onload: (e) => ok(e.target), onerror: no, src: (window.PACK?.[n]) || `assets/portrait/${n}.webp?v=34` }))),
+const load = (n) => (img[n] ||= new Promise((ok, no) => Object.assign(new Image(), { onload: (e) => ok(e.target), onerror: no, src: (window.PACK?.[n]) || `assets/portrait/${n}.webp?v=35` }))),
   sheet = (w, h = w) => Object.assign(document.createElement("canvas"), { width: w, height: h });
 // painted once, then kept while it's in use
 function keep(key, f) {
