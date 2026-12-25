@@ -69,7 +69,7 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
 const face = (i = S.s, small, li = S.l[i] || 0) => {
   const line = ((SP[i].L[li] || {}).n || "").split(" ")[0],
     who = SP[i].n + (!line || ["High", "Rock", "Stone", "Infernal", "Red"].includes(line) ? "" : "-" + line);
-  return `<img class="${small ? "tiny" : ""}" src="assets/species/${who.toLowerCase()}${small ? "-pixel.png" : ".webp"}?v=29" alt="">`;
+  return `<img class="${small ? "tiny" : ""}" decoding="sync" src="assets/species/${who.toLowerCase()}${small ? "-pixel.png" : ".webp"}?v=30" alt="">`;
 };
 const q = (t) =>
   `<i class="q" tabindex="0">?<i class="tip"><b>${t}</b>${GL[t]}</i></i>`;
@@ -849,3 +849,10 @@ function help(e) {
 }
 ["pointerover", "focusin", "click"].forEach((n) => document.addEventListener(n, help));
 document.addEventListener("scroll", () => $("tip").classList.remove("on"), true);
+
+// once the page is up, fetch every species portrait, so choosing one shows it at once: the ones a click on a species shows first, then the other lineages
+const ahead = [];
+addEventListener("load", () => {
+  const all = [...SP.map((_, i) => face(i)), ...SP.flatMap((x, i) => x.L.map((_, li) => face(i, 0, li)))];
+  for (const src of new Set(all.map((h) => h.match(/src="([^"]+)/)[1]))) ahead.push(Object.assign(new Image(), { fetchPriority: "low", src }));
+});

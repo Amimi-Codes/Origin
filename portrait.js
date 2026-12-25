@@ -73,28 +73,28 @@ const $ = (id) => document.getElementById(id),
   },
   // what each lineage or ancestry changes in it. High Elf, Rock Gnome, Stone Giant, Infernal and Red are the ones above
   LOOKS = {
-    Wood: { neck: 1, skin: "#c08555", hair: "#4a2a1e", eye: "#6f9a4a", iris: 1, eyes: 2, top: 12, bangs: 0, sides: 3, hairpiece: 4, cloth: 11, clothc: "#3f6b3a" },
-    Drow: { ears: 4, skin: "#6f7391", hair: "#d9d4d2", eye: "#c4405a", ink: "#f2e6d2", eyes: 5, top: 11, bangs: 0, sides: 1, hairpiece: 1, mark: 4, detail: 0, cloth: 4, clothc: "#3a3048" },
-    Forest: { ears: 3, neck: 8, skin: "#cf9468", hair: "#b8532c", eye: "#6f9a4a", eyes: 9, iris: 1, nose: 4, mouth: 6, brows: 6, top: 13, eyewear: 0, earrings: 0, liner: 0, lips: 0, detail: 1, hairpiece: 3, cloth: 10, clothc: "#4f6b3a" },
-    Cloud: { skin: "#a9b7c4", hair: "#e4e2e4", eye: "#4f9fc0", ink: "#3f66b0", iris: 1, eyes: 1, head: 1, top: 11, sides: 3, neckwear: 4 },
+    Wood: { head: 3, neck: 2, skin: "#c08555", hair: "#4a2a1e", eye: "#6f9a4a", iris: 1, eyes: 2, brows: 2, nose: 3, mouth: 1, top: 38, bangs: 0, sides: 4, liner: 0, detail: 0, clothc: "#4f6b3a" },
+    Drow: { head: 6, neck: 4, ears: 4, skin: "#6f7391", hair: "#d9d4d2", eye: "#c4405a", ink: "#f2e6d2", eyes: 8, brows: 7, mouth: 3, top: 39, bangs: 0, mark: 4, detail: 0, liner: 0, neckwear: 4, clothc: "#3a3048" },
+    Forest: { head: 3, ears: 3, neck: 8, skin: "#cf9468", hair: "#b8532c", eye: "#6f9a4a", eyes: 9, iris: 1, nose: 6, mouth: 6, brows: 5, top: 5, beard: 4, eyewear: 0, earrings: 0, liner: 0, lips: 0, detail: 1, clothc: "#4f6b3a" },
+    Cloud: { head: 1, neck: 2, skin: "#a9b7c4", hair: "#e4e2e4", eye: "#4f9fc0", ink: "#3f66b0", iris: 1, eyes: 1, brows: 1, nose: 1, mouth: 7, top: 40, liner: 1, lips: 1, neckwear: 4, cloth: 9, clothc: "#4a6a94" },
     Fire: { skin: "#4a4044", hair: "#d0602a", eye: "#d9a23c", ink: "#c9602a", head: 3, top: 7, beard: 4, mark: 2, neckwear: 6 },
-    Frost: { skin: "#86a9c4", hair: "#e8eef2", eye: "#8fc4d6", ink: "#3a5a7a", head: 3, top: 3, sides: 4, beard: 5, neckwear: 0, cloth: 6 },
-    Hill: { skin: "#a98a68", hair: "#4a2a1e", eye: "#7a4a2a", ink: "#4e7a3e", iris: 1, head: 2, nose: 7, top: 9, beard: 1, mark: 2, neckwear: 0, cloth: 5 },
-    Storm: { skin: "#6a5f96", hair: "#2c3350", eye: "#d9d9e4", ink: "#d9d9e4", iris: 7, top: 5, mark: 5, neckwear: 4 },
-    Abyssal: { skin: "#5a9a8a", hair: "#24212a", eye: "#a8d84a", horn: "#3c4a5a", horns: 4, top: 14, bangs: 0, sides: 0, mouth: 11, detail: 2, blush: 0, lipc: "#2c2430", clothc: "#20242c" },
-    Chthonic: { skin: "#8f80ad", hair: "#d9d4d2", eye: "#8a68c4", white: "#e2cdb8", iris: 1, horn: "#4a4048", horns: 2, top: 1, bangs: 0, sides: 2, mouth: 11, lips: 3, lipc: "#5a2f6a", neckwear: 5, cloth: 3 },
+    Frost: { skin: "#86a9c4", hair: "#e8eef2", eye: "#8fc4d6", ink: "#3a5a7a", head: 3, top: 3, sides: 4, beard: 5, neckwear: 0 },
+    Hill: { head: 2, neck: 2, skin: "#a98a68", hair: "#4a2a1e", eye: "#7a4a2a", ink: "#4e7a3e", iris: 1, eyes: 4, brows: 2, nose: 7, mouth: 6, top: 47, mark: 2, liner: 1, lips: 1, neckwear: 0, cloth: 9 },
+    Storm: { head: 6, neck: 2, skin: "#6a5f96", hair: "#2c3350", eye: "#d9d9e4", ink: "#d9d9e4", iris: 7, eyes: 2, brows: 4, nose: 5, mouth: 4, top: 27, mark: 5, liner: 2, lips: 2, lipc: "#3a3048", neckwear: 5, cloth: 9, clothc: "#2f4160" },
+    Abyssal: { skin: "#3b393f", hair: "#24212a", eye: "#a8d84a", horn: "#7a6656", horns: 4, top: 14, bangs: 0, sides: 0, mouth: 11, detail: 2, dc: "#17141a", blush: 0, lipc: "#7a2440", clothc: "#7a2440" },
+    Chthonic: { head: 3, neck: 4, skin: "#8f80ad", hair: "#d9d4d2", eye: "#8a68c4", white: "#e2cdb8", iris: 1, eyes: 8, brows: 7, nose: 3, horn: "#4a4048", horns: 2, top: 20, beard: 3, bangs: 0, sides: 0, mouth: 11, blush: 0, lips: 0, shadow: 0, liner: 0, neckwear: 6, clothc: "#20242c" },
     Black: { dragon: 2, eye: "#8fae4a", dhorns: 7, dcheek: 2, dmark: 2, dmarkc: "#1f1a22", dsnout: 1, djaw: 1, clothc: "#4f5a3a" },
     Blue: { dhorns: 5, dbrow: 1, dcheek: 1, dcrest: 2, dchin: 0, dsnout: 1, djaw: 1, horn: "#b59a78", clothc: "#6e4a30" },
-    Brass: { dhorns: 6, dbrow: 0, dcheek: 1, dcrest: 2, dchin: 5, dmark: 4, dmarkc: "#6e4a30", dsnout: 1, djaw: 1, clothc: "#7a2440" },
+    Brass: { dhorns: 12, dbrow: 0, dcrest: 5, dcrestc: "#8a4a2c", dchin: 4, dchinc: "#8a4a2c", dmark: 4, dmarkc: "#6e4a30", dsnout: 1, djaw: 1, horn: "#e0d2b4", clothc: "#7a2440" },
     Bronze: { dhorns: 10, dbrow: 0, dcheek: 3, dcrest: 4, dchin: 4, dmark: 3, dsnout: 1, djaw: 1, clothc: "#1f5a66" },
     Copper: { dragon: 2, dhorns: 5, dcheek: 4, dcrest: 2, dchin: 6, dmark: 0, dsnout: 1, djaw: 1, clothc: "#24407a" },
     Gold: { dragon: 2, dhorns: 1, dbrow: 0, dcrest: 5, dchin: 2, dmark: 6, dmarkc: "#e8dcc0", horn: "#e0d2b4", dsnout: 1, djaw: 1, clothc: "#8a2a24" },
     Green: { dragon: 2, dhorns: 4, dbrow: 4, dcheek: 3, dcrest: 3, dchin: 3, dmark: 1, dsnout: 1, djaw: 1, clothc: "#6e4a30" },
-    Silver: { dragon: 2, eye: "#4f9fc0", dhorns: 11, dbrow: 0, dcheek: 1, dcrest: 3, dchin: 4, dmark: 0, horn: "#7a6656", dsnout: 1, djaw: 1, clothc: "#24407a" },
+    Silver: { dragon: 2, eye: "#4f9fc0", dhorns: 3, dbrow: 0, dcheek: 2, dcrest: 0, dchin: 2, dmark: 7, dmarkc: "#3f66b0", horn: "#3c4a5a", dsnout: 1, djaw: 1, neckwear: 5, clothc: "#24407a" },
     White: { eye: "#4f9fc0", dhorns: 8, dbrow: 4, dcheek: 4, dcrest: 1, dchin: 1, dmark: 8, dmarkc: "#3f66b0", horn: "#3c4a5a", dsnout: 1, djaw: 1, clothc: "#2f4160" },
   },
   // a dragonborn's scales start in their ancestry's colour
-  SCALES = { Black: "#3c4048", Blue: "#3f66b0", Brass: "#b98f45", Bronze: "#8f5f36", Copper: "#b5653a", Gold: "#c9a24a", Green: "#5f7f52", Red: "#a8332f", Silver: "#a9b7c4", White: "#e8e4e6" },
+  SCALES = { Black: "#3c4048", Blue: "#3f66b0", Brass: "#b98f45", Bronze: "#8f5f36", Copper: "#b5653a", Gold: "#c9a24a", Green: "#5f7f52", Red: "#a8332f", Silver: "#8496ab", White: "#f4f1ee" },
   img = {},
   made = new Map();
 for (const p of EXTRA) {
@@ -119,7 +119,7 @@ const asked = new URLSearchParams(location.search),
   inOrigin = parent != window && asked.has("species");
 let kin = KIN[asked.get("species")] ? asked.get("species") : "Human";
 
-const load = (n) => (img[n] ||= new Promise((ok, no) => Object.assign(new Image(), { onload: (e) => ok(e.target), onerror: no, src: (window.PACK?.[n]) || `assets/portrait/${n}.webp?v=29` }))),
+const load = (n) => (img[n] ||= new Promise((ok, no) => Object.assign(new Image(), { onload: (e) => ok(e.target), onerror: no, src: (window.PACK?.[n]) || `assets/portrait/${n}.webp?v=30` }))),
   sheet = (w, h = w) => Object.assign(document.createElement("canvas"), { width: w, height: h });
 // painted once, then kept while it's in use
 function keep(key, f) {
@@ -738,8 +738,7 @@ const born = (wild, bald) => {
     const line = (asked.get("line") || "").split(" ")[0],
       scales = kin == "Dragonborn" && SCALES[line];
     if (bald) return { ...v, skin: scales || v.skin };
-    Object.assign(v, FIRST[kin], LOOKS[line || (kin == "Drow" && kin)]);
-    if (scales && line != "Red") v.skin = v.dcrestc = v.dchinc = scales;
+    Object.assign(v, FIRST[kin], scales && line != "Red" && { skin: scales, dcrestc: scales, dchinc: scales }, LOOKS[line || (kin == "Drow" && kin)]);
     return v;
   }
   // everything becomes something other than it was
