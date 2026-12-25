@@ -19,9 +19,8 @@ const GI = {
   Stone: ["#a0a0a8", "Stone’s Endurance", "Reaction: reduce damage by 1d12 + CON"],
   Storm: ["#8a7ae0", "Storm’s Thunder", "Reaction: 1d8 thunder damage to an attacker within 60 ft"],
 };
-const dr = Object.entries(AN).map(([n, [c, d]]) => ({
+const dr = Object.entries(AN).map(([n, [, d]]) => ({
   n: n + " · " + d,
-  v: { skin: c, snout: c + "", mark: null, eye: "#f3c26b" },
   r: d,
   d: `Your ancestry is ${n.toLowerCase()}: your Breath Weapon and damage resistance are ${d.toLowerCase()}.`,
 }));
@@ -33,7 +32,6 @@ const SP = [
     sp: 30,
     dv: 60,
     r: "Necrotic, Radiant",
-    v: { hs: 1, skin: "#f2d8b8", hair: "#d9a441", eye: "#b8791f", robe: "#8a7ab8", halo: 1 },
     tr: [
       ["Celestial Resistance", "Resist necrotic and radiant damage"],
       ["Healing Hands", "Once per long rest, touch a creature to heal it for proficiency bonus d4s"],
@@ -48,7 +46,6 @@ const SP = [
     z: "Medium",
     sp: 30,
     dv: 60,
-    v: { hs: 2, horns: 2, horn: "#2a1a1a", robe: "#7a3a3a", ears: 0 },
     tr: [
       [
         "Breath Weapon",
@@ -68,13 +65,6 @@ const SP = [
     sp: 30,
     dv: 120,
     r: "Poison",
-    v: {
-      skin: "#e8b890",
-      hair: "#b0562a",
-      beard: "#b0562a",
-      robe: "#7a4a2a",
-      eye: "#6a4a2a",
-    },
     tr: [
       ["Dwarven Resilience", "Poison resistance, advantage vs. poisoned"],
       ["Dwarven Toughness", "+1 HP per level"],
@@ -88,7 +78,6 @@ const SP = [
     z: "Medium",
     sp: 30,
     dv: 60,
-    v: { ears: 1, hs: 1, skin: "#f3d6bd" },
     tr: [
       ["Fey Ancestry", "Advantage vs. charmed"],
       ["Keen Senses", "Proficiency in Insight, Perception or Survival"],
@@ -98,7 +87,6 @@ const SP = [
     L: [
       {
         n: "High Elf",
-        v: { hair: "#e8dcb0", eye: "#4a8ae0", robe: "#4a6ab0" },
         d: "Arcane schooling in your blood.",
         x: [
           ["Prestidigitation", "Cantrip, swappable for another Wizard cantrip after a long rest"],
@@ -109,12 +97,6 @@ const SP = [
       {
         n: "Wood Elf",
         sp: 35,
-        v: {
-          hair: "#6a4a22",
-          eye: "#4aa04a",
-          robe: "#4a7a3a",
-          skin: "#e6bf94",
-        },
         d: "Swift of foot and wise in the wild.",
         x: [
           ["Speed 35 ft", "Faster than other elves"],
@@ -126,13 +108,6 @@ const SP = [
       {
         n: "Drow",
         dv: 120,
-        v: {
-          skin: "#8a7fa8",
-          hair: "#f2f2f2",
-          eye: "#e04a5a",
-          ears: 2,
-          robe: "#3a2a5a",
-        },
         d: "Underdark heritage and shadowy magic.",
         x: [
           ["Darkvision 120 ft", "Superior sight in the dark"],
@@ -149,20 +124,11 @@ const SP = [
     z: "Small",
     sp: 30,
     dv: 60,
-    v: {
-      ears: 1,
-      hat: "#c0392b",
-      beard: "#f2f2f2",
-      skin: "#f0b898",
-      robe: "#3a6a7a",
-      eye: "#5a3a8a",
-    },
     tr: [["Gnomish Cunning", "Advantage on INT, WIS, CHA saves"]],
     lh: "Gnomish Lineage",
     L: [
       {
         n: "Forest Gnome",
-        v: { robe: "#4a7a3a", hat: "#4a8a3a" },
         d: "Friend to small creatures.",
         x: [
           ["Minor Illusion", "Cantrip"],
@@ -171,7 +137,6 @@ const SP = [
       },
       {
         n: "Rock Gnome",
-        v: { robe: "#7a6a5a", hat: "#c0392b" },
         d: "A natural inventor.",
         x: [
           ["Mending", "Cantrip"],
@@ -187,13 +152,6 @@ const SP = [
     z: "Medium",
     sp: 35,
     dv: 0,
-    v: {
-      skin: "#a9b4c0",
-      hs: 2,
-      eye: "#4a6a8a",
-      robe: "#5a5a6a",
-      mark: "#3a4a5a",
-    },
     tr: [
       ["Powerful Build", "Advantage to escape a grapple, and you count as larger for carrying"],
       ["Large Form", "Level 5: grow to Large for 10 min"],
@@ -201,7 +159,6 @@ const SP = [
     lh: "Giant Ancestry",
     L: Object.entries(GI).map(([n, [c, t, d]]) => ({
       n: n + " Giant",
-      v: { mark: c },
       x: [[t, d]],
       d: "Descended from " + n.toLowerCase() + " giants.",
     })),
@@ -212,13 +169,6 @@ const SP = [
     z: "Small",
     sp: 30,
     dv: 0,
-    v: {
-      hs: 3,
-      hair: "#7a4a22",
-      skin: "#f0c8a0",
-      robe: "#5a7a3a",
-      eye: "#6a4a22",
-    },
     tr: [
       ["Brave", "Advantage vs. frightened"],
       ["Halfling Nimbleness", "Move through larger creatures"],
@@ -233,7 +183,6 @@ const SP = [
     z: "Medium or Small",
     sp: 30,
     dv: 0,
-    v: { skin: "#e0b08a", hair: "#3a2a1a", robe: "#8a5a3a", eye: "#5a3a22" },
     tr: [
       ["Resourceful", "Heroic Inspiration each long rest"],
       ["Skillful", "One extra skill proficiency"],
@@ -247,14 +196,6 @@ const SP = [
     z: "Medium",
     sp: 30,
     dv: 120,
-    v: {
-      skin: "#7aa05a",
-      hair: "#1a1a1a",
-      tusk: 1,
-      ears: 1,
-      robe: "#5a3a2a",
-      eye: "#d0a02a",
-    },
     tr: [
       ["Adrenaline Rush", "Dash as a bonus action and gain temporary HP equal to your proficiency bonus, that many times per short rest"],
       ["Relentless Endurance", "Drop to 1 HP instead of 0, once per long rest"],
@@ -267,7 +208,6 @@ const SP = [
     z: "Medium or Small",
     sp: 30,
     dv: 60,
-    v: { horns: 2, skin: "#b04a5a", hair: "#2a1a2a", robe: "#4a2a4a" },
     tr: [
       ["Otherworldly Presence", "Thaumaturgy cantrip"],
       ["Darkvision", "60 ft"],
@@ -277,7 +217,6 @@ const SP = [
       {
         n: "Abyssal",
         r: "Poison",
-        v: { skin: "#5a9a8a", horns: 3, eye: "#8ae04a", horn: "#2a3a3a" },
         d: "Chaos of the Abyss.",
         x: [
           ["Poison Resistance", ""],
@@ -289,7 +228,6 @@ const SP = [
       {
         n: "Chthonic",
         r: "Necrotic",
-        v: { skin: "#9a8aa8", horns: 1, eye: "#a04ae0", horn: "#3a2a4a" },
         d: "The cold touch of the underworld.",
         x: [
           ["Necrotic Resistance", ""],
@@ -301,7 +239,6 @@ const SP = [
       {
         n: "Infernal",
         r: "Fire",
-        v: { skin: "#c0453a", horns: 2, eye: "#f3c26b" },
         d: "Blood of the Nine Hells.",
         x: [
           ["Fire Resistance", ""],
