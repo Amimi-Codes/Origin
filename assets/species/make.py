@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image,ImageEnhance
 T,R,O=sys.argv[1:];os.makedirs(O,exist_ok=True)
 SRC=dict(Orc=62,Dragonborn=63,Tiefling=64,Aasimar=65,Human=66,Elf=67,Dwarf=68,Halfling=69,Gnome=71)
-CROP=dict(Dragonborn=(8,20,820),Gnome=(182,24,660),Tiefling=(172,0,680),Aasimar=(192,60,640),Dwarf=(212,170,600),Goliath=(212,190,600),Human=(212,170,600),Elf=(212,165,600),Drow=(212,165,600),Halfling=(212,170,600),Orc=(202,115,620))
+CROP={n:(92,y,840) for n,y in dict(Orc=70,Tiefling=0,Aasimar=0,Human=110,Elf=100,Drow=100,Dwarf=110,Halfling=100,Goliath=120,Gnome=20).items()};CROP['Dragonborn']=(8,20,820)
 def pixel(n,N=64):
     x,y,s=CROP[n];im=Image.open(f'{R}/{n}_cut.png').convert('RGBA').crop((x,y,x+s,y+s))
     a=np.asarray(im).astype(float);p=a[...,:3]*a[...,3:]/255
