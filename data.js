@@ -348,7 +348,7 @@ const CL = [
     "#3a4a9a",
   ],
 ];
-const ST = ["Species", "Class", "Background", "Portrait", "Abilities", "Gear", "Summary"];
+const ST = ["Species", "Portrait", "Class", "Background", "Spells", "Abilities", "Gear", "Summary"];
 const BG = [
   [
     "Acolyte",

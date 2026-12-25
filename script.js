@@ -69,7 +69,7 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
 const face = (i = S.s, small, li = S.l[i] || 0) => {
   const line = ((SP[i].L[li] || {}).n || "").split(" ")[0],
     who = SP[i].n + (!line || ["High", "Rock", "Stone", "Infernal", "Red"].includes(line) ? "" : "-" + line);
-  return `<img class="${small ? "tiny" : ""}" decoding="sync" src="assets/species/${who.toLowerCase()}${small ? "-pixel.png" : ".webp"}?v=31" alt="">`;
+  return `<img class="${small ? "tiny" : ""}" decoding="sync" src="assets/species/${who.toLowerCase()}${small ? "-pixel.png" : ".webp"}?v=32" alt="">`;
 };
 const q = (t) =>
   `<i class="q" tabindex="0">?<i class="tip"><b>${t}</b>${GL[t]}</i></i>`;
@@ -110,13 +110,12 @@ PHONE.addEventListener("change", () => rd());
 const looking = (n) => PK[n] && S.p[PK[n]] !== S[PK[n]];
 const picker = (n, v, draw) => ({ id: "pick", t: n, v: S.p[PK[n]] == null ? "" : v, left: S.p[PK[n]] == null ? [`a ${n.toLowerCase()}`] : [], draw });
 const ROWS = {
-  Species: () => [picker("Species", spName(), sp), asks("traits", "Traits and languages", () => chOf("Species")), spells("Species")],
-  Class: () => [picker("Class", `${cls()} · Level ${S.lv}`, cl), asks("feat", "Class features", () => chOf("Class")), wilds(), spells("Class")],
+  Species: () => [picker("Species", spName(), sp), asks("traits", "Traits and languages", () => chOf("Species"))],
+  Class: () => [picker("Class", `${cls()} · Level ${S.lv}`, cl), asks("feat", "Class features", () => chOf("Class")), wilds()],
   Background: () => [
     picker("Background", BG[S.b][0], bg),
     asks("skills", "Skills", () => [...skAsk(), ...chOf("Skills")]),
     asks("extra", "Feat and tools", () => chOf("Background")),
-    spells("Background"),
     {
       id: "story",
       t: "Name and backstory",
@@ -126,6 +125,7 @@ const ROWS = {
     },
   ],
   Portrait: () => [{ id: "pic", t: "Your portrait", v: S.img ? (S.made ? "Made by you" : "Your image") : "Optional", left: [], draw: portraitStep }],
+  Spells: () => [spells("Spells")],
   Abilities: () => [
     { id: "scores", t: "Ability scores", v: spent() ? AB.map((a) => `${a} ${fin(a)}`).join(" · ") : "", left: spent() < 27 ? [many(27 - spent(), "ability point") + " to spend"] : [], draw: abl },
     asks("feats", "Level-up feats", () => chOf("Abilities")),
@@ -142,6 +142,14 @@ const need = (n) =>
     for (const k in S.p) S[k] = S.p[k];
     return rows(n).flatMap((r) => r.left);
   });
+// a hero without any spells to pick goes straight past that step
+const past = (n) =>
+  n == "Spells" && S.p.c != null &&
+  safe(() => {
+    for (const k in S.p) S[k] = S.p[k];
+    return !spOf(n).length;
+  });
+const near = (by) => ST[S.t - 1 + (past(ST[S.t - 1 + by]) ? 2 * by : by)];
 let quiet;
 const hush = () => document.querySelectorAll(".say").forEach((e) => e.classList.remove("on"));
 function tell(t, id = "say") {
@@ -161,24 +169,25 @@ function goTo(n) {
   tell(`${miss}: ${still(need(miss)).toLowerCase()}`);
 }
 function steps() {
-  const ok = ST.map((n) => !need(n).length),
+  const L = ST.filter((n) => !past(n)),
+    ok = L.map((n) => !need(n).length),
     all = ok.every(Boolean),
     // changing a finished hero: the species stays, unless something there needs an answer
     skip = !!S.edit && S.t > 1 && ok[0];
-  return `<div class="p sts"><div class="k">Character creation${PHONE.matches ? '<button class="nav" data-tav>◀ Tavern</button>' : ""}</div><div class="bar"><i style="width:${(ST.filter((_, i) => S.seen[i + 1] && ok[i] && (i < ST.length - 1 || all)).length / ST.length) * 100}%"></i></div><div class="st">${ST.map((n, i) => {
+  return `<div class="p sts"><div class="k">Character creation${PHONE.matches ? '<button class="nav" data-tav>◀ Tavern</button>' : ""}</div><div class="bar"><i style="width:${(L.filter((n, i) => S.seen[at(n)] && ok[i] && (i < L.length - 1 || all)).length / L.length) * 100}%"></i></div><div class="st">${L.map((n, i) => {
     if (skip && !i) return "";
-    const k = i + 1,
+    const k = at(n),
       seen = !!S.seen[k],
       fine = ok[i] && (n != "Summary" || all);
-    return `<button class="s ${k == S.t ? "on" : ""} ${seen && fine ? "dn" : ""} ${seen && !fine && k != S.t ? "todo" : ""}" data-st="${k}" ${seen ? "" : "disabled"} title="${!seen ? "Not there yet" : fine ? n : n == "Summary" ? "Finish the other steps to see it" : still(need(n))}"><b>${seen && !fine && k != S.t ? "!" : k - skip}</b>${n}</button>`;
+    return `<button class="s ${k == S.t ? "on" : ""} ${seen && fine ? "dn" : ""} ${seen && !fine && k != S.t ? "todo" : ""}" data-st="${k}" ${seen ? "" : "disabled"} title="${!seen ? "Not there yet" : fine ? n : n == "Summary" ? "Finish the other steps to see it" : still(need(n))}"><b>${seen && !fine && k != S.t ? "!" : i + 1 - skip}</b>${n}</button>`;
   }).join("")}</div></div>`;
 }
 // The big button: choose, then the next dropdown, then the next step
 function onward(R, r) {
   const n = ST[S.t - 1];
-  if (looking(n)) return [`Choose ${[spName(), cls(), BG[S.b][0]][S.t - 1]}`, choose];
+  if (looking(n)) return [`Choose ${{ Species: spName, Class: cls, Background: () => BG[S.b][0] }[n]()}`, choose];
   const then = (r && R[R.indexOf(r) + 1]) || R.find((x) => x != r && x.left.length),
-    label = then ? `Next: ${then.t} ▶` : `Continue to ${ST[S.t].toLowerCase()} ▶`;
+    label = then ? `Next: ${then.t} ▶` : `Continue to ${near(1).toLowerCase()} ▶`;
   const more = r && r.next && r.next();
   if (more) return ["Next choice ▶", more];
   if (r && r.left.length)
@@ -187,14 +196,14 @@ function onward(R, r) {
       $("v").classList.add("tried");
       tell(still(r.left), "say2");
     }, 1];
-  return [label, () => (then ? show(then.id) : goTo(ST[S.t]))];
+  return [label, () => (then ? show(then.id) : goTo(near(1)))];
 }
 function choose() {
   const k = PK[ST[S.t - 1]];
   S.p[k] = S[k];
   sm();
   const next = rows(ST[S.t - 1])[1];
-  next ? show(next.id) : goTo(ST[S.t]);
+  next ? show(next.id) : goTo(near(1));
 }
 // Phones: back one page, into the step before if need be
 function back() {
@@ -202,7 +211,7 @@ function back() {
     i = R.findIndex((r) => r.id == S.row);
   if (i > 0) return show(R[i - 1].id);
   if (S.edit && S.t == 2) return goTo("Summary");
-  const n = ST[S.t - 2];
+  const n = near(-1);
   to(n, rows(n).at(-1).id);
 }
 // Anywhere past the first choice there's something to lose, so ask

@@ -251,8 +251,8 @@ function hoverInfo(key, show, hint) {
   box.onmouseleave = idle;
   S[key] ? show(S[key]) : idle();
 }
-// Each step has its own spells: a class's with the class, a feat's with the feat
-const spStep = (k) => (k == "he" ? "Species" : /^mi/.test(k) ? "Background" : /^a\d/.test(k) ? "Abilities" : "Class");
+// Spells have a step of their own; those from a level-up feat are picked with the feat
+const spStep = (k) => (/^a\d/.test(k) ? "Abilities" : "Spells");
 const spOf = (n) => spFix().filter((a) => spStep(a.k) == n);
 function spells(n) {
   const L = spOf(n);

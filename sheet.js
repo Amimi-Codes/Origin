@@ -617,6 +617,10 @@ function portraitStep() {
     },
   };
 }
+// a new hero starts from the bare base, not from what the last one looked like
+try {
+  Object.keys(localStorage).forEach((k) => k.startsWith("portrait 8 ") && localStorage.removeItem(k));
+} catch {}
 // the maker in the step sends every change; only the picture beside it is redrawn
 addEventListener("message", (e) => {
   if (!$("maker") || e.source != $("maker").contentWindow || e.origin != location.origin || !isPicture(e.data?.portrait)) return;
