@@ -4,7 +4,7 @@ import sys,os
 import numpy as np
 from PIL import Image,ImageEnhance
 T,R,O=sys.argv[1:];os.makedirs(O,exist_ok=True)
-SRC=dict(Orc=62,Dragonborn=63,Tiefling=64,Aasimar=65,Human=66,Elf=67,Dwarf=68,Gnome=71)
+SRC=dict(Orc=62,Dragonborn=63,Tiefling=64,Aasimar=65,Elf=67,Gnome=71)
 CROP={n:(92,y,840) for n,y in dict(Orc=70,Human=110,Elf=100,Dwarf=110,Halfling=100,Goliath=120).items()};CROP.update(Dragonborn=(8,20,820),Tiefling=(47,55,930),Aasimar=(47,55,930),Gnome=(47,55,930)) # big hair, horns and halo: further out, a little cut off at the top
 def pixel(n,N=64):
     x,y,s=CROP[n];im=Image.open(f'{R}/{n}_cut.png').convert('RGBA').crop((x,y,x+s,y+s))
