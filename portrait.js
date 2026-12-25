@@ -32,8 +32,8 @@ const $ = (id) => document.getElementById(id),
   // gems, petals and cloth in another. Which pieces have the second kind:
   GEMS = { hairpiece: [1, 2, 3, 5, 7, 8, 9], earrings: [3, 5, 8], neckwear: [3, 4, 5, 8, 13], eyewear: [8], cover: [5, 6] },
   // the colour some clothes start in, when it is not the one they were painted in
-  WORN = { 9: "#d8cdb4", 10: "#8a4a2c", 11: "#2f4160", 12: "#7a2440", 14: "#3f6b3a", 15: "#8f3f5a", 16: "#e6dcc8", 17: "#4a2f78" },
-  COLLAR = [1, 2, 3, 4, 6, 9, 11], // clothes that also show behind the neck
+  WORN = { 9: "#d8cdb4", 10: "#8a4a2c", 11: "#2f4160", 12: "#7a2440", 13: "#3f6b3a", 14: "#8f3f5a", 15: "#e6dcc8", 16: "#4a2f78", 22: "#2f5a3c", 23: "#5a5d66", 24: "#6b1f2c", 25: "#23355c", 26: "#4a1f5c", 27: "#5f6b3a", 28: "#4f6b35" },
+  COLLAR = [1, 2, 3, 4, 6, 9, 11, 22, 23, 24, 25, 28], // clothes that also show behind the neck
   EXTRA = ["hairpiece", "earrings", "neckwear", "eyewear", "cover", "piercing"],
   // parts only some species have
   ONLY = { horns: ["Tiefling"], aura: ["Aasimar"] },
@@ -253,8 +253,8 @@ const repaint = (n, main, gem, neck) => {
           d = p.data,
           rgb = (c) => c && [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)),
           to = [rgb(main), rgb(gem)],
-          leather = n == "cloth18" || n == "cloth19", // worn over white linen
-          plate = leather || ["cloth7", "cloth20", "cloth21", "cloth22", "cover5"].includes(n), // steel and linen have no colour of their own: all but the gold and leather is the second colour
+          leather = n == "cloth17" || n == "cloth18", // worn over white linen
+          plate = leather || ["cloth7", "cloth19", "cloth20", "cloth21", "cover5"].includes(n), // steel and linen have no colour of their own: all but the gold and leather is the second colour
           leaf = n == "hairpiece3", // leaves stay green, petals and berries change
           m = new Float32Array(d.length / 4),
           sum = [0, 0],
@@ -520,8 +520,7 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
       beard: F("beard", (n) => onJaw([n], v.head, by(v.hair, on(v.hair)))),
       beads: F("beard", (n) => BOX[n + "_c"] && onJaw([n + "_c"], v.head, by("", flat))),
       piercing: F("piercing", (n) => repaint(n, v.piercingc, v.piercingc).then((a) => onLip(v, a))),
-      eyewear: F("eyewear", (n) => repaint(n, v.eyewearc, GEMS.eyewear.includes(v.eyewear) ? v.eyewearg : v.eyewearc)),
-      plume: F("eyewear", (n) => BOX[n + "_f"] && repaint(n + "_f", v.eyewearc, v.eyewearg)),
+      eyewear: F("eyewear", (n) => repaint(n, GEMS.eyewear.includes(v.eyewear) ? v.eyewearg : v.eyewearc, v.eyewearc)),
       cover: F("cover", (n) => onJaw([n], v.head, by([v.coverc, v.coverg] + "", (n) => repaint(n, v.coverc, GEMS.cover.includes(v.cover) ? v.coverg : v.coverc)))),
       top: F("top", on(v.hair)),
       back: (long || [25, 26].includes(v.top)) && ![43, 44, 46].includes(v.top) && F("top", on(mix(v.hair, "#140a10", 0.45))),
@@ -788,7 +787,6 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
   if (P.sides) root("sides", "top");
   if (P.bangs) root("bangs", "top"); // the bangs fall over the side locks
   crown(g);
-  over(g, 0.4, 8, 4, "plume");
   await inkAndWash(cv, k, cx, cy);
 }
 
