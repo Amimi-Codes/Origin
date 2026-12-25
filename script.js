@@ -32,7 +32,7 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
       p2: null,
       p1: null,
     },
-    l: { 1: 7, 4: 1, 5: 4, 9: 2 }, // the lineage picked for each species: at first the one its plain portrait shows
+    l: { 1: 7, 5: 4, 9: 2 }, // the lineage picked for each species: at first the one its plain portrait shows
     d: {},
   },
   // S.d = name and backstory: nm name, names suggestions, st style, pr pronouns,
@@ -69,7 +69,7 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
 const face = (i = S.s, small, li = S.l[i] || 0) => {
   const line = ((SP[i].L[li] || {}).n || "").split(" ")[0],
     who = SP[i].n + (!line || ["High", "Rock", "Stone", "Infernal", "Red"].includes(line) ? "" : "-" + line);
-  return `<img class="${small ? "tiny" : ""}" decoding="sync" src="assets/species/${who.toLowerCase()}${small ? "-pixel.png" : ".webp"}?v=32" alt="">`;
+  return `<img class="${small ? "tiny" : ""}" decoding="sync" src="assets/species/${who.toLowerCase()}${small ? "-pixel.png" : ".webp"}?v=33" alt="">`;
 };
 const q = (t) =>
   `<i class="q" tabindex="0">?<i class="tip"><b>${t}</b>${GL[t]}</i></i>`;

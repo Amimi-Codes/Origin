@@ -79,7 +79,7 @@ const $ = (id) => document.getElementById(id),
     Cloud: { head: 1, neck: 2, skin: "#a9b7c4", hair: "#e4e2e4", eye: "#4f9fc0", ink: "#3f66b0", iris: 1, eyes: 1, brows: 1, nose: 1, mouth: 7, top: 40, liner: 1, lips: 1, neckwear: 4, cloth: 9, clothc: "#4a6a94" },
     Fire: { skin: "#6b4a46", hair: "#d0602a", eye: "#d9a23c", ink: "#0a080a", head: 3, top: 7, beard: 4, mark: 2, neckwear: 6 },
     Frost: { skin: "#86a9c4", hair: "#e8eef2", eye: "#8fc4d6", ink: "#3a5a7a", head: 3, top: 3, sides: 4, beard: 5, neckwear: 0 },
-    Hill: { head: 2, neck: 2, skin: "#a98a68", hair: "#4a2a1e", eye: "#7a4a2a", ink: "#4e7a3e", iris: 1, eyes: 4, brows: 2, nose: 7, mouth: 6, top: 27, mark: 2, liner: 1, lips: 1, neckwear: 0, cloth: 9 },
+    Hill: { head: 2, neck: 2, skin: "#a98a68", hair: "#4a2a1e", eye: "#7a4a2a", ink: "#4e7a3e", iris: 1, eyes: 4, brows: 2, nose: 7, mouth: 6, top: 26, mark: 2, liner: 1, lips: 1, neckwear: 0, cloth: 9 },
     Storm: { head: 6, neck: 2, skin: "#6a5f96", hair: "#2c3350", eye: "#d9d9e4", ink: "#d9d9e4", iris: 7, eyes: 2, brows: 4, nose: 5, mouth: 4, top: 27, mark: 5, liner: 2, lips: 2, lipc: "#3a3048", neckwear: 5, cloth: 9, clothc: "#2f4160" },
     Abyssal: { skin: "#e0ddda", hair: "#24212a", eye: "#a8d84a", horn: "#3c3a44", horns: 4, top: 14, bangs: 0, sides: 0, mouth: 11, detail: 2, dc: "#6f6a70", blush: 0, lipc: "#5a2a38", clothc: "#7a2440" },
     Chthonic: { head: 3, neck: 4, skin: "#8f80ad", hair: "#d9d4d2", eye: "#8a68c4", white: "#e2cdb8", iris: 1, eyes: 8, brows: 7, nose: 3, horn: "#4a4048", horns: 2, top: 20, beard: 3, bangs: 0, sides: 0, mouth: 11, blush: 0, lips: 0, shadow: 0, liner: 0, neckwear: 6, clothc: "#20242c" },
@@ -119,7 +119,7 @@ const asked = new URLSearchParams(location.search),
   inOrigin = parent != window && asked.has("species");
 let kin = KIN[asked.get("species")] ? asked.get("species") : "Human";
 
-const load = (n) => (img[n] ||= new Promise((ok, no) => Object.assign(new Image(), { onload: (e) => ok(e.target), onerror: no, src: (window.PACK?.[n]) || `assets/portrait/${n}.webp?v=32` }))),
+const load = (n) => (img[n] ||= new Promise((ok, no) => Object.assign(new Image(), { onload: (e) => ok(e.target), onerror: no, src: (window.PACK?.[n]) || `assets/portrait/${n}.webp?v=33` }))),
   sheet = (w, h = w) => Object.assign(document.createElement("canvas"), { width: w, height: h });
 // painted once, then kept while it's in use
 function keep(key, f) {
@@ -783,8 +783,8 @@ const born = (wild) => {
   return v;
 };
 
-// where the maker starts: that species with everything that can be "None" taken off
-const base = () => Object.assign(born(), Object.fromEntries(Object.values(TABS).flat().filter((t) => t[2]).map(([p]) => [p, 0])));
+// where the maker starts: that species with everything that can be "None" taken off, in front of the map
+const base = () => Object.assign(born(), Object.fromEntries(Object.values(TABS).flat().filter((t) => t[2]).map(([p]) => [p, +(p == "bg")])));
 
 // one picture at a time: while a colour is dragged, only the latest one waits
 const inStep = inOrigin && asked.has("step");
