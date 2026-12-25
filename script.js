@@ -1,58 +1,4 @@
-// script.js: character art, navigation, species / background / class / ability pages
-const ch = (o, vb = "0 0 300 340") => {
-  const v = {
-      skin: "#f1c9a5",
-      hair: "#5a3a22",
-      eye: "#4a7a3a",
-      robe: "#6b4a8a",
-      ears: 0,
-      horns: 0,
-      hs: 0,
-      horn: "#3a2a2a",
-      ...o,
-    },
-    sk = v.skin;
-  let s = `<svg data-art viewBox="${vb}" xmlns="http://www.w3.org/2000/svg"><path d="M66 340Q70 230 150 222Q230 230 234 340Z" fill="${v.robe}"/><path d="M118 224Q150 266 182 224Z" fill="#0004"/><path d="M150 226V340" stroke="#0002" stroke-width="3"/>`;
-  if (v.hs == 1)
-    s += `<path d="M60 150Q58 36 150 36Q242 36 240 150L252 268Q222 286 206 240H94Q78 286 48 268Z" fill="${v.hair}"/>`;
-  if (v.hs == 3)
-    for (let a = 0; a < 9; a++)
-      s += `<circle cx="${150 + 86 * Math.cos(Math.PI * (1 + a / 8))}" cy="${140 + 80 * Math.sin(Math.PI * (1 + a / 8))}" r="24" fill="${v.hair}"/>`;
-  if (v.horns == 2)
-    s += `<path d="M96 94Q60 60 70 20Q104 44 118 86Z M204 94Q240 60 230 20Q196 44 182 86Z" fill="${v.horn}"/>`;
-  if (v.horns == 3)
-    s += `<path d="M84 104Q22 96 36 48Q74 40 74 78Q54 80 62 96Q80 100 100 90Z M216 104Q278 96 264 48Q226 40 226 78Q246 80 238 96Q220 100 200 90Z" fill="${v.horn}"/>`;
-  if (v.horns == 1)
-    s += `<path d="M104 86Q96 58 112 48Q116 70 128 82Z M196 86Q204 58 188 48Q184 70 172 82Z" fill="${v.horn}"/>`;
-  if (v.ears)
-    s += `<path d="M76 146L${v.ears == 2 ? 14 : 38} 120L80 186Z M224 146L${v.ears == 2 ? 286 : 262} 120L220 186Z" fill="${sk}"/>`;
-  else
-    s += `<circle cx="72" cy="162" r="13" fill="${sk}"/><circle cx="228" cy="162" r="13" fill="${sk}"/>`;
-  s += `<ellipse cx="150" cy="152" rx="80" ry="74" fill="${sk}"/>`;
-  if (v.scales)
-    for (let r = 0; r < 4; r++)
-      for (let c = 0; c < 7; c++)
-        s += `<circle cx="${96 + c * 18 + (r % 2) * 9}" cy="${96 + r * 18}" r="7" fill="none" stroke="#0003" stroke-width="2"/>`;
-  if (v.beard)
-    s += `<path d="M76 168Q76 276 150 296Q224 276 224 168Q204 224 150 226Q96 224 76 168Z" fill="${v.beard}"/>`;
-  if (v.snout)
-    s += `<ellipse cx="150" cy="196" rx="44" ry="28" fill="${v.snout}"/><circle cx="138" cy="190" r="3.5" fill="#0006"/><circle cx="162" cy="190" r="3.5" fill="#0006"/>`;
-  if (v.mark)
-    s += `<path d="M92 180Q104 196 96 208M208 180Q196 196 204 208M150 82V104" stroke="${v.mark}" stroke-width="5" stroke-linecap="round" fill="none"/>`;
-  for (const x of [114, 186])
-    s += `<ellipse cx="${x}" cy="150" rx="15" ry="19" fill="#231510"/><ellipse cx="${x}" cy="152" rx="11" ry="15" fill="${v.eye}"/><circle cx="${x - 4}" cy="144" r="5" fill="#fff"/><circle cx="${x + 4}" cy="158" r="2.5" fill="#fff"/>`;
-  if (!v.snout)
-    s += `<ellipse cx="94" cy="184" rx="13" ry="8" fill="#ff7a8a" opacity=".35"/><ellipse cx="206" cy="184" rx="13" ry="8" fill="#ff7a8a" opacity=".35"/><path d="M140 198Q150 208 160 198" stroke="#3a1a14" stroke-width="3" fill="none" stroke-linecap="round"/>`;
-  if (v.tusk)
-    s += `<path d="M128 200L124 184L136 198ZM172 200L176 184L164 198Z" fill="#fff"/>`;
-  if (v.hs != 2 && !v.hat)
-    s += `<path d="M70 142Q76 58 150 58Q224 58 230 142Q204 100 170 104Q150 80 128 106Q96 100 70 142Z" fill="${v.hair}"/>`;
-  if (v.halo)
-    s += `<ellipse cx="150" cy="48" rx="58" ry="13" fill="none" stroke="#ffe08a" stroke-width="8"/><ellipse cx="150" cy="48" rx="58" ry="13" fill="none" stroke="#fff6d0" stroke-width="3"/>`;
-  if (v.hat)
-    s += `<path d="M82 108Q150 -40 218 108Q150 84 82 108Z" fill="${v.hat}"/><circle cx="150" cy="-4" r="10" fill="#fff"/>`;
-  return s + "</svg>";
-};
+// script.js: portraits, navigation, species / background / class / ability pages
 const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
   // t step, row the open dropdown (null = the first unfinished one, "" = none),
   // s/c/b what the pickers show, p what has actually been chosen, seen steps
@@ -86,7 +32,7 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
       p2: null,
       p1: null,
     },
-    l: {},
+    l: { 1: 7, 4: 1, 5: 4, 9: 2 }, // the lineage picked for each species: at first the one its plain portrait shows
     d: {},
   },
   // S.d = name and backstory: nm name, names suggestions, st style, pr pronouns,
@@ -118,10 +64,12 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
     rd();
     if (PHONE.matches) scrollTo(0, 0);
   };
-const look = (i = S.s, rb) => {
-  const x = SP[i],
-    l = x.L[S.l[i] || 0];
-  return { ...x.v, ...(l ? l.v : {}), ...(rb ? { robe: rb } : {}) };
+// a portrait from assets/species. Every lineage has its own; the ones listed here use the plain one
+// small: the pixel version, for tiles. li: which lineage, -1 for the plain one
+const face = (i = S.s, small, li = S.l[i] || 0) => {
+  const line = ((SP[i].L[li] || {}).n || "").split(" ")[0],
+    who = SP[i].n + (!line || ["High", "Rock", "Stone", "Infernal", "Red"].includes(line) ? "" : "-" + line);
+  return `<img class="${small ? "tiny" : ""}" src="assets/species/${who.toLowerCase()}${small ? "-pixel.png" : ".webp"}?v=29" alt="">`;
 };
 const q = (t) =>
   `<i class="q" tabindex="0">?<i class="tip"><b>${t}</b>${GL[t]}</i></i>`;
@@ -132,43 +80,6 @@ const spName = (i = S.s) => {
     l = x.L[S.l[i] || 0];
   return l ? l.n + (/Elf|Gnome|Giant/.test(l.n) ? "" : " " + x.n) : x.n;
 };
-// The drawn characters, redrawn on a coarse grid so they match the tavern. The
-// SVG stays in place (so all its styles do too) with one small picture inside
-const PIXELS = {};
-function pixelate() {
-  document.querySelectorAll(":is(#v, #m2b) svg[data-art]:not(.page *, .pix)").forEach((e) => {
-    const key = e.outerHTML,
-      [x, y, w, h] = e.getAttribute("viewBox").split(" ").map(Number),
-      swap = () => {
-        e.classList.add("pix");
-        e.innerHTML = `<image href="${PIXELS[key]}" x="${x}" y="${y}" width="${w}" height="${h}" style="image-rendering:pixelated"/>`;
-      };
-    if (PIXELS[key]) return swap();
-    const im = new Image(),
-      cv = document.createElement("canvas"),
-      unit = w > 250 ? 4 : 5;
-    cv.width = w / unit;
-    cv.height = h / unit;
-    im.onload = () => {
-      const g = cv.getContext("2d");
-      g.drawImage(im, 0, 0, cv.width, cv.height);
-      // hard edges, and a dark outline around them
-      const d = g.getImageData(0, 0, cv.width, cv.height),
-        on = d.data.filter((_, i) => i % 4 == 3).map((a) => +(a > 110)),
-        W = cv.width;
-      on.forEach((o, i) => {
-        const edge = !o && ((i % W && on[i - 1]) || (i % W < W - 1 && on[i + 1]) || on[i - W] || on[i + W]);
-        if (edge) d.data.set([26, 14, 18, 255], i * 4);
-        else d.data[i * 4 + 3] = o * 255;
-      });
-      g.putImageData(d, 0, 0);
-      PIXELS[key] = cv.toDataURL();
-      swap();
-    };
-    im.src = "data:image/svg+xml," + encodeURIComponent(key.replace("<svg ", `<svg width="${w * 2}" height="${h * 2}" `));
-  });
-}
-["v", "m2b"].forEach((id) => new MutationObserver(pixelate).observe(document.getElementById(id), { childList: true, subtree: true }));
 // what an ability is for: shown when you point at it or tap it
 const abTip = (a) => `<div class="tip"><b>${AN2[a][0]}</b>${USE[a]}</div>`;
 const rg = (a, c) => {
@@ -176,7 +87,8 @@ const rg = (a, c) => {
   return `<div tabindex="0" class="ring ${k == 0 ? "a" : k == 1 ? "b" : ""}" style="--p:${k == 0 ? 100 : k == 1 ? 72 : 20}"><i>${a}<small>${k == 0 ? "Primary" : k == 1 ? "Support" : ""}</small></i>${abTip(a)}</div>`;
 };
 const many = (n, one, more) => `${n} more ${n == 1 ? one : more || one + "s"}`;
-const hero = () => `<div class="hero">${ch(look(S.s, S.p.c == null && S.t < 2 ? null : CL[S.c][5]))}</div>`;
+// the species' own portrait, until there's one made in the portrait step or uploaded
+const hero = () => `<div class="hero">${S.img && (S.made ? S.made == makerFor() : !looking("Species")) ? `<img src="${S.img}" alt="Your portrait">` : face()}</div>`;
 
 // ---- steps ----
 // Every step is one page of dropdowns. Each dropdown is
@@ -372,7 +284,7 @@ function sp() {
     ...grid(
       "species", "s", SP,
       (q) => [q.n, q.s, q.tr, q.L.map((z) => [z.n, z.d, z.r]), q.r],
-      (q, i) => `${ch(look(i), "40 30 220 220")}<b>${q.n}</b>`,
+      (q, i) => `${face(i, 1, -1)}<b>${q.n}</b>`,
       `<h2>${x.n}</h2><p>${x.s}</p>${x.L.length ? `<div class="k">${x.lh}</div><div class="chips">${x.L.map((q, i) => `<button class="chip ${i == li ? "on" : ""}" aria-pressed="${i == li}" data-l="${i}">${q.n}</button>`).join("")}</div>${l.d ? `<p>${l.d}</p>` : ""}` : ""}<div class="boxes">${box(spd + " ft", "Speed", "#f3c26b")}${box(x.z.replace(" or ", " / "), "Size", "#e0793a")}${box(dv ? dv + " ft" : "—", "Darkvision", "#9fe0d0")}${box(res, "Resist", "#e58fb6")}</div><ul class="tr">${[...x.tr, ...((l && l.x) || [])].map((t) => `<li><b>${t[0]}</b>${t[1] ? " · " + t[1] : ""}</li>`).join("")}</ul>`,
       () => each("[data-l]", (d) => ((S.l[S.s] = +d.l), sm())),
     ),
@@ -758,9 +670,8 @@ function exm() {
   $("m2b").innerHTML =
     `<p class="note">Pick one and every step is filled in for you. You can still go back and change anything.</p><div class="grid">${EX.map((e, i) => {
       const x = SP.find((s) => s.n == e[1]),
-        l = x.L[e[2]],
-        c = CL.find((k) => k[0] == e[4]);
-      return `<button class="tile" data-x="${i}">${ch({ ...x.v, ...(l ? l.v : {}), robe: c[5] }, "40 30 220 220")}${e[0]}<small class="note" style="display:block;padding:0 8px">${l ? l.n.replace(/ ·.*| Elf$/, "") + " " : ""}${e[1]} ${e[4]}<br>${e[5]}</small></button>`;
+        l = x.L[e[2]];
+      return `<button class="tile" data-x="${i}">${face(SP.indexOf(x), 1, e[2])}${e[0]}<small class="note" style="display:block;padding:0 8px">${l ? l.n.replace(/ ·.*| Elf$/, "") + " " : ""}${e[1]} ${e[4]}<br>${e[5]}</small></button>`;
     }).join("")}</div>`;
   document.querySelectorAll("[data-x]").forEach(
     (b) =>

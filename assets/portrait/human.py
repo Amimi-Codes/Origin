@@ -155,6 +155,10 @@ def stout(h,soft):
     if soft: # the muscles are smoothed away, the outline stays
         k=np.clip(cv2.distanceTransform((a>.5).astype(np.uint8),cv2.DIST_L2,5)/16-.4,0,1);m=blur(a,16);k*=.6;g=g*(1-k)+(blur(g*a,16)/np.maximum(m,.01)*.6+REF*.95*.4)*k
     q=lambda z:cv2.remap(z.astype(f),mx.astype(f),my,cv2.INTER_CUBIC);return q(g),q(a).clip(0,1)
+def short(h,n):
+    """gnomes: the Rounded or Sloped body on a neck as short and wide as a dwarf's; the shoulders keep their width"""
+    g,a=frame(n,h);e=lambda q:np.clip(q,0,1)**2*(3-2*np.clip(q,0,1));up=62;w=1+(.16 if n=='b_sloped' else .1)*(1-e((yy-800)/130));mx=(CX+(xx-CX)/w).astype(f)
+    my=np.where(yy>790,1280-(1280-yy)*(490-up)/490,yy+up*np.clip((yy-700)/90,0,1)).astype(f);q=lambda z:cv2.remap(z.astype(f),mx,my,cv2.INTER_CUBIC);return q(g),q(a).clip(0,1)
 def side(a,z,soft=0,far=636,start=745):
     """the outline of one side of a body, from under the jaw to where it leaves the picture: points [out from the middle, down]"""
     P=[]
@@ -178,6 +182,7 @@ def bent(im,L,power=3):
     D/=W;u=[cv2.remap(d.astype(f),xx/32,yy/32,cv2.INTER_CUBIC) for d in D];sx,sy=xx+u[0],yy+u[1];sy=np.where(u[1]>0,yy+u[1]*(1-np.clip((yy-1050)/229,0,1)**2),sy).astype(f);return [cv2.remap(i.astype(f),sx.astype(f),sy,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE) for i in im]
 def frame(n,h):
     if n in('b_stout','b_soft'): return stout(h,n=='b_soft')
+    if n in SHORT: return short(h,SHORT[n])
     g,a=body(n,h)
     if n=='b_sloped': # shoulders as high as the angular ones, with the corners rounded off
         t=body('b_angular',h)[1];g,a=bent((g,a),[pairs(side(a,z),side(t,z,24),1) for z in(-1,1)])
@@ -221,6 +226,28 @@ def hair(n,cut=1,lo=.10,hi=.42):
     a=dyed(im,lo,hi)*cut;im=im
     if n=='t_mohawk': _,L,S,_=cv2.connectedComponentsWithStats((a>.3).astype(np.uint8));a*=blur(cv2.dilate((L==1+S[1:,4].argmax()).astype(np.uint8),EL(5)),1) # no loose specks
     g=even(lum(im),a);return tone(g,np.median(g[a>.9]) if (a>.9).any() else np.median(g[a>.5]),.8),a,im,gold(im,a)
+# styles whose front edge grows out of the forehead. The others fall over it
+GROWN='t_middle t_slick t_bun t_afro t_corn k_locs t_buzz k_straight k_wavy k_curls k_braid k_pony n_crown n_space x_crew x_faux x_undercut x_smallafro x_manbun x_topknot x_puff x_puffs x_curlybob x_asym x_lob x_flow x_swept x_sleek x_crowndown x_halfbun x_halfspace x_lowbun x_highpony x_curlpony x_pigtails x_braids x_dutch'.split()
+def hairline(n,g,a,h):
+    """the front edge thins out into single hairs, so the skin shows between them"""
+    F=cv2.morphologyEx(((a<.5)&(h>.5)).astype(np.uint8),cv2.MORPH_OPEN,EL(41));_,L=cv2.connectedComponents(F);l=L[545,int(CX)]
+    if not l: return g,a
+    F=holes(L==l).astype(np.uint8);d=cv2.distanceTransform(1-F,cv2.DIST_L2,5)-cv2.distanceTransform(F,cv2.DIST_L2,5);short=n in('t_buzz','x_crew','x_faux','x_undercut')
+    # which way the hair runs: away from the face, and further in along the painted strands
+    q=blur(d,7);gx,gy=cv2.Sobel(q,cv2.CV_32F,1,0),cv2.Sobel(q,cv2.CV_32F,0,1);m=np.hypot(gx,gy)+1e-4;ux,uy=gx/m,gy/m;uy=uy-1.1*np.clip((np.abs(xx-CX)-90)/70,0,1);m=np.hypot(ux,uy)+1e-4;ux,uy=ux/m,uy/m # swept up and back at the temples
+    w=(a>.9).astype(f);e=blur(g*w,1)/np.maximum(blur(w,1),.02);ix,iy=cv2.Sobel(e,cv2.CV_32F,1,0)*w,cv2.Sobel(e,cv2.CV_32F,0,1)*w;A,B,C=(blur(v,9) for v in(ix*ix,iy*iy,ix*iy));t=.5*np.arctan2(2*C,A-B)+np.pi/2;vx,vy=np.cos(t),np.sin(t);z=np.where(vx*ux+vy*uy<0,-1,1);k=np.clip((d+6)/26,0,1)*.85*np.clip(np.hypot(A-B,2*C)/(A+B+1),0,1);ux,uy=ux*(1-k)+vx*z*k,uy*(1-k)+vy*z*k;m=np.hypot(ux,uy)+1e-4;ux,uy=(ux/m).astype(f),(uy/m).astype(f)
+    # noise, smeared along that way, is the hairs
+    R=np.random.default_rng(3);N=blur(R.normal(0,1,(1280,1280)),.5);S=N.copy();mv=lambda v,x,y:cv2.remap(v.astype(f),x,y,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
+    for z in(-1,1):
+        x,y=xx.copy(),yy.copy()
+        for i in range(4 if short else 15): x,y=x+z*1.3*mv(ux,x,y),y+z*1.3*mv(uy,x,y);S+=mv(N,x,y)
+    b=(np.abs(d)<60);o=np.argsort(np.argsort(S[b]));r=np.zeros_like(S);r[b]=o/len(o)
+    wide=np.interp(yy,(540,660),(1,.45));lo,hi=(-8*wide,22*wide) if short else (-14*wide,44*wide);t=np.clip((d+blur(R.normal(0,1,(1280,1280)),14)*160-lo)/(hi-lo),0,1);t=t*t*(3-2*t)
+    hairs=np.clip((t*2-r)/1,0,1);on=(h>.5)*np.clip((720-yy)/40,0,1)*(d<60);on=blur(on,2)*(d<60)
+    # the painter's pale rim gives way to the tone of the hair behind it, a little darker at the root
+    deep=((a>.9)&(d>hi)).astype(f);tone_=blur(g*deep,16)/np.maximum(blur(deep,16),.004);rim=1-np.clip((d-hi*.35)/(hi*.9),0,1);v=tone_*.86+(r-.5)*34;g2=g*(1-rim)+v*rim;ok=np.clip(blur(deep,16)*40,0,1);g2=g*(1-ok)+g2*ok
+    grow=np.maximum(a,np.clip((d-lo)/3,0,1)*(np.abs(d)<22)) # a few hairs reach past the old edge
+    return g*(1-on)+g2*on,a*(1-on)+grow*hairs*on
 def wispy():
     """see-through bangs, drawn hair by hair: they fan out from the crown in loose locks, longest at the temples"""
     R=np.random.default_rng(11);Z=4;ox,oy,w,h=CX-290,290,580,470;g=np.full((h*Z,w*Z),92,np.uint8);a=np.zeros_like(g);q=np.linspace(0,1,26)[:,None];hairs=[]
@@ -331,8 +358,8 @@ def casual(n):
         return out,al2
 def scar(n):
     im=load(n);s=hue(blur(im,.6))*(im[...,0]>im[...,1]+4)*((im[...,0]>=im[...,2]-6));a=np.clip((s-.05)/.12,0,1);a=blur(big(a>.4,25)*a,.8);r=blur(a,1.2);e=np.roll(np.roll(r,2,0),2,1)-np.roll(np.roll(r,-2,0),-2,1);return 128+e*70,a*.9
-NECK=['b_sloped','base','b_square','b_broad','b_angular','b_stout','b_soft']
-HAIR=dict(top='t_middle t_side t_slick t_bun t_wind t_afro t_mohawk t_corn k_locs t_buzz k_straight k_wavy k_curls k_locs k_braid k_pony'.split(),bangs='g_blunt g_curtain g_swept g_choppy g_curly g_soft'.split(),sides='s_wavy s_straight s_twin s_single'.split(),beard='be_stubble be_tash be_goatee be_short be_long be_braid'.split(),horns='o_nubs o_swept o_tall o_ram o_broken o_antler'.split())
+NECK=['b_sloped','base','b_square','b_broad','b_angular','b_stout','b_soft','b_short','b_shorts'];SHORT=dict(b_short='base',b_shorts='b_sloped')
+HAIR=dict(top='t_middle t_side t_slick t_bun t_wind t_afro t_mohawk t_corn k_locs t_buzz k_straight k_wavy k_curls k_locs k_braid k_pony x_crew x_crop n_pixie n_quiff x_undercut x_faux x_curltop x_smallafro n_bob n_shag x_shaved n_crown n_space x_manbun x_topknot x_puff x_puffs x_curlybob x_asym x_lob x_flow x_swept x_sleek x_crowndown x_halfbun x_halfspace x_lowbun x_highpony x_curlpony x_pigtails x_braids x_dutch'.split(),bangs='g_blunt g_curtain g_swept g_choppy g_curly g_soft'.split(),sides='s_wavy s_straight s_twin s_single'.split(),beard='be_stubble be_tash be_goatee be_short be_long be_braid'.split(),horns='o_nubs o_swept o_tall o_ram o_broken o_antler'.split())
 AURA=dict(v_halo=(.5,.43,900,330),v_sun=(.5,.47,800,345),v_stars=(.5,.46,930,340),v_wings=(.5,.5,1180,430),v_fire=(.5,.5,1000,420),v_circle=(.5,.5,1010,420))
 def aura(n):
     """light painted on black: the brighter, the more solid. n: middle of the picture, width and middle on the maker's page"""
@@ -361,9 +388,10 @@ def job(j):
         if p in('top','bangs','horns') and not(p=='top' and i>10): cut=cut*np.clip((1000-yy)/20,0,1)
         if n=='g_soft': g,a,im,c=wispy()
         else: g,a,im,c=hair(n,cut,*((.05,.38) if n in('be_stubble','t_buzz') else ()))
+        if n in GROWN: g,a=hairline(n,g,a,h)
         s(k,g,a)
-        if n=='k_braid': c=c*(yy>1190)
-        if n in('k_locs','k_braid','s_single','be_braid') and i!=9: s(k+'_c',im,c)
+        if n in('k_braid','x_braids','x_dutch'): c=c*(yy>1190)
+        if n in('k_locs','k_braid','x_braids','x_dutch','s_single','be_braid') and i!=9: s(k+'_c',im,c)
         if p in('bangs','sides'):
             m=a>.4;y0=np.where(m.any(0),m.argmax(0),1280).astype(f);w=m.any(0).astype(f);t=np.convolve(y0*w,np.ones(41),'same')/np.maximum(np.convolve(w,np.ones(41),'same'),1);t=np.minimum(t+8,1200);t=np.where(np.convolve(w,np.ones(41),'same')>0,t,0)
             top=y0.min();e=np.clip((yy-np.minimum(t[None],top+70))/(120 if p=='bangs' else 130),0,1);e=1-e*e*(3-2*e);s(k+'_r',np.full_like(e,255),cv2.dilate(a.astype(f),EL(5))*e)
@@ -394,12 +422,12 @@ def job(j):
         x,y,w=dict(Septum=(639,719,28),Lip=(685,785,34),Stud=(671,681,16),Bar=(772,552,34))[n];s(k,*thing('p_all',np.hypot(xx-x,yy-y)<w,lo=.08,hi=.25,least=8,gap=30),q=90)
     elif p=='cloth': s(k,*(casual(n) if n in CASUAL else garment(n,solid(load('base')))),q=90)
     return r
-PARTS=dict(eyes=[(e[0],'x') for e in shapes()],aura=[('Filigree halo','v_halo'),('Sunburst halo','v_sun'),],head=[('Head','x')],neck=list(zip(('Sloped','Rounded','Square','Broad','Angular','Stout, muscular','Stout, soft'),NECK)),
+PARTS=dict(eyes=[(e[0],'x') for e in shapes()],aura=[('Filigree halo','v_halo'),('Sunburst halo','v_sun'),],head=[('Head','x')],neck=list(zip(('Sloped','Rounded','Square','Broad','Angular','Stout, muscular','Stout, soft','Stout, rounded','Stout, sloped'),NECK)),
  ears=list(zip(('Human','Small point','Elf','Long elf','Drooping','Upswept'),'base ear_point ear_elf ear_long ear_droop ear_up'.split())),
  brows=list(zip(('Arched','Natural','Thin','Angled','Bushy','Soft','Fierce','Worried'),'f1 f2 f3 f4 f5 f6 f7 f8'.split())),
  nose=list(zip(('Straight','Upturned','Classic','Button','Narrow','Large','Broad','Flat','Hooked'),'base f1 f2 f3 f4 f5 f6 f7 f8'.split())),
  mouth=list(zip(('Calm','Soft smile','Solemn','Pout','Smirk','Warm smile','Full','Stern','Parted','Grin','Fox teeth','One fang','Upper fangs','Lower fangs','Big tusks','Demon'),'base f1 f2 f3 f4 f5 f6 f7 f8 m_smile m_fox m_one m_upper m_lower m_tusk m_demon'.split())),
- top=list(zip(('Middle part','Side sweep','Slicked back','High bun','Windswept','Afro','Mohawk','Cornrows','Locs','Buzz cut','Long straight','Long wavy','Long curls','Long locs','Side braid','Ponytail'),HAIR['top'])),
+ top=list(zip(('Middle part','Side sweep','Slicked back','High bun','Windswept','Afro','Mohawk','Cornrows','Locs','Buzz cut','Long straight','Long wavy','Long curls','Long locs','Side braid','Ponytail','Crew cut','Textured crop','Pixie cut','Quiff','Undercut','Faux hawk','Curly top fade','Short afro','Wavy bob','Shag','Shaved side','Crown braid','Space buns','Man bun','Top knot','Afro puff','Two puffs','Curly bob','Uneven bob','Long bob','Shoulder waves','Swept-back waves','Long and swept back','Crown braid, hair down','Half-up bun','Half-up space buns','Low bun','High ponytail','Curly ponytail','Pigtails','Two braids','Cornrows and braids'),HAIR['top'])),
  bangs=list(zip(('Blunt','Curtain','Side-swept','Choppy','Curly','Wispy'),HAIR['bangs'])),
  sides=list(zip(('Wavy strands','Straight locks','Twin braids','Beaded braid'),HAIR['sides'])),
  beard=list(zip(('Stubble','Moustache','Goatee','Short beard','Long beard','Braided beard'),HAIR['beard'])),

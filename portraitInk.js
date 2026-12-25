@@ -68,23 +68,28 @@ const paperFor = (N, k, cx, cy) =>
       }
     return { wash, grain, pen, cross, worn };
   })());
-function inkAndWash(cv, k, cx, cy) {
+// a big picture is done in bits, with the page free to answer clicks in between
+async function inkAndWash(cv, k, cx, cy) {
   const g = cv.getContext("2d"),
     N = cv.width,
     p = g.getImageData(0, 0, N, N),
     d = p.data,
     n = N * N,
     { wash, grain, pen, cross, worn } = paperFor(N, k, cx, cy),
-    L = new Float32Array(n);
+    L = new Float32Array(n),
+    breathe = () => N > 700 && new Promise((ok) => setTimeout(ok));
+  await breathe();
   for (let i = 0, o = 0; i < n; i++, o += 4) L[i] = d[o] * 0.3 + d[o + 1] * 0.59 + d[o + 2] * 0.11;
-  const fine = soft(L, N, N, 0.6 * k),
-    near = soft(L, N, N, 2.4 * k),
+  const fine = soft(L, N, N, 0.6 * k);
+  await breathe();
+  const near = soft(L, N, N, 2.4 * k),
     // the wide blur is made on a quarter-size copy
     Q = Math.ceil(N / 4),
     small = new Float32Array(Q * Q);
   for (let j = 0; j < Q; j++) for (let i = 0; i < Q; i++) small[j * Q + i] = near[Math.min(N - 1, j * 4 + 2) * N + Math.min(N - 1, i * 4 + 2)];
   const wide = soft(small, Q, Q, 11.5 * k);
   for (let i = 0, o = 0; i < n; i++, o += 4) {
+    if (i % (N * 300) == 0) await breathe();
     const l = Math.max(4, L[i]),
       crisp = 1 + ((l - near[i]) / (near[i] + 40)) * 0.35, // a little sharper than it was painted
       round = wide[((i / N) >> 2) * Q + ((i % N) >> 2)],

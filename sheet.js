@@ -329,7 +329,7 @@ function sheet() {
     picks = (cls() == "Druid" && S.lv >= 2) || ["inv", "meta", "man"].some((id) => O(id).length),
     longer = groups.flatMap(([, r]) => r).map(([n, t]) => `<p class="fe"><b>${n}${dots(U[n] || 0)}.</b> ${boldDice(t)}</p>`).join("");
   freshPortrait();
-  const picture = S.img ? `<img src="${S.img}" alt="Portrait of ${esc(d.nm) || "your hero"}">` : S.blank ? "<i>Draw your hero</i>" : ch(look(S.s, c[5]), "30 -10 240 262");
+  const picture = S.img ? `<img src="${S.img}" alt="Portrait of ${esc(d.nm) || "your hero"}">` : S.blank ? "<i>Draw your hero</i>" : face();
   const p1 = `<div class="in1"><header class="top"><div><p class="kick1">Origin · 2024 rules · Page 1/<u class="tot"></u></p><h1>${who}</h1><p class="sub1">Level ${S.lv} · ${BG[S.b][0]} background${sub() ? " · " + sub() : ""}</p><p class="nm1">Hero name: <b>${esc(d.nm) || "________________"}</b> &nbsp; Player: <b>${esc(d.pl) || "____________"}</b></p></div><div class="pic">${picture}</div></header>
 <div class="six1">${AB.map((a) => `<div class="cbx"><h3>${a}</h3><strong>${sg(md(a))}</strong><span>score ${fin(a)}</span></div>`).join("")}</div>
 <div class="cols"><div><div class="tri">${[[acOf(kit), "Armor Class"], [sg(initiative()), "Initiative"], [speed(), "Speed (ft)"]].map((b) => `<div class="cbx"><strong>${b[0]}</strong><span>${b[1]}</span></div>`).join("")}</div>
@@ -604,7 +604,7 @@ const keepPortrait = (im) => Object.assign(S, { img: im, made: makerFor(), blank
 // a portrait made for one species isn't used for another
 const freshPortrait = () => S.img && S.made && S.made != makerFor() && ((S.img = null), (S.made = false));
 const onSheet = () =>
-  `<div class="k">On your sheet</div>${S.img ? `<img src="${S.img}" alt="Your portrait">` : ch(look(S.s, CL[S.c][5]), "30 -10 240 262")}<p class="note">${S.img ? "Changes are kept as you go." : "This step is optional. Change anything in the maker to use it, or continue with the Origin art."}</p>${S.img ? '<button class="nav" id="noart">Use the Origin art instead</button>' : ""}`;
+  `<div class="k">On your sheet</div>${S.img ? `<img src="${S.img}" alt="Your portrait">` : face()}<p class="note">${S.img ? "Changes are kept as you go." : "This step is optional. Change anything in the maker to use it, or continue with this one."}</p>${S.img ? '<button class="nav" id="noart">Use the Origin art instead</button>' : ""}`;
 function portraitStep() {
   freshPortrait();
   const side = `<div class="p onsh" id="onsh">${onSheet()}</div>`;

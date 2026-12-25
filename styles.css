@@ -158,21 +158,13 @@ h2 {
   );
   filter: blur(10px);
 }
-.hero svg {
+.hero img {
   position: relative;
   width: min(380px, 92%);
-  filter: drop-shadow(0 10px 0 #0005);
-  animation: fl 5s ease-in-out infinite;
-}
-@keyframes fl {
-  50% {
-    transform: translateY(-8px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero svg {
-    animation: none;
-  }
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 3px solid var(--g);
+  box-shadow: 0 0 0 3px #1a0e12, 0 10px 0 #0005;
 }
 .boxes {
   display: grid;
@@ -368,7 +360,7 @@ h2 {
   font: 800 13px Nunito;
   overflow: hidden;
 }
-.tile svg {
+.tile img {
   width: 100%;
   aspect-ratio: 1;
   display: block;
@@ -882,7 +874,6 @@ button:focus-visible {
   width: 170px;
   margin: 0 auto;
 }
-.face svg,
 .face img {
   display: block;
   width: 100%;
@@ -1071,7 +1062,7 @@ button:focus-visible {
   .hero {
     min-height: 0;
   }
-  .hero svg {
+  .hero img {
     height: 100%;
     max-height: 430px;
   }
@@ -1308,7 +1299,7 @@ button:focus-visible {
     gap: 10px;
     margin-top: 8px;
   }
-  .sheet .tile svg {
+  .sheet .tile img {
     aspect-ratio: 1.2;
   }
   .lrs {
@@ -1515,8 +1506,7 @@ button:focus-visible {
   display: grid;
   place-items: center;
 }
-.pic img,
-.pic svg {
+.pic img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -2172,7 +2162,11 @@ button:focus-visible {
   padding: 0 0 5px;
   overflow: hidden;
 }
-.faces .ci svg {
+img.tiny {
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+.faces .ci img {
   display: block;
   width: 100%;
   height: 64px;
@@ -2468,7 +2462,7 @@ button:focus-visible {
   .col > .hero {
     flex: 1;
   }
-  .col > .hero svg {
+  .col > .hero img {
     width: 100%;
   }
   .det {
@@ -2654,7 +2648,7 @@ button:focus-visible {
     order: 0;
     min-height: 0;
   }
-  .hero svg {
+  .hero img {
     width: auto;
     height: 150px;
   }
@@ -2702,7 +2696,7 @@ button:focus-visible {
   .pick .ci b {
     font-size: 10.5px;
   }
-  .pick .faces .ci svg {
+  .pick .faces .ci img {
     height: 48px;
   }
   .pick .faces .ci b {
@@ -3564,7 +3558,7 @@ select.in {
   justify-items: center;
   text-align: center;
 }
-.onsh :is(img, svg) {
+.onsh img {
   width: min(100%, 230px);
   aspect-ratio: 1;
   border: 2px solid var(--g);
