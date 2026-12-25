@@ -1,10 +1,9 @@
 # the species portraits: the pictures themselves, and small pixel versions of them for the tiles
-# python3 pix.py <finished pictures> <renders> <where to>
+# python3 make.py <renders from the maker: Name.png, and Name_cut.png without a background> <where to>
 import sys,os
 import numpy as np
 from PIL import Image,ImageEnhance
-T,R,O=sys.argv[1:];os.makedirs(O,exist_ok=True)
-SRC=dict(Orc=62,Dragonborn=63,Tiefling=64,Aasimar=65,Gnome=71,**{'Goliath-Hill':75})
+R,O=sys.argv[1:];os.makedirs(O,exist_ok=True)
 CROP={n:(92,y,840) for n,y in dict(Orc=70,Human=110,Elf=100,Dwarf=110,Halfling=100,Goliath=120).items()};CROP.update(Dragonborn=(8,20,820),Tiefling=(47,55,930),Aasimar=(47,55,930),Gnome=(47,55,930)) # big hair, horns and halo: further out, a little cut off at the top
 def pixel(n,N=64):
     x,y,s=CROP[n];im=Image.open(f'{R}/{n}_cut.png').convert('RGBA').crop((x,y,x+s,y+s))
@@ -21,4 +20,4 @@ for f in os.listdir(R):
     if f.endswith('_cut.png'): n=f[:-8];CROP.setdefault(n,CROP.get(n.split('-')[0]));pixel(n)
 for f in os.listdir(R):
     if f.endswith('_cut.png'): continue
-    n=f[:-4];im=Image.open(f'{T}/t{SRC[n]}.webp' if n in SRC else f'{R}/{f}').convert('RGB').resize((900,900),Image.LANCZOS);im.save(f'{O}/{n.lower()}.webp',quality=84,method=6)
+    n=f[:-4];im=Image.open(f'{R}/{f}').convert('RGB').resize((900,900),Image.LANCZOS);im.save(f'{O}/{n.lower()}.webp',quality=84,method=6)

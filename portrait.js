@@ -49,9 +49,9 @@ const $ = (id) => document.getElementById(id),
     Human: { ears: [1, 2], skin: [3, 0, 1, 2, 4, 5, 6, 7, 8] },
     Elf: { beards: 0, ears: [3, 4, 6, 5], skin: [1, 0, 2, 4, 5, 6], head: [1, 4, 5, 6], eyes: [2, 1, 5, 9], brows: [1, 2, 3, 4], nose: [5, 1, 2, 3], mouth: [1, 2, 3, 4, 9], neck: [1, 5, 2] },
     Drow: { beards: 0, ears: [4, 3, 6, 5], skin: [15, 16, 17, 24], head: [6, 1, 4, 5], eyes: [5, 2, 8, 11], brows: [4, 1, 7], hair: [8, 7, 9], eye: [8, 9, 7], nose: [5, 1, 9], mouth: [3, 5, 1, 8], neck: [1, 5, 2] },
-    Dwarf: { beards: 0.85, ears: [1, 2], head: [3, 2], skin: [2, 1, 3, 4, 6], hair: [4, 2, 3, 5, 9], nose: [6, 7, 9], brows: [5, 2], neck: [6, 7, 13], mouth: [1, 6, 8] },
+    Dwarf: { beards: 0.85, ears: [1, 2], head: [3, 2], skin: [2, 1, 3, 4, 6], hair: [4, 2, 3, 5, 9], nose: [6, 7, 9], brows: [5, 2], neck: [6, 7], mouth: [1, 6, 8] },
     Halfling: { beards: 0, ears: [2, 1], head: [2, 5], skin: [2, 1, 3, 5, 6], nose: [4, 2], eyes: [9, 4, 1], brows: [6, 2], mouth: [2, 6, 10], neck: [1, 2] },
-    Gnome: { ears: [3, 6, 2, 1], head: [2, 5], skin: [1, 2, 3, 5], nose: [6, 4], eyes: [4, 10, 12], brows: [5, 6], hair: [8, 4, 12, 13, 15], mouth: [6, 2, 10], neck: [8, 9, 14] },
+    Gnome: { ears: [3, 6, 2, 1], head: [2, 5], skin: [1, 2, 3, 5], nose: [6, 4], eyes: [4, 10, 12], brows: [5, 6], hair: [8, 4, 12, 13, 15], mouth: [6, 2, 10], neck: [8, 9] },
     Goliath: { ears: [1], head: [3, 4], skin: [13, 14, 9, 23], nose: [7, 8, 1], brows: [7, 2], eyes: [11, 3, 1], mouth: [8, 1, 3], neck: [4, 3], ink: [1, 0] },
     Orc: { ears: [2, 3], head: [3, 4], skin: [11, 10, 12, 13], nose: [8, 7], brows: [7, 5], eyes: [11, 3, 8], hair: [0, 1, 9], mouth: [15, 14], neck: [4, 3], ink: [1, 2, 3] },
     // two more for the 2014 rules
@@ -302,16 +302,25 @@ const repaint = (n, main, gem, neck) => {
         return { ...a, i: o };
       });
 };
-// Face shapes: the skull never changes, only the jaw below the ears.
-// [width at the corner of the jaw, width at the chin, longer by]
-const SHAPE = [, [0.985, 1.04, 3], [1.05, 1.3, -10], [1.09, 1.36, 0], [0.98, 1.08, 34], [0.94, 1.12, 2], [0.915, 1.06, 14]],
-  EAR = 549,
-  CHIN = 703;
-// Soft faces, from 7 on: smooth cheeks, and a jaw that is one curve from the cheekbone to the chin, with no corner.
-// [how far the cheek runs down before it turns in, how broad the chin is, longer by]
-const SOFT = 7,
-  CURVE = [[100, 60, 2], [96, 34, 6], [92, 48, -14], [108, 76, -20]],
-  TIP = 709.5,
+const EAR = 549,
+  EYES = 486, // just below them
+  TIP = 709.5; // the painted chin
+// Face shapes: the skull never changes, only what is below the ears. Each jaw is one curve from the cheekbone to
+// the chin, pulled towards these points [half width, height]; a point given twice pulls harder. Then: longer by
+const SHAPE = [
+    ,
+    [[[128, 640], [80, TIP]], 2], // oval
+    [[[127, 668], [84, TIP]], -20], // round
+    [[[137, 606], [139, 664], [100, 702], [52, TIP]], 0], // square
+    [[[133, 606], [128, 662], [92, 702], [46, TIP]], 32], // long
+    [[[127, 634], [38, TIP]], 8], // heart
+    [[[132, 604], [98, 668], [58, 704], [40, TIP]], 14], // diamond
+    [[[127, 649], [60, TIP]], 2], // the soft ones have smooth cheeks
+    [[[128, 645], [34, TIP]], 6],
+    [[[129, 641], [48, TIP]], -14],
+    [[[126, 657], [76, TIP]], -20],
+  ],
+  SOFT = 7,
   // half the width of the painted face, every 7 pixels from the ears down, and then along the chin
   OUTLINE = [145.3, 143.8, 142.5, 141.1, 139.8, 138.4, 137.1, 135.6, 133.5, 131, 128.1, 124.6, 119.9, 114, 107.9, 100.3, 93.2].map((w, i) => [w, EAR + 7 * i]).concat([[80.5, 672.2], [70.5, 680.0], [60.5, 687.8], [50.5, 695.6], [42.5, 701.0], [36.5, 703.8], [30.5, 706.0], [24.5, 707.6], [18.5, 708.4], [12.5, 709.0], [6.5, 709.3], [0.5, 709.5], [0, 709.5]]);
 // an outline is a list of [half width, height]: read the one (i) where the other is v
@@ -321,56 +330,51 @@ const read = (line, i, v) => {
     j = 1 - i;
   return p[j] == q[j] ? q[i] : p[i] + ((q[i] - p[i]) * (v - p[j])) / (q[j] - p[j]);
 };
-function softJaw(from, shape, hangs) {
-  const [run, chin, more] = CURVE[shape - SOFT],
-    line = Array.from({ length: 81 }, (_, i) => {
-      const t = i / 80,
-        [a, b, c] = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t)];
-      return [a * OUTLINE[0][0] + b * (OUTLINE[0][0] - run * 0.18) + c * chin, a * EAR + b * (EAR + run) + (c + t ** 3) * TIP];
-    }),
-    [across, down, o] = [sheet(1024), sheet(1024), sheet(1024)],
-    [g, d, l] = [across, down, o].map((c) => c.getContext("2d")),
+const ease = (t) => ((t = Math.min(1, Math.max(0, t))), t * t * (3 - 2 * t));
+const curve = (p, t) => (p.length < 2 ? p[0] : curve(p.slice(1).map((q, i) => [0, 1].map((j) => p[i][j] + (q[j] - p[i][j]) * t)), t));
+function jaw(from, shape, hangs) {
+  const points = [OUTLINE[0], ...SHAPE[shape][0], [0, TIP]],
+    line = Array.from({ length: 81 }, (_, i) => curve(points, i / 80)),
+    [across, o] = [sheet(1024), sheet(1024)],
+    [g, d] = [across, o].map((c) => c.getContext("2d")),
     turn = hangs ? 600 : 660, // above it the outline is steep, and every row is made narrower; below it every column is moved
     wide = (y) => read(line, 0, y) / read(OUTLINE, 0, y),
     last = wide(turn);
-  for (let y = 0; y < 1024; y++) {
-    const k = y < EAR ? 1 : y < turn ? wide(y) : last + (1 - last) * ease((y - TIP) / 110);
+  // only what moves is drawn again
+  const low = Math.ceil(TIP + 110),
+    top = 612, // under the mouth
+    edge = Math.ceil(read(line, 0, turn));
+  g.drawImage(from, 0, 0);
+  g.clearRect(0, EAR, 1024, low - EAR);
+  for (let y = EAR; y < low; y++) {
+    const k = y < turn ? wide(y) : last + (1 - last) * ease((y - TIP) / 110);
     g.drawImage(from, 0, y, 1024, 1, CX - CX * k, y, 1024 * k, 1);
   }
-  const top = 612, // under the mouth
-    edge = read(line, 0, turn);
-  for (let x = 0; x < 1024; x++) {
+  if (hangs) return across;
+  d.drawImage(across, 0, 0);
+  d.clearRect(CX - edge, top, 2 * edge, 1024 - top);
+  for (let x = CX - edge; x < CX + edge; x++) {
     const u = Math.abs(x + 0.5 - CX),
-      by = hangs || u >= edge ? 0 : read(line, 1, u) - read(OUTLINE, 1, u / last),
-      foot = u >= edge ? turn : read(OUTLINE, 1, u / last);
-    d.drawImage(across, x, 0, 1, top, x, 0, 1, top);
+      foot = read(OUTLINE, 1, u / last),
+      by = read(line, 1, u) - foot;
     d.drawImage(across, x, top, 1, foot - top, x, top, 1, foot - top + by);
     d.drawImage(across, x, foot, 1, 1024 - foot, x, foot + by, 1, 1024 - foot);
   }
-  l.drawImage(down, 0, 0, 1024, EAR, 0, 0, 1024, EAR);
-  l.drawImage(down, 0, EAR, 1024, TIP - EAR, 0, EAR, 1024, TIP - EAR + more);
-  l.drawImage(down, 0, TIP, 1024, 1024 - TIP, 0, TIP + more, 1024, 1024 - TIP);
   return o;
 }
-const ease = (t) => ((t = Math.min(1, Math.max(0, t))), t * t * (3 - 2 * t));
-function jaw(from, shape, hangs) {
-  if (shape >= SOFT) return softJaw(from, shape, hangs);
-  const [a, chin, more] = SHAPE[shape],
-    b = hangs ? a : chin, // loose cloth falls straight from the cheeks
-   
-    long = sheet(1024),
-    o = sheet(1024),
-    [l, g] = [long.getContext("2d"), o.getContext("2d")],
-    end = CHIN + more;
-  l.drawImage(from, 0, EAR, 1024, CHIN - EAR, 0, EAR, 1024, end - EAR);
-  l.drawImage(from, 0, CHIN, 1024, 1024 - CHIN, 0, end, 1024, 1024 - CHIN);
-  g.drawImage(from, 0, 0, 1024, EAR, 0, 0, 1024, EAR);
-  for (let y = EAR; y < 1024; y++) {
-    const t = (y - EAR) / (end - EAR),
-      k = 1 + (a - 1) * ease(t / 0.5) + (b - a) * ease((t - 0.45) / 0.5) + (1 - b) * ease((t - 1.05) / 0.7);
-    g.drawImage(long, 0, y, 1024, 1, CX - CX * k, y, 1024 * k, 1);
-  }
-  return o;
+const lower = (y, shape) => (y < EYES || !shape ? y : EYES + ((y - EYES) * (TIP - EYES + SHAPE[shape][1])) / (TIP - EYES)); // where a place on the face ends up
+// A longer or shorter face: nose, mouth and all that is worn there move with the chin
+function lengthen(a, shape) {
+  if (!a || !shape || !SHAPE[shape][1]) return a;
+  const o = sheet(1024),
+    g = o.getContext("2d"),
+    page = sheet(1024),
+    more = SHAPE[shape][1];
+  page.getContext("2d").drawImage(a.i, a.x, a.y);
+  g.drawImage(page, 0, 0, 1024, EYES, 0, 0, 1024, EYES);
+  g.drawImage(page, 0, EYES, 1024, TIP - EYES, 0, EYES, 1024, TIP - EYES + more);
+  g.drawImage(page, 0, TIP, 1024, 1024 - TIP, 0, TIP + more, 1024, 1024 - TIP);
+  return { ...a, i: o, x: 0, y: 0 };
 }
 // parts that sit on the jaw, on a page of their own
 const onJaw = (names, shape, how) =>
@@ -381,7 +385,7 @@ const onJaw = (names, shape, how) =>
       const a = await how(n);
       g.drawImage(a.i, a.x, a.y);
     }
-    return { i: jaw(c, shape, names[0] == "cover6"), x: 0, y: 0 };
+    return lengthen({ i: jaw(c, shape, names[0] == "cover6"), x: 0, y: 0 }, shape);
   });
 const by = (key, f) => Object.assign(f, { key });
 // Skin with everything painted into it: details, tattoos and scars go under the light and shade
@@ -416,7 +420,7 @@ const skinned = (v, grey, shape) => {
     g.fillRect(0, 0, 1024, 1024);
     g.drawImage(shape ? jaw(marks, shape) : marks, 0, 0);
     shade(g, face);
-    return { i: o, x: 0, y: 0 };
+    return lengthen({ i: o, x: 0, y: 0 }, shape);
   });
 };
 // A necklace, bent so that both ends meet the sides of this neck. The pendant keeps its shape.
@@ -562,6 +566,7 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
     F = (part, how) => !v.dragon && L(part, how),
     on = (c) => (n) => tint(n, c),
     own = (n) => BOX[n] && flat(n), // the colours it was painted in
+    fall = (a) => lengthen(a, v.head),
     long = (v.top > 10 && v.top < 17) || v.top > 33, // long or tied hair: behind the ears
     jobs = {
       map: v.bg == 1 && load("map"),
@@ -571,15 +576,15 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
       neckwear: L("neckwear", () => hang(v)),
       dragon: v.dragon && dragonborn(v),
       face: !v.dragon && skinned(v, [v.head < SOFT ? "head1" : "head2", "nose" + v.nose, ...(v.noEyes ? [] : ["eyes" + v.eyes]), ...(v.noMouth ? [] : ["mouth" + v.mouth])], v.head),
-      lips: !v.noMouth && BOX[`mouth${v.mouth}_l`] && F("mouth", (n) => tint(n + "_l", !v.lips ? natural(v, "lip") : v.lips == 1 ? mix(natural(v, "lip"), v.lipc, 0.5) : v.lipc)),
-      teeth: !v.noMouth && F("mouth", (n) => own(n + "_t")),
+      lips: !v.noMouth && BOX[`mouth${v.mouth}_l`] && F("mouth", (n) => tint(n + "_l", !v.lips ? natural(v, "lip") : v.lips == 1 ? mix(natural(v, "lip"), v.lipc, 0.5) : v.lipc).then(fall)),
+      teeth: !v.noMouth && F("mouth", (n) => own(n + "_t")?.then(fall)),
       ears: F("ears", on(v.skin)),
       earrings: F("earrings", (n) => repaint(n, v.earringsc, v.earringsg)),
       white: F("eyes", (n) => flat(n + "_w")),
       brows: F("brows", on(v.hair)),
       beard: F("beard", (n) => onJaw([n], v.head, by(v.hair, on(v.hair)))),
       beads: F("beard", (n) => BOX[n + "_c"] && onJaw([n + "_c"], v.head, by("", flat))),
-      piercing: F("piercing", (n) => repaint(n, v.piercingc, v.piercingc).then((a) => onLip(v, a))),
+      piercing: F("piercing", (n) => repaint(n, v.piercingc, v.piercingc).then((a) => fall(onLip(v, a)))),
       eyewear: F("eyewear", (n) => repaint(n, ...((c) => [GEMS.eyewear.includes(v.eyewear) ? v.eyewearg : c, c])(v.eyewearc || (v.eyewear == 7 ? "#f6f3ec" : "")))),
       cover: F("cover", (n) => onJaw([n], v.head, by([v.coverc, v.coverg] + "", (n) => repaint(n, v.coverc, GEMS.cover.includes(v.cover) ? v.coverg : v.coverc)))),
       top: F("top", on(v.hair)),
@@ -936,7 +941,7 @@ function set(v, keepPast) {
 const DONE = new Map(), // small pictures already drawn
   BARE = Object.fromEntries(["top", "bangs", "sides", "beard", "eyewear", "cover", "hairpiece", "earrings", "piercing", "neckwear", "cloth", "aura", "detail", "mark", "scar", "shadow", "liner", "lips", "blush", "dcrest", "dbrow", "dcheek", "dchin", "dmark", "dscar"].map((p) => [p, 0])),
   // which numbers of a part this species can pick, or none
-  choices = (p) => (kin == "Dragonborn" ? !SCALED.includes(p) : GROWN.includes(p) || (ONLY[p] && !ONLY[p].includes(kin))) ? [] : p == "ears" || (p == "neck" && ["Dwarf", "Gnome"].includes(kin)) ? KIN[kin][p] : p == "neck" ? [1, 2, 3, 4, 5, 10, 11, 12] : PARTS[p].map((n, i) => n && i + 1).filter(Boolean); // a part that was taken away leaves its number behind, so saved portraits still fit
+  choices = (p) => (kin == "Dragonborn" ? !SCALED.includes(p) : GROWN.includes(p) || (ONLY[p] && !ONLY[p].includes(kin))) ? [] : p == "ears" || (p == "neck" && ["Dwarf", "Gnome"].includes(kin)) ? KIN[kin][p] : p == "neck" ? [1, 2, 3, 4, 5, 10] : PARTS[p].map((n, i) => n && i + 1).filter(Boolean); // a part that was taken away leaves its number behind, so saved portraits still fit
 // the hairstyles, by length and by how they're worn
 const SORTS = { top: { Short: [10, 17, 18, 19, 5, 2, 20, 21, 22, 23, 24, 7], Medium: [3, 1, 25, 26, 35, 36, 37, 38, 34, 6], Long: [11, 12, 13, 39, 27], "Buns and ponytails": [30, 31, 4, 43, 41, 42, 29, 16, 44, 45, 46, 32, 33], "Braids and locs": [15, 47, 28, 40, 8, 48, 9, 14] } };
 const unfolded = {}; // which of those are open; to begin with, only the one with this hairstyle
