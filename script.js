@@ -76,7 +76,7 @@ const face = (i = S.s, small, li = S.l[i] || 0) => {
   const row = SP[i].L[li] || {},
     line = row.pic ?? (row.n || "").split(" ")[0],
     who = SP[i].n + (!line || ["High", "Rock", "Stone", "Infernal", "Red"].includes(line) ? "" : "-" + line);
-  return `<img class="${small ? "tiny" : ""}" decoding="sync" src="assets/species/${who.toLowerCase()}${small ? "-pixel.png" : ".webp"}?v=35" alt="">`;
+  return `<img class="${small ? "tiny" : ""}" decoding="sync" src="assets/species/${who.toLowerCase()}${small ? "-pixel.png" : ".webp"}?v=36" alt="">`;
 };
 const q = (t) =>
   `<i class="q" tabindex="0">?<i class="tip"><b>${t}</b>${GL[t]}</i></i>`;

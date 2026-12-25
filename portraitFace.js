@@ -85,7 +85,7 @@ function makeup(c, v) {
     lid = (more, side = 0) => crescent(c, lift(a, 0, -1), lift(up, 0, 0), lift(b, 3 + side, -2 - side * 0.7), fold + more);
   if (v.blush) {
     const col = v.blushc || mix(v.skin, "#e0303c", 0.5),
-      at = (x, y, rx, ry, turn, al, blur) => airbrush(c, rgba(col, al), blur, () => oval(c, x, y, rx, ry, turn));
+      at = (x, y, rx, ry, turn, al, blur) => airbrush(c, rgba(col, al), blur, () => oval(c, x, lower(y, v.head), rx, ry, turn));
     for (const z of [-1, 1]) {
       if (v.blush == 1) at(512 + z * 97, 553, 30, 13, z * -0.4, 0.5, 15);
       if (v.blush == 2) at(512 + z * 72, 510, 40, 11, z * -0.1, 0.45, 13);

@@ -22,7 +22,7 @@ const $ = (id) => document.getElementById(id),
   },
   // [part, heading, can be left off, colour, crop: x, y, size]
   TABS = {
-    Base: [["head", "Face shape", 0, "skin", 252, 205, 520], ["dragon", "Head shape", 0, "skin", 90, 60, 900], ["dsnout", "Snout", 0, "", 400, 270, 440], ["djaw", "Jaw", 0, "", 360, 300, 440], ["deye", "Eyes", 0, "eye", 500, 330, 150], ["dhorns", "Horns", 1, "horn", 0, 0, 800], ["dcrest", "Crest", 1, "dcrestc", 120, 10, 700], ["dbrow", "Nose and brow", 1, "", 380, 200, 440], ["dcheek", "Cheeks", 1, "dcheekc", 160, 200, 600], ["dchin", "Chin", 1, "dchinc", 380, 400, 480], ["neck", "Neck and shoulders", 0, "", 80, 180, 844], ["ears", "Ears", 0, "", 220, 295, 300], ["eyes", "Eyes", 0, "", 357, 380, 155], ["iris", "Pupils and eye colour", 0, "eye", 545, 410, 90], ["brows", "Eyebrows", 1, "", 352, 300, 320], ["nose", "Nose", 0, "", 422, 440, 180], ["mouth", "Mouth, fangs and tusks", 0, "", 397, 495, 230], ["horns", "Horns", 1, "horn", 192, 0, 640], ["aura", "Halo", 1, "aurac", 0, 0, 1024]],
+    Base: [["head", "Face shape", 0, "skin", 252, 205, 520], ["dragon", "Head shape", 0, "skin", 90, 60, 900], ["dsnout", "Snout", 0, "", 400, 270, 440], ["djaw", "Jaw", 0, "", 360, 300, 440], ["deye", "Eyes", 0, "eye", 500, 330, 150], ["dhorns", "Horns", 1, "horn", 0, 0, 800], ["dcrest", "Crest", 1, "dcrestc", 120, 10, 700], ["dbrow", "Nose and brow", 1, "", 380, 200, 440], ["dcheek", "Cheeks", 1, "dcheekc", 160, 200, 600], ["dchin", "Chin", 1, "dchinc", 380, 400, 480], ["neck", "Neck and shoulders", 0, "", 80, 180, 844], ["ears", "Ears", 0, "", 220, 295, 300], ["iris", "Pupils and eye colour", 0, "eye", 545, 410, 90], ["eyes", "Eyes", 0, "", 357, 380, 155], ["brows", "Eyebrows", 1, "", 352, 300, 320], ["nose", "Nose", 0, "", 422, 440, 180], ["mouth", "Mouth", 0, "", 397, 495, 230], ["horns", "Horns", 1, "horn", 192, 0, 640], ["aura", "Halo", 1, "aurac", 0, 0, 1024]],
     Hair: [["top", "Hairstyle", 1, "hair", 62, 0, 900], ["bangs", "Bangs", 1, "", 302, 180, 420], ["sides", "Side locks and braids", 1, "", 172, 200, 680], ["beard", "Facial hair", 1, "", 242, 360, 540]],
     Cosmetics: [["shadow", "Eyeshadow", 1, "shadowc", 357, 380, 155], ["liner", "Eyeliner", 1, "linerc", 357, 380, 155], ["blush", "Blush and contour", 1, "blushc", 312, 330, 400], ["lips", "Lipstick", 1, "lipc", 422, 520, 180], ["detail", "Skin details", 1, "dc", 292, 240, 440], ["mark", "Markings", 1, "ink", 292, 240, 440], ["scar", "Scars", 1, "", 312, 280, 400], ["dmark", "Scale markings", 1, "dmarkc", 160, 130, 720], ["dscar", "Scars", 1, "", 330, 270, 560]],
     Extras: [["hairpiece", "Hair pieces", 1, "hairpiecec", 252, 20, 520], ["earrings", "Earrings", 1, "earringsc", 272, 440, 250], ["neckwear", "Necklaces", 1, "neckwearc", 212, 424, 600], ["eyewear", "Eyewear", 1, "eyewearc", 322, 280, 380], ["cover", "Mouth coverings", 1, "coverc", 312, 420, 400], ["piercing", "Piercings", 1, "piercingc", 417, 375, 280]],
@@ -32,8 +32,8 @@ const $ = (id) => document.getElementById(id),
   // gems, petals and cloth in another. Which pieces have the second kind:
   GEMS = { hairpiece: [1, 2, 3, 5, 7, 8, 9], earrings: [3, 5, 8], neckwear: [3, 4, 5, 8, 13], eyewear: [8], cover: [5, 6] },
   // the colour some clothes start in, when it is not the one they were painted in
-  WORN = { 9: "#d8cdb4", 10: "#8a4a2c", 11: "#2f4160" },
-  COLLAR = [1, 2, 3, 4, 6, 9, 11], // clothes that also show behind the neck
+  WORN = { 9: "#d8cdb4", 10: "#8a4a2c", 11: "#2f4160", 12: "#3f6b3a", 13: "#8f3f5a", 14: "#e6dcc8", 15: "#4a2f78", 21: "#2f5a3c", 22: "#5a5d66", 23: "#6b1f2c", 24: "#23355c", 25: "#4a1f5c", 26: "#5f6b3a" },
+  COLLAR = [1, 2, 3, 4, 6, 9, 11, 21, 22, 23, 24, 25, 26], // clothes that also show behind the neck
   EXTRA = ["hairpiece", "earrings", "neckwear", "eyewear", "cover", "piercing"],
   // parts only some species have
   ONLY = { horns: ["Tiefling"], aura: ["Aasimar"] },
@@ -126,7 +126,7 @@ const asked = new URLSearchParams(location.search),
   inOrigin = parent != window && asked.has("species");
 let kin = KIN[asked.get("species")] ? asked.get("species") : "Human";
 
-const load = (n) => (img[n] ||= new Promise((ok, no) => Object.assign(new Image(), { onload: (e) => ok(e.target), onerror: no, src: (window.PACK?.[n]) || `assets/portrait/${n}.webp?v=35` }))),
+const load = (n) => (img[n] ||= new Promise((ok, no) => Object.assign(new Image(), { onload: (e) => ok(e.target), onerror: no, src: (window.PACK?.[n]) || `assets/portrait/${n}.webp?v=36` }))),
   sheet = (w, h = w) => Object.assign(document.createElement("canvas"), { width: w, height: h });
 // painted once, then kept while it's in use
 function keep(key, f) {
@@ -187,13 +187,14 @@ const dye = (n, c) =>
   });
 // Clothes cut to a body: they're painted on the Rounded one, and moved with the outline of the neck and
 // shoulders. CUT has points on this body's outline and the same places on the Rounded one.
+const NARROW = 10; // from here on the shoulders are narrower than the page
 const tailored = (n, neck) =>
   keep(["cut", n, neck] + "", async () => {
     const a = await flat(n),
       c = sheet(1024),
       points = CUT[neck].flatMap((side, i) => side.map(([x, y, u, w]) => (i ? [CX + x, y, u - x, w - y] : [CX - x, y, x - u, w - y])));
     c.getContext("2d").drawImage(a.i, a.x, a.y);
-    return bend(c, (x, y) => {
+    const pull = (x, y) => {
       let [dx, dy, all] = [0, 0, 0];
       for (const [px, py, mx, my] of points) {
         const w = ((x - px) ** 2 + (y - py) ** 2 + 220) ** -1.5;
@@ -201,13 +202,24 @@ const tailored = (n, neck) =>
         dy += w * my;
         all += w;
       }
-      // there's no cloth below the page: so it's stretched from the shoulder down, and on low shoulders gathered a little
-      const top = Math.min(900, Math.max(...CUT[neck][+(x > CX)].filter(([px], j) => !j || px <= Math.abs(x - CX)).map((q) => q[1])));
-      return [dx / all, (dy / all) * (1 - Math.min(1, Math.max(0, (y - top) / (1024 - top))) * (dy > 0 ? 1 : 0.6))];
-    });
+      return [dx / all, dy / all];
+    };
+    return bend(
+      c,
+      (x, y) => {
+        const side = CUT[neck][+(x > CX)],
+          [dx, dy] = pull(x, y),
+          // there's no cloth below the page: so it's stretched from the shoulder down, and on low shoulders gathered a little
+          top = Math.min(900, Math.max(...side.filter(([px], j) => !j || px <= Math.abs(x - CX)).map((q) => q[1]))),
+          tip = side.find((q) => q[0] > side.at(-1)[0] * 0.88)[1]; // from here down narrow sleeves hang straight
+        return [neck >= NARROW ? pull(x, Math.min(y, tip))[0] : dx, dy * (1 - Math.min(1, Math.max(0, (y - top) / (1024 - top))) * (dy > 0 ? 1 : 0.6))];
+      },
+      neck >= NARROW,
+    );
   });
 // A page with everything on it moved: from(x, y) says how far away the thing that lands there was
-function bend(page, from) {
+// ends: cloth stops where the painting runs out, with a line along it
+function bend(page, from, ends) {
   const N = 33, // worked out on a grid, 32 pixels apart
     grid = new Float32Array(N * N * 2),
     to = sheet(1024).getContext("2d"),
@@ -230,9 +242,11 @@ function bend(page, from) {
         [fx, fy] = [sx - ix, sy - iy],
         p = (iy * 1024 + ix) * 4,
         e = [(1 - fx) * (1 - fy) * src[p + 3], fx * (1 - fy) * src[p + 7], (1 - fx) * fy * src[p + 4099], fx * fy * src[p + 4103]],
-        alpha = e[0] + e[1] + e[2] + e[3];
+        off = ends ? Math.min(x + move(0), 1023 - x - move(0)) : 9, // how far inside the painting
+        alpha = (e[0] + e[1] + e[2] + e[3]) * Math.min(1, Math.max(0, off + 1)),
+        ink = Math.min(1, 0.2 + Math.max(0, off) / 5);
       d[k + 3] = alpha;
-      if (alpha) for (let i = 0; i < 3; i++) d[k + i] = (e[0] * src[p + i] + e[1] * src[p + 4 + i] + e[2] * src[p + 4096 + i] + e[3] * src[p + 4100 + i]) / alpha;
+      if (alpha) for (let i = 0; i < 3; i++) d[k + i] = (e[0] * src[p + i] + e[1] * src[p + 4 + i] + e[2] * src[p + 4096 + i] + e[3] * src[p + 4100 + i]) / (e[0] + e[1] + e[2] + e[3]) * ink;
     }
   }
   to.putImageData(out, 0, 0);
@@ -253,7 +267,8 @@ const repaint = (n, main, gem, neck) => {
           d = p.data,
           rgb = (c) => c && [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)),
           to = [rgb(main), rgb(gem)],
-          plate = n == "cloth7" || n == "cover5", // steel has no colour of its own: all but the gold edge is the second colour
+          leather = n == "cloth16" || n == "cloth17", // worn over white linen
+          plate = leather || ["cloth7", "cloth18", "cloth19", "cloth20", "cover5"].includes(n), // steel and linen have no colour of their own: all but the gold and leather is the second colour
           leaf = n == "hairpiece3", // leaves stay green, petals and berries change
           m = new Float32Array(d.length / 4),
           sum = [0, 0],
@@ -265,7 +280,7 @@ const repaint = (n, main, gem, neck) => {
             c = hi - Math.min(r, gr, b),
             h = c && 60 * (hi == r ? ((gr - b) / c + 6) % 6 : hi == gr ? (b - r) / c + 2 : (r - gr) / c + 4),
             off = h > 180 ? Math.max(0, 360 - h) + 14 : h < 14 ? 14 - h : h - 62, // how far from gold and leather
-            w = leaf ? +(h < 20 || h > 280) : plate ? 1 - Math.min(1, Math.max(0, (c / (hi || 1) - 0.25) * 5)) * +(h > 14 && h < 62) : Math.min(1, Math.max(0, off / 12)) * Math.min(1, Math.max(0, (c / (hi || 1) - 0.2) * 6));
+            w = leaf ? +(h < 20 || h > 280) : plate ? 1 - Math.min(1, Math.max(0, (c / (hi || 1) - 0.25) * 5)) * +(h > (leather ? 2 : 14) && h < 62) : Math.min(1, Math.max(0, off / 12)) * Math.min(1, Math.max(0, (c / (hi || 1) - 0.2) * 6));
           m[k / 4] = w;
           const j = +(w > 0.5),
             l = r * 0.3 + gr * 0.59 + b * 0.11;
@@ -287,29 +302,78 @@ const repaint = (n, main, gem, neck) => {
         return { ...a, i: o };
       });
 };
-// Face shapes: the skull never changes, only the jaw below the ears.
-// [width at the corner of the jaw, width at the chin, longer by]
-const SHAPE = [, [0.985, 1.04, 3], [1.05, 1.3, -10], [1.09, 1.36, 0], [0.98, 1.08, 34], [0.94, 1.12, 2], [0.915, 1.06, 14]],
-  EAR = 549,
-  CHIN = 703;
+const EAR = 549,
+  EYES = 486, // just below them
+  TIP = 709.5; // the painted chin
+// Face shapes: the skull never changes, only what is below the ears. Each jaw is one curve from the cheekbone to
+// the chin, pulled towards these points [half width, height]; a point given twice pulls harder. Then: longer by
+const SHAPE = [
+    ,
+    [[[128, 640], [80, TIP]], 2], // oval
+    [[[127, 668], [84, TIP]], -20], // round
+    [[[137, 606], [139, 664], [100, 702], [52, TIP]], 0], // square
+    [[[133, 606], [128, 662], [92, 702], [46, TIP]], 32], // long
+    [[[127, 634], [38, TIP]], 8], // heart
+    [[[132, 604], [98, 668], [58, 704], [40, TIP]], 14], // diamond
+    [[[127, 649], [60, TIP]], 2], // the soft ones have smooth cheeks
+    [[[128, 645], [34, TIP]], 6],
+    [[[126, 657], [76, TIP]], -20],
+  ],
+  SOFT = 7,
+  // half the width of the painted face, every 7 pixels from the ears down, and then along the chin
+  OUTLINE = [145.3, 143.8, 142.5, 141.1, 139.8, 138.4, 137.1, 135.6, 133.5, 131, 128.1, 124.6, 119.9, 114, 107.9, 100.3, 93.2].map((w, i) => [w, EAR + 7 * i]).concat([[80.5, 672.2], [70.5, 680.0], [60.5, 687.8], [50.5, 695.6], [42.5, 701.0], [36.5, 703.8], [30.5, 706.0], [24.5, 707.6], [18.5, 708.4], [12.5, 709.0], [6.5, 709.3], [0.5, 709.5], [0, 709.5]]);
+// an outline is a list of [half width, height]: read the one (i) where the other is v
+const read = (line, i, v) => {
+  const n = line.findIndex((p) => (i ? p[0] <= v : p[1] >= v)),
+    [p, q] = [line[Math.max(0, n - 1)], line[n < 0 ? line.length - 1 : n]],
+    j = 1 - i;
+  return p[j] == q[j] ? q[i] : p[i] + ((q[i] - p[i]) * (v - p[j])) / (q[j] - p[j]);
+};
 const ease = (t) => ((t = Math.min(1, Math.max(0, t))), t * t * (3 - 2 * t));
+const curve = (p, t) => (p.length < 2 ? p[0] : curve(p.slice(1).map((q, i) => [0, 1].map((j) => p[i][j] + (q[j] - p[i][j]) * t)), t));
 function jaw(from, shape, hangs) {
-  const [a, chin, more] = SHAPE[shape],
-    b = hangs ? a : chin, // loose cloth falls straight from the cheeks
-   
-    long = sheet(1024),
-    o = sheet(1024),
-    [l, g] = [long.getContext("2d"), o.getContext("2d")],
-    end = CHIN + more;
-  l.drawImage(from, 0, EAR, 1024, CHIN - EAR, 0, EAR, 1024, end - EAR);
-  l.drawImage(from, 0, CHIN, 1024, 1024 - CHIN, 0, end, 1024, 1024 - CHIN);
-  g.drawImage(from, 0, 0, 1024, EAR, 0, 0, 1024, EAR);
-  for (let y = EAR; y < 1024; y++) {
-    const t = (y - EAR) / (end - EAR),
-      k = 1 + (a - 1) * ease(t / 0.5) + (b - a) * ease((t - 0.45) / 0.5) + (1 - b) * ease((t - 1.05) / 0.7);
-    g.drawImage(long, 0, y, 1024, 1, CX - CX * k, y, 1024 * k, 1);
+  const points = [OUTLINE[0], ...SHAPE[shape][0], [0, TIP]],
+    line = Array.from({ length: 81 }, (_, i) => curve(points, i / 80)),
+    [across, o] = [sheet(1024), sheet(1024)],
+    [g, d] = [across, o].map((c) => c.getContext("2d")),
+    turn = hangs ? 600 : 660, // above it the outline is steep, and every row is made narrower; below it every column is moved
+    wide = (y) => read(line, 0, y) / read(OUTLINE, 0, y),
+    last = wide(turn);
+  // only what moves is drawn again
+  const low = Math.ceil(TIP + 110),
+    top = 612, // under the mouth
+    edge = Math.ceil(read(line, 0, turn));
+  g.drawImage(from, 0, 0);
+  g.clearRect(0, EAR, 1024, low - EAR);
+  for (let y = EAR; y < low; y++) {
+    const k = y < turn ? wide(y) : last + (1 - last) * ease((y - TIP) / 110);
+    g.drawImage(from, 0, y, 1024, 1, CX - CX * k, y, 1024 * k, 1);
+  }
+  if (hangs) return across;
+  d.drawImage(across, 0, 0);
+  d.clearRect(CX - edge, top, 2 * edge, 1024 - top);
+  for (let x = CX - edge; x < CX + edge; x++) {
+    const u = Math.abs(x + 0.5 - CX),
+      foot = read(OUTLINE, 1, u / last),
+      by = read(line, 1, u) - foot;
+    d.drawImage(across, x, top, 1, foot - top, x, top, 1, foot - top + by);
+    d.drawImage(across, x, foot, 1, 1024 - foot, x, foot + by, 1, 1024 - foot);
   }
   return o;
+}
+const lower = (y, shape) => (y < EYES || !shape ? y : EYES + ((y - EYES) * (TIP - EYES + SHAPE[shape][1])) / (TIP - EYES)); // where a place on the face ends up
+// A longer or shorter face: nose, mouth and all that is worn there move with the chin
+function lengthen(a, shape) {
+  if (!a || !shape || !SHAPE[shape][1]) return a;
+  const o = sheet(1024),
+    g = o.getContext("2d"),
+    page = sheet(1024),
+    more = SHAPE[shape][1];
+  page.getContext("2d").drawImage(a.i, a.x, a.y);
+  g.drawImage(page, 0, 0, 1024, EYES, 0, 0, 1024, EYES);
+  g.drawImage(page, 0, EYES, 1024, TIP - EYES, 0, EYES, 1024, TIP - EYES + more);
+  g.drawImage(page, 0, TIP, 1024, 1024 - TIP, 0, TIP + more, 1024, 1024 - TIP);
+  return { ...a, i: o, x: 0, y: 0 };
 }
 // parts that sit on the jaw, on a page of their own
 const onJaw = (names, shape, how) =>
@@ -320,7 +384,7 @@ const onJaw = (names, shape, how) =>
       const a = await how(n);
       g.drawImage(a.i, a.x, a.y);
     }
-    return { i: jaw(c, shape, names[0] == "cover6"), x: 0, y: 0 };
+    return lengthen({ i: jaw(c, shape, names[0] == "cover6"), x: 0, y: 0 }, shape);
   });
 const by = (key, f) => Object.assign(f, { key });
 // Skin with everything painted into it: details, tattoos and scars go under the light and shade
@@ -344,7 +408,7 @@ const skinned = (v, grey, shape) => {
       if (n.startsWith("eyes")) bags(m, v);
       const a = await flat(n);
       f.drawImage(a.i, a.x, a.y);
-      if (shape && n == "head1") {
+      if (shape && n.startsWith("head")) {
         const j = jaw(face, shape);
         f.clearRect(0, 0, 1024, 1024);
         f.drawImage(j, 0, 0);
@@ -355,7 +419,7 @@ const skinned = (v, grey, shape) => {
     g.fillRect(0, 0, 1024, 1024);
     g.drawImage(shape ? jaw(marks, shape) : marks, 0, 0);
     shade(g, face);
-    return { i: o, x: 0, y: 0 };
+    return lengthen({ i: o, x: 0, y: 0 }, shape);
   });
 };
 // A necklace, bent so that both ends meet the sides of this neck. The pendant keeps its shape.
@@ -501,6 +565,7 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
     F = (part, how) => !v.dragon && L(part, how),
     on = (c) => (n) => tint(n, c),
     own = (n) => BOX[n] && flat(n), // the colours it was painted in
+    fall = (a) => lengthen(a, v.head),
     long = (v.top > 10 && v.top < 17) || v.top > 33, // long or tied hair: behind the ears
     jobs = {
       map: v.bg == 1 && load("map"),
@@ -509,17 +574,17 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
       cloth: L("cloth", (n) => repaint(n, v.trimc, v.clothc || WORN[v.cloth], v.dragon ? "d" + v.dragon : v.neck)),
       neckwear: L("neckwear", () => hang(v)),
       dragon: v.dragon && dragonborn(v),
-      face: !v.dragon && skinned(v, ["head1", "nose" + v.nose, ...(v.noEyes ? [] : ["eyes" + v.eyes]), ...(v.noMouth ? [] : ["mouth" + v.mouth])], v.head),
-      lips: !v.noMouth && BOX[`mouth${v.mouth}_l`] && F("mouth", (n) => tint(n + "_l", !v.lips ? natural(v, "lip") : v.lips == 1 ? mix(natural(v, "lip"), v.lipc, 0.5) : v.lipc)),
-      teeth: !v.noMouth && F("mouth", (n) => own(n + "_t")),
+      face: !v.dragon && skinned(v, [v.head < SOFT ? "head1" : "head2", "nose" + v.nose, ...(v.noEyes ? [] : ["eyes" + v.eyes]), ...(v.noMouth ? [] : ["mouth" + v.mouth])], v.head),
+      lips: !v.noMouth && BOX[`mouth${v.mouth}_l`] && F("mouth", (n) => tint(n + "_l", !v.lips ? natural(v, "lip") : v.lips == 1 ? mix(natural(v, "lip"), v.lipc, 0.5) : v.lipc).then(fall)),
+      teeth: !v.noMouth && F("mouth", (n) => own(n + "_t")?.then(fall)),
       ears: F("ears", on(v.skin)),
       earrings: F("earrings", (n) => repaint(n, v.earringsc, v.earringsg)),
       white: F("eyes", (n) => flat(n + "_w")),
       brows: F("brows", on(v.hair)),
       beard: F("beard", (n) => onJaw([n], v.head, by(v.hair, on(v.hair)))),
       beads: F("beard", (n) => BOX[n + "_c"] && onJaw([n + "_c"], v.head, by("", flat))),
-      piercing: F("piercing", (n) => repaint(n, v.piercingc, v.piercingc).then((a) => onLip(v, a))),
-      eyewear: F("eyewear", (n) => repaint(n, v.eyewearc, GEMS.eyewear.includes(v.eyewear) ? v.eyewearg : v.eyewearc)),
+      piercing: F("piercing", (n) => repaint(n, v.piercingc, v.piercingc).then((a) => fall(onLip(v, a)))),
+      eyewear: F("eyewear", (n) => repaint(n, ...((c) => [GEMS.eyewear.includes(v.eyewear) ? v.eyewearg : c, c])(v.eyewearc || (v.eyewear == 7 ? "#f6f3ec" : "")))),
       cover: F("cover", (n) => onJaw([n], v.head, by([v.coverc, v.coverg] + "", (n) => repaint(n, v.coverc, GEMS.cover.includes(v.cover) ? v.coverg : v.coverc)))),
       top: F("top", on(v.hair)),
       back: (long || [25, 26].includes(v.top)) && ![43, 44, 46].includes(v.top) && F("top", on(mix(v.hair, "#140a10", 0.45))),
@@ -817,7 +882,8 @@ const born = (wild) => {
 };
 
 // where the maker starts: that species with everything that can be "None" taken off, in front of the map
-const base = () => Object.assign(born(), Object.fromEntries(Object.values(TABS).flat().filter((t) => t[2]).map(([p]) => [p, +(p == "bg")])));
+// and clothes in the colours they were painted in
+const base = () => Object.assign(born(), { clothc: "", trimc: "" }, Object.fromEntries(Object.values(TABS).flat().filter((t) => t[2]).map(([p]) => [p, +(p == "bg")])));
 
 // one picture at a time: while a colour is dragged, only the latest one waits
 const inStep = inOrigin && asked.has("step");
@@ -874,9 +940,10 @@ function set(v, keepPast) {
 const DONE = new Map(), // small pictures already drawn
   BARE = Object.fromEntries(["top", "bangs", "sides", "beard", "eyewear", "cover", "hairpiece", "earrings", "piercing", "neckwear", "cloth", "aura", "detail", "mark", "scar", "shadow", "liner", "lips", "blush", "dcrest", "dbrow", "dcheek", "dchin", "dmark", "dscar"].map((p) => [p, 0])),
   // which numbers of a part this species can pick, or none
-  choices = (p) => (kin == "Dragonborn" ? !SCALED.includes(p) : GROWN.includes(p) || (ONLY[p] && !ONLY[p].includes(kin))) ? [] : p == "ears" || (p == "neck" && ["Dwarf", "Gnome"].includes(kin)) ? KIN[kin][p] : p == "neck" ? [1, 2, 3, 4, 5] : PARTS[p].map((_, i) => i + 1);
+  choices = (p) => (kin == "Dragonborn" ? !SCALED.includes(p) : GROWN.includes(p) || (ONLY[p] && !ONLY[p].includes(kin))) ? [] : p == "ears" || (p == "neck" && ["Dwarf", "Gnome"].includes(kin)) ? KIN[kin][p] : p == "neck" ? [10, 1, 2, 3, 4, 5] : PARTS[p].map((n, i) => n && i + 1).filter(Boolean); // a part that was taken away leaves its number behind, so saved portraits still fit
 // the hairstyles, by length and by how they're worn
 const SORTS = { top: { Short: [10, 17, 18, 19, 5, 2, 20, 21, 22, 23, 24, 7], Medium: [3, 1, 25, 26, 35, 36, 37, 38, 34, 6], Long: [11, 12, 13, 39, 27], "Buns and ponytails": [30, 31, 4, 43, 41, 42, 29, 16, 44, 45, 46, 32, 33], "Braids and locs": [15, 47, 28, 40, 8, 48, 9, 14] } };
+const unfolded = {}; // which of those are open; to begin with, only the one with this hairstyle
 let optNo = 0;
 async function options(top) {
   const box = $("opts"),
@@ -891,19 +958,22 @@ async function options(top) {
   $("tabs").innerHTML = tabs.map((t) => `<button class="chip ${t == tab ? "on" : ""}" data-tab="${t}" aria-pressed="${t == tab}">${t}</button>`).join("");
   const swatch = (c) =>
         `<div class="sw">${(c == "skin" ? [...new Set([...(kin == "Dragonborn" ? Object.values(SCALES) : []), ...KIN[kin].skin.map((i) => COL.skin[i]), ...(kin == "Dragonborn" ? [] : COL.skin)])] : COL[c]).map((x, i) => `<button class="${s[c] == x ? "on" : ""}" data-c="${c}" data-v="${x}" data-k="${c + x}" aria-label="${c} colour ${i + 1}" title="${x ? "" : c == "dc" || c == "blushc" || c[0] == "d" ? "Natural" : "As painted"}" style="background:${x || natural(s, c)}"></button>`).join("")}<label title="Any colour"><input type="color" data-any="${c}" value="${s[c] || (natural(s, c)[0] == "#" ? natural(s, c) : "#d9a83e")}" aria-label="Any ${c} colour"></label></div>`,
-    whites = `<h3>Iris</h3>${swatch("white")}`,
+    whites = `<h3>Sclera</h3>${swatch("white")}`,
     eyes = `<label class="chips"><input type="checkbox" id="odd" ${s.eye2 ? "checked" : ""}> Two different eye colours</label>${s.eye2 ? swatch("eye").replace(/data-c="eye"/g, 'data-c="eye2"').replace(/class="on"/g, "").replace('data-any="eye"', 'data-any="eye2"') : ""}`;
   box.innerHTML = TABS[tab]
     .map(([p, name, off, c, ...crop]) => {
       const can = choices(p);
       if (!can.length) return "";
       const none = off ? `<button class="${s[p] ? "" : "on"}" data-p="${p}" data-n="0" data-k="${p}0" aria-pressed="${!s[p]}"><i>✕</i><span>None</span></button>` : "";
-      return `<div class="grp"><h3>${name}</h3>${c ? swatch(c) : ""}${p == "iris" ? eyes + whites : ""}${GEMS[p]?.includes(s[p]) ? `<h4>Gems and details</h4>${swatch(p + "g")}` : ""}${p == "cloth" ? `<h4>Leather, metal and trim</h4>${swatch("trimc")}` : ""}<div class="opt">${(SORTS[p] ? Object.entries(SORTS[p]) : [["", can]])
-        .map(([sort, list], i) => (sort ? `<h4>${sort}</h4>` : "") + (i ? "" : none) + list.map((n) => {
-          thumbs.push([p, n, crop]);
-          return `<button class="${s[p] == n ? "on" : ""}" data-p="${p}" data-n="${n}" data-k="${p}${n}" aria-pressed="${s[p] == n}"><canvas width="240" height="240" aria-hidden="true"></canvas><span>${PARTS[p][n - 1]}</span></button>`;
-        }).join(""))
-        .join("")}</div></div>`;
+      return `<div class="grp"><h3>${name}</h3>${p == "cloth" ? "<h4>Primary Colours</h4>" : ""}${c ? swatch(c) : ""}${p == "iris" ? eyes + whites : ""}${GEMS[p]?.includes(s[p]) ? `<h4>Gems and details</h4>${swatch(p + "g")}` : ""}${p == "cloth" ? `<h4>Secondary Colours</h4>${swatch("trimc")}` : ""}${SORTS[p] ? "" : '<div class="opt">'}${(SORTS[p] ? Object.entries(SORTS[p]) : [["", can]])
+        .map(([sort, list], i) => {
+          const tiles = list.map((n) => {
+            if (!sort || (unfolded[sort] ??= list.includes(s[p]))) thumbs.push([p, n, crop]);
+            return `<button class="${s[p] == n ? "on" : ""}" data-p="${p}" data-n="${n}" data-k="${p}${n}" aria-pressed="${s[p] == n}"><canvas width="240" height="240" aria-hidden="true"></canvas><span>${PARTS[p][n - 1]}</span></button>`;
+          }).join("");
+          return sort ? `${i ? "" : `<div class="opt">${none}</div>`}<details data-sort="${sort}" ${unfolded[sort] ? "open" : ""}><summary data-k="${sort}">${sort}<small>${list.includes(s[p]) ? PARTS[p][s[p] - 1] : list.length}</small></summary><div class="opt">${tiles}</div></details>` : none + tiles;
+        })
+        .join("")}${SORTS[p] ? "" : "</div>"}</div>`;
     })
     .join("");
   box.scrollTop = top ? 0 : y;
@@ -944,6 +1014,12 @@ document.addEventListener("click", (e) => {
   else if (p) set({ ...s, [p]: +n });
   else if (c) set({ ...s, [c]: v });
 });
+// a hairstyle section opened or closed: its small pictures are drawn only while it's open
+document.addEventListener("toggle", ({ target: { dataset: d, open } }) => {
+  if (!d.sort || unfolded[d.sort] == open) return;
+  unfolded[d.sort] = open;
+  options();
+}, true);
 // colours follow the pointer; the undo step is kept for when the picker closes
 let before = null;
 document.addEventListener("input", (e) => {
@@ -966,7 +1042,8 @@ document.addEventListener("change", (e) => {
 $("undo").onclick = () => (next.push(s), set(past.pop(), true));
 $("redo").onclick = () => (past.push(s), set(next.pop(), true));
 $("rand").onclick = () => set(born(true));
-$("reset").onclick = () => set(base());
+// everything chosen under Base stays, with its colours; only what was put on comes off
+$("reset").onclick = () => set({ ...base(), ...Object.fromEntries([...TABS.Base.flatMap(([p, , , c]) => [p, c]), "white", "eye2", "hair"].filter((p) => p && p in s).map((p) => [p, s[p]])) });
 $("save").onclick = async () => {
   const c = sheet(2048);
   await draw(c, s);
@@ -988,7 +1065,8 @@ $("who").innerHTML = inOrigin ? "" : `<select id="kin" aria-label="Species">${Ob
 function open() {
   try {
     s = JSON.parse(localStorage["portrait 8 " + kin]);
-    for (const p of ["ears", "neck"]) if (kin != "Dragonborn" && !choices(p).includes(s[p])) s[p] = KIN[kin][p][0];
+    for (const p of ["head", "ears", "neck"]) if (kin != "Dragonborn" && !choices(p).includes(s[p])) s[p] = KIN[kin][p]?.[0] ?? 1;
+    for (const p of ["scar", "dscar"]) if (!choices(p).includes(s[p])) s[p] = 0; // no longer there
   } catch {
     s = base();
   }
