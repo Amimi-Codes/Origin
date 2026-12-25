@@ -304,12 +304,57 @@ const repaint = (n, main, gem, neck) => {
 };
 // Face shapes: the skull never changes, only the jaw below the ears.
 // [width at the corner of the jaw, width at the chin, longer by]
-const SHAPE = [, [0.985, 1.04, 3], [1.05, 1.3, -10], [1.09, 1.36, 0], [0.98, 1.08, 34], [0.94, 1.12, 2], [0.915, 1.06, 14], [0.96, 1, 2], [0.94, 0.84, 6], [0.92, 0.9, -22], [1.02, 1.2, -14]],
+const SHAPE = [, [0.985, 1.04, 3], [1.05, 1.3, -10], [1.09, 1.36, 0], [0.98, 1.08, 34], [0.94, 1.12, 2], [0.915, 1.06, 14]],
   EAR = 549,
   CHIN = 703;
-const SOFT = 7; // from here on the cheeks are smooth
+// Soft faces, from 7 on: smooth cheeks, and a jaw that is one curve from the cheekbone to the chin, with no corner.
+// [how far the cheek runs down before it turns in, how broad the chin is, longer by]
+const SOFT = 7,
+  CURVE = [[100, 60, 2], [96, 34, 6], [92, 48, -14], [108, 76, -20]],
+  TIP = 709.5,
+  // half the width of the painted face, every 7 pixels from the ears down, and then along the chin
+  OUTLINE = [145.3, 143.8, 142.5, 141.1, 139.8, 138.4, 137.1, 135.6, 133.5, 131, 128.1, 124.6, 119.9, 114, 107.9, 100.3, 93.2].map((w, i) => [w, EAR + 7 * i]).concat([[80.5, 672.2], [70.5, 680.0], [60.5, 687.8], [50.5, 695.6], [42.5, 701.0], [36.5, 703.8], [30.5, 706.0], [24.5, 707.6], [18.5, 708.4], [12.5, 709.0], [6.5, 709.3], [0.5, 709.5], [0, 709.5]]);
+// an outline is a list of [half width, height]: read the one (i) where the other is v
+const read = (line, i, v) => {
+  const n = line.findIndex((p) => (i ? p[0] <= v : p[1] >= v)),
+    [p, q] = [line[Math.max(0, n - 1)], line[n < 0 ? line.length - 1 : n]],
+    j = 1 - i;
+  return p[j] == q[j] ? q[i] : p[i] + ((q[i] - p[i]) * (v - p[j])) / (q[j] - p[j]);
+};
+function softJaw(from, shape, hangs) {
+  const [run, chin, more] = CURVE[shape - SOFT],
+    line = Array.from({ length: 81 }, (_, i) => {
+      const t = i / 80,
+        [a, b, c] = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t)];
+      return [a * OUTLINE[0][0] + b * (OUTLINE[0][0] - run * 0.18) + c * chin, a * EAR + b * (EAR + run) + (c + t ** 3) * TIP];
+    }),
+    [across, down, o] = [sheet(1024), sheet(1024), sheet(1024)],
+    [g, d, l] = [across, down, o].map((c) => c.getContext("2d")),
+    turn = hangs ? 600 : 660, // above it the outline is steep, and every row is made narrower; below it every column is moved
+    wide = (y) => read(line, 0, y) / read(OUTLINE, 0, y),
+    last = wide(turn);
+  for (let y = 0; y < 1024; y++) {
+    const k = y < EAR ? 1 : y < turn ? wide(y) : last + (1 - last) * ease((y - TIP) / 110);
+    g.drawImage(from, 0, y, 1024, 1, CX - CX * k, y, 1024 * k, 1);
+  }
+  const top = 612, // under the mouth
+    edge = read(line, 0, turn);
+  for (let x = 0; x < 1024; x++) {
+    const u = Math.abs(x + 0.5 - CX),
+      by = hangs || u >= edge ? 0 : read(line, 1, u) - read(OUTLINE, 1, u / last),
+      foot = u >= edge ? turn : read(OUTLINE, 1, u / last);
+    d.drawImage(across, x, 0, 1, top, x, 0, 1, top);
+    d.drawImage(across, x, top, 1, foot - top, x, top, 1, foot - top + by);
+    d.drawImage(across, x, foot, 1, 1024 - foot, x, foot + by, 1, 1024 - foot);
+  }
+  l.drawImage(down, 0, 0, 1024, EAR, 0, 0, 1024, EAR);
+  l.drawImage(down, 0, EAR, 1024, TIP - EAR, 0, EAR, 1024, TIP - EAR + more);
+  l.drawImage(down, 0, TIP, 1024, 1024 - TIP, 0, TIP + more, 1024, 1024 - TIP);
+  return o;
+}
 const ease = (t) => ((t = Math.min(1, Math.max(0, t))), t * t * (3 - 2 * t));
 function jaw(from, shape, hangs) {
+  if (shape >= SOFT) return softJaw(from, shape, hangs);
   const [a, chin, more] = SHAPE[shape],
     b = hangs ? a : chin, // loose cloth falls straight from the cheeks
    
