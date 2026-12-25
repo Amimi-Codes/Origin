@@ -595,8 +595,8 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
   if (v.beard == 1) put(face, "beard");
   if (v.top == 10) put(face, "top");
   else over(face, 0.5, 16, 8, "top");
-  over(face, 0.5, 14, 9, "bangs");
   over(face, 0.45, 12, 4, "sides");
+  over(face, 0.5, 14, 9, "bangs");
   crown(face);
   // that also painted the parts themselves, only where the head is; they're drawn whole further down
   stamp(face);
@@ -668,7 +668,7 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
   // bangs and side locks grow out of the hair: over it, their roots melt away
   const root = (n, ...under) => {
     const c = layer();
-    put(c, n);
+    put(c, n, n + "c"); // with its beads
     if (P.top && P[n + "R"] && v.top != 10) {
       const m = layer(),
         w = layer();
@@ -683,9 +683,8 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
     }
     stamp(c);
   };
-  if (P.bangs) root("bangs", "top");
-  if (P.sides) root("sides", "top", "bangs");
-  put(g, "sidesc");
+  if (P.sides) root("sides", "top");
+  if (P.bangs) root("bangs", "top"); // the bangs fall over the side locks
   crown(g);
   inkAndWash(cv, k, cx, cy);
 }
