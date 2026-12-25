@@ -470,7 +470,7 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
     F = (part, how) => !v.dragon && L(part, how),
     on = (c) => (n) => tint(n, c),
     own = (n) => BOX[n] && flat(n), // the colours it was painted in
-    long = v.top > 10, // long hair: behind the ears and shoulders
+    long = (v.top > 10 && v.top < 17) || v.top > 33, // long or tied hair: behind the ears
     jobs = {
       map: v.bg == 1 && load("map"),
       aura: L("aura", (n) => repaint(n, v.aurac, v.aurac)),
@@ -588,7 +588,7 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
   }
   if (long) over(g, 0.4, 16, 6, "top");
   put(g, "topc");
-  const tucked = [1, 3, 8, 9].includes(v.top); // behind the ears
+  const tucked = [1, 3, 8, 9, 28, 29, 30, 31, 32, 33].includes(v.top); // behind the ears
   if (tucked) put(g, "top");
   put(g, "ears");
   // hair pieces: on the face for their shadow, then whole on top of everything
@@ -750,9 +750,9 @@ const born = (wild, bald) => {
   for (const c in COL) if (COL[c][0] || Math.random() < 0.5) other(c, c == "skin" ? K.skin.map((i) => COL.skin[i]) : COL[c]);
   if (Math.random() < 0.1) v.eye2 = pick(COL.eye);
   if (!v.top) v.bangs = v.sides = v.hairpiece = 0;
-  if ([7, 8, 9, 10, 14].includes(v.top)) v.bangs = 0;
-  if (v.top == 7 || v.top == 10) v.sides = v.hairpiece = 0; // shaved sides
-  if (v.top == 6 || v.beard == 5) v.sides = 0;
+  if ([7, 8, 9, 10, 14, 17, 18, 19, 20, 22, 23, 26, 27, 48].includes(v.top)) v.bangs = 0;
+  if ([7, 10, 17, 22].includes(v.top)) v.hairpiece = 0;
+  if ([6, 7, 10, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27].includes(v.top) || v.beard == 5) v.sides = 0;
   if (v.hairpiece > 1 && v.horns) v.hairpiece = 0;
   return v;
 };
@@ -812,6 +812,8 @@ const DONE = new Map(), // small pictures already drawn
   BARE = Object.fromEntries(["top", "bangs", "sides", "beard", "eyewear", "hairpiece", "earrings", "piercing", "neckwear", "cloth", "aura", "detail", "mark", "scar", "shadow", "liner", "lips", "blush", "dcrest", "dbrow", "dcheek", "dchin", "dmark", "dscar"].map((p) => [p, 0])),
   // which numbers of a part this species can pick, or none
   choices = (p) => (kin == "Dragonborn" ? !SCALED.includes(p) : GROWN.includes(p) || (ONLY[p] && !ONLY[p].includes(kin))) ? [] : p == "ears" || (p == "neck" && ["Dwarf", "Gnome"].includes(kin)) ? KIN[kin][p] : p == "neck" ? [1, 2, 3, 4, 5] : PARTS[p].map((_, i) => i + 1);
+// the hairstyles, by length and by how they're worn
+const SORTS = { top: { Short: [10, 17, 18, 19, 5, 2, 20, 21, 22, 23, 24, 7], Medium: [3, 1, 25, 26, 35, 36, 37, 38, 34, 6], Long: [11, 12, 13, 39, 27], "Buns and ponytails": [30, 31, 4, 43, 41, 42, 29, 16, 44, 45, 46, 32, 33], "Braids and locs": [15, 47, 28, 40, 8, 48, 9, 14] } };
 let optNo = 0;
 async function options(top) {
   const box = $("opts"),
@@ -833,11 +835,11 @@ async function options(top) {
       const can = choices(p);
       if (!can.length) return "";
       const none = off ? `<button class="${s[p] ? "" : "on"}" data-p="${p}" data-n="0" data-k="${p}0" aria-pressed="${!s[p]}"><i>✕</i><span>None</span></button>` : "";
-      return `<div class="grp"><h3>${name}</h3>${c ? swatch(c) : ""}${p == "iris" ? eyes + whites : ""}${GEMS[p]?.includes(s[p]) ? `<h4>Gems and details</h4>${swatch(p + "g")}` : ""}${p == "cloth" ? `<h4>Leather, metal and trim</h4>${swatch("trimc")}` : ""}<div class="opt">${none}${can
-        .map((n) => {
+      return `<div class="grp"><h3>${name}</h3>${c ? swatch(c) : ""}${p == "iris" ? eyes + whites : ""}${GEMS[p]?.includes(s[p]) ? `<h4>Gems and details</h4>${swatch(p + "g")}` : ""}${p == "cloth" ? `<h4>Leather, metal and trim</h4>${swatch("trimc")}` : ""}<div class="opt">${(SORTS[p] ? Object.entries(SORTS[p]) : [["", can]])
+        .map(([sort, list], i) => (sort ? `<h4>${sort}</h4>` : "") + (i ? "" : none) + list.map((n) => {
           thumbs.push([p, n, crop]);
           return `<button class="${s[p] == n ? "on" : ""}" data-p="${p}" data-n="${n}" data-k="${p}${n}" aria-pressed="${s[p] == n}"><canvas width="240" height="240" aria-hidden="true"></canvas><span>${PARTS[p][n - 1]}</span></button>`;
-        })
+        }).join(""))
         .join("")}</div></div>`;
     })
     .join("");

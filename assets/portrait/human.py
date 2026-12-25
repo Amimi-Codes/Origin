@@ -337,7 +337,7 @@ def casual(n):
 def scar(n):
     im=load(n);s=hue(blur(im,.6))*(im[...,0]>im[...,1]+4)*((im[...,0]>=im[...,2]-6));a=np.clip((s-.05)/.12,0,1);a=blur(big(a>.4,25)*a,.8);r=blur(a,1.2);e=np.roll(np.roll(r,2,0),2,1)-np.roll(np.roll(r,-2,0),-2,1);return 128+e*70,a*.9
 NECK=['b_sloped','base','b_square','b_broad','b_angular','b_stout','b_soft','b_short','b_shorts'];SHORT=dict(b_short='base',b_shorts='b_sloped')
-HAIR=dict(top='t_middle t_side t_slick t_bun t_wind t_afro t_mohawk t_corn k_locs t_buzz k_straight k_wavy k_curls k_locs k_braid k_pony'.split(),bangs='g_blunt g_curtain g_swept g_choppy g_curly g_soft'.split(),sides='s_wavy s_straight s_twin s_single'.split(),beard='be_stubble be_tash be_goatee be_short be_long be_braid'.split(),horns='o_nubs o_swept o_tall o_ram o_broken o_antler'.split())
+HAIR=dict(top='t_middle t_side t_slick t_bun t_wind t_afro t_mohawk t_corn k_locs t_buzz k_straight k_wavy k_curls k_locs k_braid k_pony x_crew x_crop n_pixie n_quiff x_undercut x_faux x_curltop x_smallafro n_bob n_shag x_shaved n_crown n_space x_manbun x_topknot x_puff x_puffs x_curlybob x_asym x_lob x_flow x_swept x_sleek x_crowndown x_halfbun x_halfspace x_lowbun x_highpony x_curlpony x_pigtails x_braids x_dutch'.split(),bangs='g_blunt g_curtain g_swept g_choppy g_curly g_soft'.split(),sides='s_wavy s_straight s_twin s_single'.split(),beard='be_stubble be_tash be_goatee be_short be_long be_braid'.split(),horns='o_nubs o_swept o_tall o_ram o_broken o_antler'.split())
 AURA=dict(v_halo=(.5,.43,900,330),v_sun=(.5,.47,800,345),v_stars=(.5,.46,930,340),v_wings=(.5,.5,1180,430),v_fire=(.5,.5,1000,420),v_circle=(.5,.5,1010,420))
 def aura(n):
     """light painted on black: the brighter, the more solid. n: middle of the picture, width and middle on the maker's page"""
@@ -367,8 +367,8 @@ def job(j):
         if n=='g_soft': g,a,im,c=wispy()
         else: g,a,im,c=hair(n,cut,*((.05,.38) if n in('be_stubble','t_buzz') else ()))
         s(k,g,a)
-        if n=='k_braid': c=c*(yy>1190)
-        if n in('k_locs','k_braid','s_single','be_braid') and i!=9: s(k+'_c',im,c)
+        if n in('k_braid','x_braids','x_dutch'): c=c*(yy>1190)
+        if n in('k_locs','k_braid','x_braids','x_dutch','s_single','be_braid') and i!=9: s(k+'_c',im,c)
         if p in('bangs','sides'):
             m=a>.4;y0=np.where(m.any(0),m.argmax(0),1280).astype(f);w=m.any(0).astype(f);t=np.convolve(y0*w,np.ones(41),'same')/np.maximum(np.convolve(w,np.ones(41),'same'),1);t=np.minimum(t+8,1200);t=np.where(np.convolve(w,np.ones(41),'same')>0,t,0)
             top=y0.min();e=np.clip((yy-np.minimum(t[None],top+70))/(120 if p=='bangs' else 130),0,1);e=1-e*e*(3-2*e);s(k+'_r',np.full_like(e,255),cv2.dilate(a.astype(f),EL(5))*e)
@@ -404,7 +404,7 @@ PARTS=dict(eyes=[(e[0],'x') for e in shapes()],aura=[('Filigree halo','v_halo'),
  brows=list(zip(('Arched','Natural','Thin','Angled','Bushy','Soft','Fierce','Worried'),'f1 f2 f3 f4 f5 f6 f7 f8'.split())),
  nose=list(zip(('Straight','Upturned','Classic','Button','Narrow','Large','Broad','Flat','Hooked'),'base f1 f2 f3 f4 f5 f6 f7 f8'.split())),
  mouth=list(zip(('Calm','Soft smile','Solemn','Pout','Smirk','Warm smile','Full','Stern','Parted','Grin','Fox teeth','One fang','Upper fangs','Lower fangs','Big tusks','Demon'),'base f1 f2 f3 f4 f5 f6 f7 f8 m_smile m_fox m_one m_upper m_lower m_tusk m_demon'.split())),
- top=list(zip(('Middle part','Side sweep','Slicked back','High bun','Windswept','Afro','Mohawk','Cornrows','Locs','Buzz cut','Long straight','Long wavy','Long curls','Long locs','Side braid','Ponytail'),HAIR['top'])),
+ top=list(zip(('Middle part','Side sweep','Slicked back','High bun','Windswept','Afro','Mohawk','Cornrows','Locs','Buzz cut','Long straight','Long wavy','Long curls','Long locs','Side braid','Ponytail','Crew cut','Textured crop','Pixie cut','Quiff','Undercut','Faux hawk','Curly top fade','Short afro','Wavy bob','Shag','Shaved side','Crown braid','Space buns','Man bun','Top knot','Afro puff','Two puffs','Curly bob','Uneven bob','Long bob','Shoulder waves','Swept-back waves','Long and swept back','Crown braid, hair down','Half-up bun','Half-up space buns','Low bun','High ponytail','Curly ponytail','Pigtails','Two braids','Cornrows and braids'),HAIR['top'])),
  bangs=list(zip(('Blunt','Curtain','Side-swept','Choppy','Curly','Wispy'),HAIR['bangs'])),
  sides=list(zip(('Wavy strands','Straight locks','Twin braids','Beaded braid'),HAIR['sides'])),
  beard=list(zip(('Stubble','Moustache','Goatee','Short beard','Long beard','Braided beard'),HAIR['beard'])),
