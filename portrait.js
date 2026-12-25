@@ -32,8 +32,8 @@ const $ = (id) => document.getElementById(id),
   // gems, petals and cloth in another. Which pieces have the second kind:
   GEMS = { hairpiece: [1, 2, 3, 5, 7, 8, 9], earrings: [3, 5, 8], neckwear: [3, 4, 5, 8, 13], eyewear: [8], cover: [5, 6] },
   // the colour some clothes start in, when it is not the one they were painted in
-  WORN = { 9: "#d8cdb4", 10: "#8a4a2c", 11: "#2f4160", 12: "#7a2440", 13: "#3f6b3a", 14: "#8f3f5a", 15: "#e6dcc8", 16: "#4a2f78", 22: "#2f5a3c", 23: "#5a5d66", 24: "#6b1f2c", 25: "#23355c", 26: "#4a1f5c", 27: "#5f6b3a", 28: "#4f6b35" },
-  COLLAR = [1, 2, 3, 4, 6, 9, 11, 22, 23, 24, 25, 28], // clothes that also show behind the neck
+  WORN = { 9: "#d8cdb4", 10: "#8a4a2c", 11: "#2f4160", 12: "#3f6b3a", 13: "#8f3f5a", 14: "#e6dcc8", 15: "#4a2f78", 21: "#2f5a3c", 22: "#5a5d66", 23: "#6b1f2c", 24: "#23355c", 25: "#4a1f5c", 26: "#5f6b3a", 27: "#4f6b35" },
+  COLLAR = [1, 2, 3, 4, 6, 9, 11, 21, 22, 23, 24, 25, 26, 27], // clothes that also show behind the neck
   EXTRA = ["hairpiece", "earrings", "neckwear", "eyewear", "cover", "piercing"],
   // parts only some species have
   ONLY = { horns: ["Tiefling"], aura: ["Aasimar"] },
@@ -253,8 +253,8 @@ const repaint = (n, main, gem, neck) => {
           d = p.data,
           rgb = (c) => c && [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)),
           to = [rgb(main), rgb(gem)],
-          leather = n == "cloth17" || n == "cloth18", // worn over white linen
-          plate = leather || ["cloth7", "cloth19", "cloth20", "cloth21", "cover5"].includes(n), // steel and linen have no colour of their own: all but the gold and leather is the second colour
+          leather = n == "cloth16" || n == "cloth17", // worn over white linen
+          plate = leather || ["cloth7", "cloth18", "cloth19", "cloth20", "cover5"].includes(n), // steel and linen have no colour of their own: all but the gold and leather is the second colour
           leaf = n == "hairpiece3", // leaves stay green, petals and berries change
           m = new Float32Array(d.length / 4),
           sum = [0, 0],
@@ -520,7 +520,7 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
       beard: F("beard", (n) => onJaw([n], v.head, by(v.hair, on(v.hair)))),
       beads: F("beard", (n) => BOX[n + "_c"] && onJaw([n + "_c"], v.head, by("", flat))),
       piercing: F("piercing", (n) => repaint(n, v.piercingc, v.piercingc).then((a) => onLip(v, a))),
-      eyewear: F("eyewear", (n) => repaint(n, GEMS.eyewear.includes(v.eyewear) ? v.eyewearg : v.eyewearc, v.eyewearc)),
+      eyewear: F("eyewear", (n) => repaint(n, ...((c) => [GEMS.eyewear.includes(v.eyewear) ? v.eyewearg : c, c])(v.eyewearc || (v.eyewear == 7 ? "#f6f3ec" : "")))),
       cover: F("cover", (n) => onJaw([n], v.head, by([v.coverc, v.coverg] + "", (n) => repaint(n, v.coverc, GEMS.cover.includes(v.cover) ? v.coverg : v.coverc)))),
       top: F("top", on(v.hair)),
       back: (long || [25, 26].includes(v.top)) && ![43, 44, 46].includes(v.top) && F("top", on(mix(v.hair, "#140a10", 0.45))),
@@ -978,7 +978,8 @@ document.addEventListener("change", (e) => {
 $("undo").onclick = () => (next.push(s), set(past.pop(), true));
 $("redo").onclick = () => (past.push(s), set(next.pop(), true));
 $("rand").onclick = () => set(born(true));
-$("reset").onclick = () => set(base());
+// everything chosen under Base stays, with its colours; only what was put on comes off
+$("reset").onclick = () => set({ ...base(), ...Object.fromEntries([...TABS.Base.flatMap(([p, , , c]) => [p, c]), "white", "eye2", "hair"].filter((p) => p && p in s).map((p) => [p, s[p]])) });
 $("save").onclick = async () => {
   const c = sheet(2048);
   await draw(c, s);
