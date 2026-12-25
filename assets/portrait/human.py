@@ -470,7 +470,7 @@ if __name__=='__main__':
         e=next((e for e in ex if k.startswith(e) and k[len(e):len(e)+4] in('horn',) or k.startswith(e+'top')),None)
         if e: ex[e][int(''.join(c for c in k if c.isdigit()))]=v
         else: bx[k]=v
-    names={p:[n for n,_ in L] for p,L in PARTS.items()};names['head']=['Oval','Round','Square','Long','Heart','Diamond','Soft oval','Soft heart','Petite','Soft round']
+    names={p:[n for n,_ in L] for p,L in PARTS.items()};names['head']=['Oval','Round','Square','Long','Heart','Diamond','Soft oval','Soft heart','Soft round']
     for k in op:
         if k not in names: names[k]=op[k] # the dragons', made by dragonParts.py
     d=lambda v:json.dumps(v,separators=(',',':'))

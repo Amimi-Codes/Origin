@@ -317,7 +317,6 @@ const SHAPE = [
     [[[132, 604], [98, 668], [58, 704], [40, TIP]], 14], // diamond
     [[[127, 649], [60, TIP]], 2], // the soft ones have smooth cheeks
     [[[128, 645], [34, TIP]], 6],
-    [[[129, 641], [48, TIP]], -14],
     [[[126, 657], [76, TIP]], -20],
   ],
   SOFT = 7,
@@ -941,7 +940,7 @@ function set(v, keepPast) {
 const DONE = new Map(), // small pictures already drawn
   BARE = Object.fromEntries(["top", "bangs", "sides", "beard", "eyewear", "cover", "hairpiece", "earrings", "piercing", "neckwear", "cloth", "aura", "detail", "mark", "scar", "shadow", "liner", "lips", "blush", "dcrest", "dbrow", "dcheek", "dchin", "dmark", "dscar"].map((p) => [p, 0])),
   // which numbers of a part this species can pick, or none
-  choices = (p) => (kin == "Dragonborn" ? !SCALED.includes(p) : GROWN.includes(p) || (ONLY[p] && !ONLY[p].includes(kin))) ? [] : p == "ears" || (p == "neck" && ["Dwarf", "Gnome"].includes(kin)) ? KIN[kin][p] : p == "neck" ? [1, 2, 3, 4, 5, 10] : PARTS[p].map((n, i) => n && i + 1).filter(Boolean); // a part that was taken away leaves its number behind, so saved portraits still fit
+  choices = (p) => (kin == "Dragonborn" ? !SCALED.includes(p) : GROWN.includes(p) || (ONLY[p] && !ONLY[p].includes(kin))) ? [] : p == "ears" || (p == "neck" && ["Dwarf", "Gnome"].includes(kin)) ? KIN[kin][p] : p == "neck" ? [10, 1, 2, 3, 4, 5] : PARTS[p].map((n, i) => n && i + 1).filter(Boolean); // a part that was taken away leaves its number behind, so saved portraits still fit
 // the hairstyles, by length and by how they're worn
 const SORTS = { top: { Short: [10, 17, 18, 19, 5, 2, 20, 21, 22, 23, 24, 7], Medium: [3, 1, 25, 26, 35, 36, 37, 38, 34, 6], Long: [11, 12, 13, 39, 27], "Buns and ponytails": [30, 31, 4, 43, 41, 42, 29, 16, 44, 45, 46, 32, 33], "Braids and locs": [15, 47, 28, 40, 8, 48, 9, 14] } };
 const unfolded = {}; // which of those are open; to begin with, only the one with this hairstyle
@@ -1066,7 +1065,7 @@ $("who").innerHTML = inOrigin ? "" : `<select id="kin" aria-label="Species">${Ob
 function open() {
   try {
     s = JSON.parse(localStorage["portrait 8 " + kin]);
-    for (const p of ["ears", "neck"]) if (kin != "Dragonborn" && !choices(p).includes(s[p])) s[p] = KIN[kin][p][0];
+    for (const p of ["head", "ears", "neck"]) if (kin != "Dragonborn" && !choices(p).includes(s[p])) s[p] = KIN[kin][p]?.[0] ?? 1;
     for (const p of ["scar", "dscar"]) if (!choices(p).includes(s[p])) s[p] = 0; // no longer there
   } catch {
     s = base();

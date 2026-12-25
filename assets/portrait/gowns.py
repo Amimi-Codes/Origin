@@ -264,10 +264,18 @@ def wound(p,q,w,t,col=None,k=1.,shadow=.85,flip=False,start=0):  # a painted fol
     if col is not None:c=tone(c,col,62,.42)
     u=d/w;c=c*np.clip(1.12-.5*np.clip(np.abs(u)-.45,0,1)**1.2*1.6,.35,1.2)[...,None];return p.add(ink(c,m,1.8,.9),m,shadow,(1,6),6)
 NECKHOLE=lambda low:1-G(area([(C-127,470)]+[tuple(x) for x in curve([(C-127,640),(C-127,690),(C-121,730),(C-100,low-40),(C-54,low-9),(C,low),(C+54,low-9),(C+100,low-40),(C+121,730),(C+127,690),(C+127,640)],False)]+[(C+127,470)],False),.7)
-def stock(p,low=866):  # a linen neckcloth, wound twice
-    t=ROLL(src('c_cloak'));inn=np.clip((Y-np.interp(V,[0,60,110,131],[low-74,low-86,low-128,low-176]))*S+.5,0,1)*(V<150);q=Piece()
-    for y,w,st,fl in((0,27,40,False),(-30,25,150,True),(-56,22,90,False)):wound(q,[(C-150,low-150+y),(C-118,low-84+y),(C-62,low-38+y),(C,low-24+y),(C+62,low-38+y),(C+118,low-84+y),(C+150,low-150+y)],w,t,LINEN,flip=fl,start=st)
+def front(p):  # a pleated linen shirt front: whatever a coat leaves open is covered
+    t=ROLL(src('c_cloak'));q=Piece()
+    for i,x in enumerate((-132,132,-99,99,-66,66,-33,33,0)):wound(q,[(C+x,770),(C+x*.98,880),(C+x*.96,1060)],25,t,LINEN,start=50*i,shadow=.6)
+    return p.add(q.c*.86,q.a*PW([(465,960),(465,1290),(817,1290),(817,960)]),.3)
+def stock(p,low=876):  # a linen neckcloth, wound up to the chin
+    t=ROLL(src('c_cloak'));inn=np.clip((Y-np.interp(V,[0,60,110,140],[low-128,low-140,low-182,low-236]))*S+.5,0,1)*(V<160);q=Piece()
+    for y,w,st,fl in((0,34,40,False),(-34,31,150,True),(-66,30,90,False),(-98,29,10,True),(-128,28,120,False)):wound(q,[(C-160,low-150+y),(C-124,low-84+y),(C-64,low-38+y),(C,low-24+y),(C+64,low-38+y),(C+124,low-84+y),(C+160,low-150+y)],w,t,LINEN,flip=fl,start=st)
     return p.add(q.c,q.a*inn,.5,(0,3),3)
+def tie(p,tiers):  # the lace fall, over the lapels, and the round knot it hangs from
+    q=jabot(Piece(),tiers,1.45);p.add(q.c,q.a*np.clip((Y-852)*S+.5,0,1),.8,(0,5),5);q=Piece();t=ROLL(src('c_cloak'))
+    for y,st in((838,70),(856,190)):wound(q,[(C-60,y-9),(C-24,y+2),(C+24,y+2),(C+60,y-9)],15,t,LINEN,start=st,shadow=.6)
+    x,y=np.abs(X-C)/44,np.abs(Y-846)/23;m=np.clip((1-(x**2.6+y**2.6)**(1/2.6))*23*S+.5,0,1);c=q.c*np.clip(1.15-.45*x**2.4,.5,1.15)[...,None];return p.add(ink(c,m,2.,.9),m,.9,(0,5),6)
 def bard():
     p=Piece();c,a=SHIRT();p.add(linen(c,blue(c)),a)
     r,ra=worn('cloth1',628);dx=-64;m=ra*(X<C-1)*np.maximum(np.clip((np.interp(Y,*curve([(600,322),(630,330),(650,338),(690,334),(725,337),(760,356),(792,388)],False).T)-X)*S+.5,0,1),Y>791);m=m*np.clip((G(m,9)-.5)*9+.5,0,1);r,m=shifted(r,dx,4),shifted(m,dx,4)
@@ -279,17 +287,16 @@ def bard():
     r,m=go(r).clip(0,255),go(m).clip(0,1);p.add(ink(r,m,2.,.9),m,.85,(6,7),9)
     return ringstrap(p,40,-14,.86)
 def musketeer():
-    p=Piece();c,a=coat(HAIDE()*1.12);c_,sa=SHIRT();p.add(linen(c_,blue(c_)),sa*(Y>0)*PW([(480,1000),(480,1290),(800,1290),(800,1000),(790,860),(490,860)]))
-    stock(p,868);jabot(p,[(906,56),(950,72),(1000,84)],.95);p.add(c,a,.7,(0,4),5)
+    p=Piece();c,a=coat(HAIDE()*1.12);front(p);stock(p);p.add(c,a,.7,(0,4),5)
     collar=PW(STANDUP);collar=np.maximum(collar,collar[:,::-1]);p.add(c,a*collar)
-    r,ra=worn('cloth4',646);cut_=np.interp(Y,[640,840,858,905,1024],[C+60,C+60,C+52,C+92,C+118]);m=ra*np.clip((X-cut_)*S+.5,0,1);dx=58;p.add(shifted(r,dx,8),shifted(m,dx,8),.85,(-5,7),9);return p
+    r,ra=worn('cloth4',646);cut_=np.interp(Y,[640,840,858,905,1024],[C+60,C+60,C+52,C+92,C+118]);m=ra*np.clip((X-cut_)*S+.5,0,1);dx=58;p.add(shifted(r,dx,8),shifted(m,dx,8),.85,(-5,7),9);return tie(p,[(908,74),(962,92),(1020,108)])
 def court():
-    p=Piece();c_,sa=SHIRT();p.add(linen(c_,blue(c_)),sa*PW([(420,940),(400,1290),(880,1290),(860,940)]));c,a=coat();collar=PW(STANDUP);collar=np.maximum(collar,collar[:,::-1]);p.add(c,a*(1-np.maximum(collar,PW([(640,600),(372,600),(372,930),(398,942),(640,942)])*1.)*np.ones_like(X))*(1-collar[:,::-1])*(1-PW([(640,600),(372,600),(372,930),(398,942),(640,942)])[:,::-1]),.7,(0,4),5)
-    for y,w,k in((26,14,1.15),(4,0,1.05),(-20,-16,.95),(-42,-32,.8)):  # a ruff of painted lace, four rows deep
-        q=sym([(C-176-w,716+y*.3),(C-178-w,768+y*.5),(C-140-w*.8,826+y*.8),(C-74-w*.4,866+y),(C,880+y)]);s,d,l=near(q);c=lay(LACE,q,k,0,31+y,flip=True,mid=False);m=c[...,3]/255*((s>.6)&(s<l-.9))*NECKHOLE(806);f=.80+.28*np.cos(s/7.4+y)*np.clip(np.abs(d)/26,.15,1);p.add(tone(c[...,:3],(222,213,196),128,.8)*f[...,None],m,.85,(0,7),5)
+    p=front(Piece());c,a=coat();collar=PW(STANDUP);collar=np.maximum(collar,collar[:,::-1]);p.add(c,a*(1-np.maximum(collar,PW([(640,600),(372,600),(372,930),(398,942),(640,942)])*1.)*np.ones_like(X))*(1-collar[:,::-1])*(1-PW([(640,600),(372,600),(372,930),(398,942),(640,942)])[:,::-1]),.7,(0,4),5)
+    for y,w,k in((84,74,1.75),(52,50,1.65),(20,26,1.5),(-10,2,1.35),(-38,-22,1.15),(-62,-40,.95)):  # a great ruff of painted lace, six rows deep
+        q=sym([(C-176-w,716+y*.3),(C-178-w,768+y*.5),(C-140-w*.8,826+y*.8),(C-74-w*.4,866+y),(C,880+y)]);s,d,l=near(q);c=lay(LACE,q,k,0,31+y,flip=True,mid=False);m=c[...,3]/255*((s>.6)&(s<l-.9))*NECKHOLE(778);f=.80+.28*np.cos(s/7.4+y)*np.clip(np.abs(d)/26,.15,1);p.add(tone(c[...,:3],(222,213,196),128,.8)*f[...,None],m,.85,(0,7),5)
     return p
 def officer():
-    p=Piece();c_,sa=SHIRT();p.add(linen(c_,blue(c_)),sa*PW([(480,1000),(480,1290),(800,1290),(800,1000),(790,860),(490,860)]));c,a=coat(wool());stock(p,868);jabot(p,[(908,54),(950,66)],.85);p.add(c,a,.7,(0,4),5);collar=PW(STANDUP);collar=np.maximum(collar,collar[:,::-1]);p.add(c,a*collar);return p
+    p=Piece();c,a=coat(wool());front(p);stock(p);p.add(c,a,.7,(0,4),5);collar=PW(STANDUP);collar=np.maximum(collar,collar[:,::-1]);p.add(c,a*collar);return tie(p,[(906,72),(958,88),(1008,98)])
 def royal():
     p=Piece();c,a=coat();p.add(c,a);n=pic('neckwear3').astype(np.float32);b=np.zeros((1024,1024,4),np.float32);b[701:701+n.shape[0],339:339+n.shape[1]]=n[:1024-701];b[912:]=0;K=1.25;q=cv2.remap(b,f32((X-C)/K+C),f32((Y-764)/K+701),cv2.INTER_CUBIC).clip(0,255);p.add(q[...,:3],q[...,3]/255,.8,(1,5),4);f,fa=worn('cloth6',629);k=X<C;f=np.where(k[...,None],f[:,::-1],f);fa=np.where(k,fa[:,::-1],fa);m=PW([(780,700),(780,860),(812,930),(866,980),(884,1040),(900,1110),(930,1180),(985,1290),(1300,1290),(1300,700)]);m=np.maximum(m,m[:,::-1])
     e=G(m,3)+.16*noise(9,2.2)+.10*noise(12,1);m=np.clip((e-.5)*6+.5,0,1)*fa*(grow(m,-6 if 0 else 4)>.5);L=lum(f);low=G(L,16);iv=np.array([226,218,203],float)*np.clip(.52+.62*(L/np.maximum(low,20))*.75+.18*(low/60-1),.22,1.12)[...,None];h=iv
