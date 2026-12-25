@@ -32,7 +32,7 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
       p2: null,
       p1: null,
     },
-    l: { 1: 7 }, // the lineage picked for each species. Dragonborn start red, like their portrait
+    l: { 1: 7, 4: 1, 5: 4, 9: 2 }, // the lineage picked for each species: at first the one its plain portrait shows
     d: {},
   },
   // S.d = name and backstory: nm name, names suggestions, st style, pr pronouns,
@@ -64,13 +64,11 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
     rd();
     if (PHONE.matches) scrollTo(0, 0);
   };
-// a species' portrait (assets/species). Dragonborn take their ancestry's colour.
-// small: the pixel version, for tiles
-const face = (i = S.s, small, li = S.l[i]) => {
-  const n = SP[i].n,
-    l = (SP[i].L[li] || {}).n || "",
-    scales = n == "Dragonborn" && !small && l.split(" ")[0],
-    who = l == "Drow" ? l : scales && scales != "Red" ? `${n}-${scales}` : n;
+// a portrait from assets/species. Every lineage has its own; the ones listed here use the plain one
+// small: the pixel version, for tiles. li: which lineage, -1 for the plain one
+const face = (i = S.s, small, li = S.l[i] || 0) => {
+  const line = ((SP[i].L[li] || {}).n || "").split(" ")[0],
+    who = SP[i].n + (!line || ["High", "Rock", "Stone", "Infernal", "Red"].includes(line) ? "" : "-" + line);
   return `<img class="${small ? "tiny" : ""}" src="assets/species/${who.toLowerCase()}${small ? "-pixel.png" : ".webp"}?v=29" alt="">`;
 };
 const q = (t) =>
@@ -286,7 +284,7 @@ function sp() {
     ...grid(
       "species", "s", SP,
       (q) => [q.n, q.s, q.tr, q.L.map((z) => [z.n, z.d, z.r]), q.r],
-      (q, i) => `${face(i, 1)}<b>${q.n}</b>`,
+      (q, i) => `${face(i, 1, -1)}<b>${q.n}</b>`,
       `<h2>${x.n}</h2><p>${x.s}</p>${x.L.length ? `<div class="k">${x.lh}</div><div class="chips">${x.L.map((q, i) => `<button class="chip ${i == li ? "on" : ""}" aria-pressed="${i == li}" data-l="${i}">${q.n}</button>`).join("")}</div>${l.d ? `<p>${l.d}</p>` : ""}` : ""}<div class="boxes">${box(spd + " ft", "Speed", "#f3c26b")}${box(x.z.replace(" or ", " / "), "Size", "#e0793a")}${box(dv ? dv + " ft" : "—", "Darkvision", "#9fe0d0")}${box(res, "Resist", "#e58fb6")}</div><ul class="tr">${[...x.tr, ...((l && l.x) || [])].map((t) => `<li><b>${t[0]}</b>${t[1] ? " · " + t[1] : ""}</li>`).join("")}</ul>`,
       () => each("[data-l]", (d) => ((S.l[S.s] = +d.l), sm())),
     ),

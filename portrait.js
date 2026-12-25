@@ -67,9 +67,31 @@ const $ = (id) => document.getElementById(id),
     Human: { head: 1, ears: 1, neck: 2, eyes: 3, iris: 1, brows: 2, nose: 2, mouth: 6, skin: "#e3ae84", hair: "#24212a", eye: "#3f8a62", clothc: "#6e3d08", trimc: "#6e4a30", cloth: 9, top: 3, neckwear: 1 },
     Elf: { head: 5, ears: 4, neck: 5, eyes: 12, iris: 3, brows: 3, nose: 1, mouth: 8, skin: "#f0c8a6", hair: "#f2dcae", eye: "#4f9fc0", ink: "#4e7a3e", clothc: "#a6703f", cloth: 9, top: 15, bangs: 2, mark: 1, detail: 1, liner: 1 },
     Dwarf: { head: 3, ears: 1, neck: 6, eyes: 3, iris: 2, brows: 5, nose: 6, mouth: 6, skin: "#e3ae84", hair: "#b8532c", eye: "#7a4a2a", cloth: 9, top: 3, sides: 3, beard: 6, scar: 1 },
-    Halfling: { head: 2, ears: 2, neck: 3, eyes: 7, iris: 4, brows: 6, nose: 4, mouth: 12, skin: "#e3ae84", hair: "#6b3a24", eye: "#4f9fc0", cloth: 9, top: 16, sides: 1, detail: 2, liner: 1, lips: 1 },
+    Halfling: { head: 2, ears: 2, neck: 3, eyes: 7, iris: 4, brows: 6, nose: 4, mouth: 12, skin: "#e3ae84", hair: "#6b3a24", eye: "#4f9fc0", cloth: 9, top: 16, detail: 2, dc: "#2f8a70", liner: 1, lips: 1 },
     Goliath: { head: 5, ears: 1, neck: 4, eyes: 8, iris: 2, brows: 7, nose: 8, mouth: 8, skin: "#6f7391", hair: "#24212a", eye: "#c4405a", ink: "#2c3350", mark: 3, neckwear: 1 },
     Gnome: { head: 1, ears: 1, neck: 9, eyes: 9, iris: 2, brows: 6, nose: 9, mouth: 9, skin: "#7b4630", hair: "#24212a", eye: "#f0d060", clothc: "#20242c", cloth: 9, top: 6, liner: 2, lips: 1, earrings: 4, eyewear: 2 },
+  },
+  // what each lineage or ancestry changes in it. High Elf, Rock Gnome, Stone Giant, Infernal and Red are the ones above
+  LOOKS = {
+    Wood: { neck: 1, skin: "#c08555", hair: "#4a2a1e", eye: "#6f9a4a", iris: 1, eyes: 2, top: 12, bangs: 0, sides: 3, hairpiece: 4, cloth: 11, clothc: "#3f6b3a" },
+    Drow: { ears: 4, skin: "#6f7391", hair: "#d9d4d2", eye: "#c4405a", ink: "#f2e6d2", eyes: 5, top: 11, bangs: 0, sides: 1, hairpiece: 1, mark: 4, detail: 0, cloth: 4, clothc: "#3a3048" },
+    Forest: { ears: 3, neck: 8, skin: "#cf9468", hair: "#b8532c", eye: "#6f9a4a", eyes: 9, iris: 1, nose: 4, mouth: 6, brows: 6, top: 13, eyewear: 0, earrings: 0, liner: 0, lips: 0, detail: 1, hairpiece: 3, cloth: 10, clothc: "#4f6b3a" },
+    Cloud: { skin: "#a9b7c4", hair: "#e4e2e4", eye: "#4f9fc0", ink: "#3f66b0", iris: 1, eyes: 1, head: 1, top: 11, sides: 3, neckwear: 4 },
+    Fire: { skin: "#4a4044", hair: "#d0602a", eye: "#d9a23c", ink: "#c9602a", head: 3, top: 7, beard: 4, mark: 2, neckwear: 6 },
+    Frost: { skin: "#86a9c4", hair: "#e8eef2", eye: "#8fc4d6", ink: "#3a5a7a", head: 3, top: 3, sides: 4, beard: 5, neckwear: 0, cloth: 6 },
+    Hill: { skin: "#a98a68", hair: "#4a2a1e", eye: "#7a4a2a", ink: "#4e7a3e", iris: 1, head: 2, nose: 7, top: 9, beard: 1, mark: 2, neckwear: 0, cloth: 5 },
+    Storm: { skin: "#6a5f96", hair: "#2c3350", eye: "#d9d9e4", ink: "#d9d9e4", iris: 7, top: 5, mark: 5, neckwear: 4 },
+    Abyssal: { skin: "#5a9a8a", hair: "#24212a", eye: "#a8d84a", horn: "#3c4a5a", horns: 4, top: 14, bangs: 0, sides: 0, mouth: 11, detail: 2, blush: 0, lipc: "#2c2430", clothc: "#20242c" },
+    Chthonic: { skin: "#8f80ad", hair: "#d9d4d2", eye: "#8a68c4", white: "#e2cdb8", iris: 1, horn: "#4a4048", horns: 2, top: 1, bangs: 0, sides: 2, mouth: 11, lips: 3, lipc: "#5a2f6a", neckwear: 5, cloth: 3 },
+    Black: { dragon: 2, eye: "#8fae4a", dhorns: 7, dcheek: 2, dmark: 2, dmarkc: "#1f1a22", dsnout: 1, djaw: 1, clothc: "#4f5a3a" },
+    Blue: { dhorns: 5, dbrow: 1, dcheek: 1, dcrest: 2, dchin: 0, dsnout: 1, djaw: 1, horn: "#b59a78", clothc: "#6e4a30" },
+    Brass: { dhorns: 6, dbrow: 0, dcheek: 1, dcrest: 2, dchin: 5, dmark: 4, dmarkc: "#6e4a30", dsnout: 1, djaw: 1, clothc: "#7a2440" },
+    Bronze: { dhorns: 10, dbrow: 0, dcheek: 3, dcrest: 4, dchin: 4, dmark: 3, dsnout: 1, djaw: 1, clothc: "#1f5a66" },
+    Copper: { dragon: 2, dhorns: 5, dcheek: 4, dcrest: 2, dchin: 6, dmark: 0, dsnout: 1, djaw: 1, clothc: "#24407a" },
+    Gold: { dragon: 2, dhorns: 1, dbrow: 0, dcrest: 5, dchin: 2, dmark: 6, dmarkc: "#e8dcc0", horn: "#e0d2b4", dsnout: 1, djaw: 1, clothc: "#8a2a24" },
+    Green: { dragon: 2, dhorns: 4, dbrow: 4, dcheek: 3, dcrest: 3, dchin: 3, dmark: 1, dsnout: 1, djaw: 1, clothc: "#6e4a30" },
+    Silver: { dragon: 2, eye: "#4f9fc0", dhorns: 11, dbrow: 0, dcheek: 1, dcrest: 3, dchin: 4, dmark: 0, horn: "#7a6656", dsnout: 1, djaw: 1, clothc: "#24407a" },
+    White: { eye: "#4f9fc0", dhorns: 8, dbrow: 4, dcheek: 4, dcrest: 1, dchin: 1, dmark: 8, dmarkc: "#3f66b0", horn: "#3c4a5a", dsnout: 1, djaw: 1, clothc: "#2f4160" },
   },
   // a dragonborn's scales start in their ancestry's colour
   SCALES = { Black: "#3c4048", Blue: "#3f66b0", Brass: "#b98f45", Bronze: "#8f5f36", Copper: "#b5653a", Gold: "#c9a24a", Green: "#5f7f52", Red: "#a8332f", Silver: "#a9b7c4", White: "#e8e4e6" },
@@ -707,7 +729,7 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
 }
 
 // the species at its plainest, or a random one of them
-FIRST.Drow = { ...FIRST.Elf, ears: 4, skin: COL.skin[15], hair: COL.hair[8], eye: COL.eye[8], ink: COL.ink[3], clothc: "#3a3048" };
+FIRST.Drow = FIRST.Elf;
 const born = (wild, bald) => {
   const v = { ...BASE },
     K = KIN[kin];
@@ -716,7 +738,7 @@ const born = (wild, bald) => {
     const line = (asked.get("line") || "").split(" ")[0],
       scales = kin == "Dragonborn" && SCALES[line];
     if (bald) return { ...v, skin: scales || v.skin };
-    Object.assign(v, FIRST[kin]);
+    Object.assign(v, FIRST[kin], LOOKS[line || (kin == "Drow" && kin)]);
     if (scales && line != "Red") v.skin = v.dcrestc = v.dchinc = scales;
     return v;
   }
@@ -773,7 +795,10 @@ function show(first) {
   $("undo").disabled = !past.length;
   $("redo").disabled = !next.length;
   try {
-    localStorage["portrait 8 " + kin] = JSON.stringify(s);
+    // only what was changed is kept, so another lineage starts with its own look
+    const now = JSON.stringify(s);
+    if (now == JSON.stringify(born())) localStorage.removeItem("portrait 8 " + kin);
+    else localStorage["portrait 8 " + kin] = now;
   } catch {}
   options(first);
 }
