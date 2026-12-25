@@ -820,6 +820,7 @@ async function paint() {
 }
 function show(first) {
   tell = inStep && !first;
+  if (tell) parent.postMessage({ drawing: true }, location.origin);
   paint();
   $("undo").disabled = !past.length;
   $("redo").disabled = !next.length;

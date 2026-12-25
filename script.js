@@ -49,6 +49,12 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
   // step number by name, and jumping to a step (and one of its dropdowns)
   at = (n) => ST.indexOf(n) + 1,
   to = (n, row = null) => {
+    // the last change to the portrait is still being drawn: go on once it's here
+    if (drawing) {
+      if (!moving) setTimeout(drawn, 8000);
+      moving = () => to(n, row);
+      return void ($("go").textContent = "Saving your portrait…");
+    }
     // something you only looked at doesn't replace what you chose
     for (const k in S.p) S[k] = S.p[k];
     S.t = at(n);
