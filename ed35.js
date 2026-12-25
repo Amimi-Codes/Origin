@@ -717,7 +717,7 @@ function srcs35() {
       const s = Object.entries(per).reduce((n, [l, v]) => n + (+l && v), 0);
       if (s || per[0]) out.push({ k, t, w: c.w, f: (x) => per[x[1]] > 0 && f(x), c: per[0] || 0, s, per, dup, lab, a: c.a, note, rec, room: (sel, x) => (per[x[1]] || 0) - sel.filter((n) => lv(n) == x[1]).length });
     },
-    on = (x) => x[17][c.w] != null && !has.has(x[0]);
+    on = (x) => x[17][c.w] != null && !has.has(x[0]) && !(cls() == "Sorcerer" && /^Wizard only/.test(x[11]));
   if (open35()) {
     const known = Object.fromEntries([...KNOWN35[cls()][S.lv - 1]].map((n, l) => [l, +n]).filter(([l]) => day[l]));
     push("cls", cls() + " spells", on, known, 0, "Spells known", "You know these for good, and can cast them in any mix.");
