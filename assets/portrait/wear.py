@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image,ImageDraw
 from scipy import ndimage as N
 D=sys.argv[1] if len(sys.argv)>1 else os.path.dirname(os.path.abspath(__file__))
-S,X0,Y0,W,H,C=2,320,270,384,570,511.5
+S,X0,Y0,W,H,C=2,*json.loads(os.environ.get("PAGE","[320,270,384,570]")),511.5
 Y,X=np.mgrid[0:H*S,0:W*S].astype(np.float32)/S;X+=X0;Y+=Y0;U=(X-C)/165
 G=lambda a,s:N.gaussian_filter(a.astype(np.float32),s*S,truncate=3)
 def noise(seed,sx,sy=None):
@@ -116,20 +116,6 @@ def wraps(cuts,col,seed,tilt=0,shape=1,loose=1.):  # strips of cloth wound one o
 def blindfold():
     e=lambda y,b=6,w=0:[(330,y-b+w),(400,y-b*.3+w*.6),(C,y),(620,y-b*.3-w*.6),(694,y-b-w)]
     return wraps([(e(474,8,-3),e(509,12,-5)),(e(425,3,2),e(462,8,4)),(e(446,6,-5),e(491,10,3))],(124,38,42),11,shape=AROUND)
-def domino():
-    p=Piece();o=both([(C,436),(C-30,425),(C-74,412),(C-118,404),(C-150,414),(C-159,436),(C-156,466),(C-140,494),(C-110,511),(C-74,512),(C-40,500),(C-17,492)]+[(C,503)])
-    hole=[[(C+z*(112),455),(C+z*98,443),(C+z*76,440),(C+z*54,447),(C+z*41,463),(C+z*52,473),(C+z*74,479),(C+z*98,473)] for z in(-1,1)]
-    m=area(o)*np.minimum.reduce([1-area(x) for x in hole])*AROUND
-    face=BODY*.75+9*np.exp(-((Y-428)/11)**2)*np.clip(np.abs(X-C)/40,0,1)+7*np.exp(-(((np.abs(X-C)-92)/40)**2+((Y-499)/11)**2))
-    h=face+edge(m,5,.9)+.35*noise(4,2.5);p.add(ink(lit(h,(74,40,84),(CLOTH-1)*.7+1,.16,7,.05),m),m)
-    # embossed scrolls, then a corded gold edge
-    for z in(-1,1):
-        for q,w in(([(C+z*20,447),(C+z*46,433),(C+z*84,424),(C+z*120,424),(C+z*140,438),(C+z*132,449),(C+z*124,442),(C+z*130,435)],2.1),([(C+z*24,480),(C+z*50,489),(C+z*84,497),(C+z*118,492),(C+z*138,474),(C+z*133,465),(C+z*127,471)],2.1),([(C+z*84,424),(C+z*97,415),(C+z*108,414)],1.6),([(C+z*84,497),(C+z*96,504),(C+z*106,503)],1.6)):
-            l,g=tube(q,w,1.1);p.add(ink(lit(g,BRASS,STEEL,.5,18,.03,.35),l,.5,.7),l*AROUND,.55,(.5,.9),.8)
-    d=deep(m);r=np.clip(3.4-d,0,3.4);rim=(m>.5)*(d<3.4);an=np.sin((X*.9+Y*.9)*1.55)
-    g=np.sqrt(np.clip(1.7**2-(d-1.7)**2,0,None))*1.3+an*.35*rim;p.add(ink(lit(g,BRASS,STEEL,.5,20,.04,.4),rim,.6,.8),rim*1.,.5,(.5,1),1)
-    l=area([(C,427),(C+6.5,437),(C,449),(C-6.5,437)],False);p.add(ink(lit(edge(l,6,1),BRASS,1,.6,20,0,.4),l),l,.6);return p
-
 TOP=[(330,482),(375,492),(430,490),(470,479),(C-14,472),(C,470)];TOP=TOP+[(2*C-x,y) for x,y in TOP[-2::-1]]
 BELOW=np.clip((Y-np.interp(X,*curve(TOP,False).T))*S+.5,0,1)
 def bandana(col,seed,print_=None):
@@ -218,10 +204,14 @@ def cuts(l,**k):
     z=[cut(*x) for x in l];return scar(np.maximum.reduce([m for m,_ in z]),np.minimum.reduce([h for _,h in z]),**k)
 def cross():return cuts([([(392,508),(414,530),(436,556),(456,574)],7,3),([(452,512),(432,528),(414,552),(394,578)],6,4)])
 def nose():return cuts([([(436,508),(466,500),(496,503),(524,512),(560,509),(592,520)],7.5,7),([(452,520),(466,516),(480,517)],3,8),([(552,521),(566,522),(578,528)],3,9)])
-def lip():return cuts([([(540,552),(536,566),(541,580),(537,594)],6.5,5),([(533,626),(529,640),(533,654),(527,672)],6.5,6)])
+def lip():return cuts([([(540,569),(537,577),(540,585),(538,593)],5.5,5),([(533,628),(530,636),(533,643),(530,651)],5.5,6)])
+def sewn():  # on the cheek, clear of the mouth
+    p=[(390,503),(397,517),(407,531),(421,545)];q=curve(p,False);l=[(p,3.6,3)]
+    for t in(.08,.25,.42,.59,.76,.93):
+        k=int(t*(len(q)-2));a,g=q[k],q[k+1]-q[k];g=g/np.hypot(*g)*6.5;l.append(([(a[0]+g[1],a[1]-g[0]),tuple(a),(a[0]-g[1],a[1]+g[0])],3,40+k))
+    return cuts(l)
 def brow():return cuts([([(446,304),(470,318),(498,322),(524,334),(552,338)],8,12),([(476,308),(480,320),(478,334)],3.4,13),([(514,320),(516,332),(512,346)],3.4,14)])
 def rake():return cuts([([(604,318),(566,372),(522,436),(478,500),(440,556)],8,21),([(634,350),(600,398),(556,470),(512,530),(474,574)],9,22),([(652,398),(628,440),(590,498),(556,546)],7,23)])
-def nicks():return cuts([([(392,520),(400,530),(412,536)],4,31),([(420,590),(432,586),(446,588)],3.6,32),([(596,392),(604,400),(616,404)],4,33),([(560,664),(568,656),(580,654)],3.8,34),([(606,556),(610,570),(606,582)],4,35),([(470,346),(484,350),(494,346)],3.4,36),([(498,486),(508,490),(520,488)],3.2,37)])
 def bolt():
     r=np.random.RandomState(5);L=[]
     def grow_(x,y,a,l,w,n):
@@ -241,15 +231,15 @@ def claw(l):  # open grooves with a pale rim, to show on scales
     g=np.maximum.reduce([cut(*x)[0] for x in l]);d=deep(g);p=scar(grow(g,1.6),-1.7*np.clip(d,0,3)+.9*(grow(g,1.6)-g),.4,.96,95);p.c-=(34*np.clip(d-1,0,1.6))[...,None];p.c+=(46*G(grow(g,1.8)-g,.4))[...,None];return p
 def dcross(y):return lambda:claw([([(456,446+y),(482,470+y),(508,500+y),(528,532+y)],9,61),([(530,452+y),(506,476+y),(482,506+y),(464,532+y)],8,62)])
 def dtorn(x,y):return lambda:claw([([(462+x,668+y),(500+x,690+y),(540+x,720+y),(572+x,756+y)],11,63),([(450+x,700+y),(490+x,722+y),(530+x,752+y),(560+x,786+y)],12,64),([(446+x,736+y),(480+x,754+y),(514+x,780+y)],10,65)])
-def dnicks(y):return lambda:claw([([(596,350+y),(612,366+y),(634,374+y)],8,66),([(556,466+y),(572,480+y),(594,484+y)],8,67),([(462,434+y),(472,450+y),(470,470+y)],8,68),([(652,424+y),(666,440+y),(668,460+y)],7,69),([(496,524+y),(514,534+y),(534,530+y)],8,70)])
-NEW={'eyewear':(5,[('Goggles',goggles),('Blindfold',blindfold),('Domino mask',domino)]),
+NEW={'eyewear':(5,[('Goggles',goggles),('Blindfold',blindfold)]),
  'cover':(0,[('Bandana',lambda:bandana((126,40,42),51)),('Skull bandana',lambda:bandana((44,42,58),57,jawprint())),('Wrapped cloth',wound),('Leather mask',hide),('Steel guard',guard),('Sheer veil',veil)]),
- 'scar':(3,[('Nose slash',nose),('Cross',cross),('Lip scar',lip),('Forehead gash',brow),('Raked face',rake),('Nicks',nicks),('Lightning',bolt),('Burn',burn)])}
+ 'scar':(3,[('Nose slash',nose),('Cross',cross),('Lip scar',lip),('Forehead gash',brow),('Raked face',rake),None,('Lightning',bolt),('Burn',burn)])}
 def make(x):
     n,f=x;a=f().done();ys,xs=np.nonzero(a[...,3]>4);y,x_=ys.min(),xs.min();a=a[y:ys.max()+1,x_:xs.max()+1]
     Image.fromarray(a).save(f'{D}/{n}.webp',quality=92,method=6,exact=False);return n,[int(x_+X0),int(y+Y0),a.shape[1],a.shape[0]]
-JOBS=[(f'{g}{old+i+1}',h) for g,(old,l) in NEW.items() for i,(_,h) in enumerate(l)]
-for d,(x,y) in enumerate(((0,0),(14,34)),1): JOBS+=[(f'dragon{d}_dscar{4+i}',h) for i,h in enumerate((dcross(y),dtorn(x,y),dnicks(y)))]
+JOBS=[(f'{g}{old+i+1}',x[1]) for g,(old,l) in NEW.items() for i,x in enumerate(l) if x]+[('scar3',sewn)]
+for d,(x,y) in enumerate(((0,0),(14,34)),1): JOBS+=[(f'dragon{d}_dscar{4+i}',h) for i,h in enumerate((dcross(y),dtorn(x,y)))]
+JOBS=[x for x in JOBS if not sys.argv[2:] or x[0] in sys.argv[2:]] if __name__=='__main__' else []
 def job(i):return make(JOBS[i])
 if __name__=='__main__':
     from multiprocessing import get_context
@@ -257,8 +247,8 @@ if __name__=='__main__':
     def part(k):i=t.index(k)+len(k);v,e=json.JSONDecoder().raw_decode(t[i:]);return i,i+e,v
     with get_context('fork').Pool(4) as p: made=dict(p.map(job,range(len(JOBS)),1))
     i,e,P=part('const PARTS=')
-    for g,(old,l) in NEW.items():P[g]=P.get(g,[])[:old]+[n for n,_ in l]
-    P['dscar']=P['dscar'][:3]+['Crossed cuts','Torn throat','Old nicks']
+    for g,(old,l) in NEW.items():P[g]=P.get(g,[])[:old]+[x[0] if x else '' for x in l]+P.get(g,[])[old+len(l):] # a part taken away keeps its number
+    P['dscar']=P['dscar'][:3]+['Crossed cuts','Torn throat']
     t=t[:i]+json.dumps(P,separators=(',',':'),ensure_ascii=False)+t[e:]
     i,e,B=part('BOX=');B.update(made);t=t[:i]+json.dumps(B,separators=(',',':'))+t[e:]
     open(f,'w').write(t);print(made)

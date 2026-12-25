@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Portrait maker · Origin</title>
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=35" />
+    <link rel="stylesheet" href="styles.css?v=36" />
     <style>
       .maker { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; max-width: 1280px; margin: auto; padding: 16px; height: 100vh; height: 100dvh; }
       .maker > section { display: flex; flex-direction: column; min-height: 0; }
@@ -32,7 +32,14 @@
       .opt { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
       .opt button { display: flex; flex-direction: column; padding: 0; border: 1.5px solid var(--ln); background: #0003; color: var(--ink); font: 700 12.5px Nunito; cursor: pointer; }
       .opt canvas, .opt i { display: block; width: 100%; aspect-ratio: 1; background: #d9c6a0; }
-      .opt h4 { grid-column: 1 / -1; margin: 8px 0 0; }
+      details { margin-top: 8px; border: 1.5px solid var(--ln); }
+      summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; font: 800 15px Nunito; cursor: pointer; list-style: none; }
+      summary::-webkit-details-marker { display: none; }
+      summary::after { content: ""; width: 7px; height: 7px; border: solid var(--g); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) translate(-2px, -2px); }
+      summary small { margin-left: auto; font: 700 13px Nunito; color: var(--mute); }
+      [open] > summary { color: var(--g); }
+      [open] > summary::after { transform: rotate(225deg); }
+      details .opt { padding: 0 10px 10px; }
       .opt i { display: grid; place-items: center; background: #0003; color: var(--mute); font-size: 22px; font-style: normal; }
       .opt span { flex: 1; display: grid; place-items: center; width: 100%; padding: 5px 2px; }
       .opt button.on { border-color: var(--g); background: #f3c26b2b; box-shadow: 0 0 14px #f3c26b55; }
@@ -75,9 +82,9 @@
         <div id="opts"></div>
       </section>
     </main>
-    <script src="assets/portrait/parts.js?v=35"></script>
-    <script src="portraitFace.js?v=35"></script>
-    <script src="portraitInk.js?v=35"></script>
-    <script src="portrait.js?v=35"></script>
+    <script src="assets/portrait/parts.js?v=36"></script>
+    <script src="portraitFace.js?v=36"></script>
+    <script src="portraitInk.js?v=36"></script>
+    <script src="portrait.js?v=36"></script>
   </body>
 </html>

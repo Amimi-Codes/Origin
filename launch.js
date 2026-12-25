@@ -11,7 +11,7 @@ let busy = false,
 const FILES = { 2014: ["srd2014", "ed2014"], mix: ["srd2014", "ed2014", "mix"], 35: ["srd35", "ed35"], 30: ["srd35", "ed35", "ed30"] },
   START = { 2014: () => use2014(), mix: () => useMix(), 35: () => use35(), 30: () => use30() },
   got1 = {},
-  fetch1 = (f) => (got1[f] ||= new Promise((ok, no) => document.head.append(Object.assign(document.createElement("script"), { src: f + ".js?v=35", onload: ok, onerror: no })))),
+  fetch1 = (f) => (got1[f] ||= new Promise((ok, no) => document.head.append(Object.assign(document.createElement("script"), { src: f + ".js?v=36", onload: ok, onerror: no })))),
   ready = () => (FILES[edition] || []).reduce((p, f) => p.then(() => fetch1(f)), Promise.resolve());
 const EDITIONS = document.querySelectorAll(".ed");
 // ---- the edition: its soul glides to the middle of the room and the portals open ----
