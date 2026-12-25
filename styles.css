@@ -767,7 +767,7 @@ h2 {
   cursor: default;
 }
 .sp span {
-  width: 24px;
+  min-width: 24px;
   text-align: center;
   font: 800 16px Px, Nunito;
 }

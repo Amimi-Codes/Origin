@@ -88,6 +88,10 @@ function useMix() {
   srcs = () => {
     const out = from();
     if (cls() == "Bard" && S.lv >= 10) {
+      // the 2014 rule replaces the 2024 one, so the rest stay Bard spells
+      const own = out.find((x) => x.k == "cls"),
+        f = own.f;
+      own.f = (x) => x[2].includes("B") && f(x);
       const has = new Set([...always().map((x) => x.n), ...(S.sel.cls || []), ...(S.sel.disc || [])]);
       out.push({ k: "ms", t: "Magical Secrets", w: "any", c: 0, s: 2, lab: "Spells", a: "CHA", note: "Two spells from any class.", f: (x) => x[1] && x[2] && x[1] <= maxSlot() && !has.has(x[0]) });
     }

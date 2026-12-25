@@ -1,6 +1,11 @@
 // spellManager.js: where a character's spells come from, and the Spells dropdowns
-const slotStr = () => (cast() ? SLOTS[cast().s][S.lv - 1] : "");
-const maxSlot = () => slotStr().length;
+let slotStr = () => (cast() ? SLOTS[cast().s][S.lv - 1] : "");
+let maxSlot = () => slotStr().length,
+  // [level, how many] for every kind of slot this character has
+  slotList = () => [...slotStr()].map((n, i) => [i + 1, +n]).filter((x) => x[1]);
+const NTH = ["0", "1st", "2nd", "3rd", "4th", "5th", "6th"];
+// How many more spells like x a source has room for. Some count every level by itself (room)
+const space = (a, sel, x) => (a.room ? a.room(sel, x) : (x[1] ? a.s : a.c) - sel.filter((n) => !lv(n) == !x[1]).length);
 // Every place spells are picked from:
 // k key, t title, w list used for recommendations, f which spells qualify,
 // c cantrips to pick, s levelled spells to pick, lab label, a casting ability
@@ -76,7 +81,8 @@ function spFix() {
     now = {};
   for (const a of list) {
     const ok = (S.sel[a.k] || []).filter((n) => spell(n) && a.f(spell(n)));
-    now[a.k] = [...ok.filter((n) => !lv(n)).slice(0, a.c), ...ok.filter((n) => lv(n)).slice(0, a.s)];
+    now[a.k] = [];
+    for (const n of [...ok.filter((n) => !lv(n)), ...ok.filter(lv)]) if (space(a, now[a.k], spell(n)) > 0) now[a.k].push(n);
   }
   S.sel = now;
   return list;
@@ -101,21 +107,23 @@ function recSpells(rand, only) {
     const a = srcs().find((x) => x.k == k);
     if (!a) return;
     const pool = SPL.filter(a.f),
-      fits = (k == "he" ? ["Prestidigitation"] : []).concat(REC[a.w] || []).map((n) => pool.find((x) => x[0] == n)).filter(Boolean),
+      fits = (k == "he" ? ["Prestidigitation"] : []).concat(a.rec || REC[a.w] || []).map((n) => pool.find((x) => x[0] == n)).filter(Boolean),
       // more favourites than room: take some from every level, so the big ones get in
-      best = fits.filter((x) => x[1]).length > a.s ? [...fits.filter((x) => !x[1]), ...spread(fits.filter((x) => x[1]))] : fits,
+      best = !a.room && fits.filter((x) => x[1]).length > a.s ? [...fits.filter((x) => !x[1]), ...spread(fits.filter((x) => x[1]))] : fits,
       order = rand
         ? shuffle(pool)
         : [...best, ...spread(pool)];
     S.sel[k] = [];
     for (const x of order)
-      if ((k == "prep" || !got.includes(x[0])) && !S.sel[k].includes(x[0]) && S.sel[k].filter((n) => !lv(n) == !x[1]).length < (x[1] ? a.s : a.c)) {
+      if ((k == "prep" || !got.includes(x[0])) && !S.sel[k].includes(x[0]) && space(a, S.sel[k], x) > 0) {
         S.sel[k].push(x[0]);
         got.push(x[0]);
       }
     // a high-level Cleric can already know every cantrip: repeats are allowed then
     for (const x of order)
-      if (!S.sel[k].includes(x[0]) && S.sel[k].filter((n) => !lv(n) == !x[1]).length < (x[1] ? a.s : a.c)) S.sel[k].push(x[0]);
+      if (!S.sel[k].includes(x[0]) && space(a, S.sel[k], x) > 0) S.sel[k].push(x[0]);
+    // the same spell may be prepared more than once
+    if (a.dup) for (const x of order) while (space(a, S.sel[k], x) > 0) S.sel[k].push(x[0]);
   }
 }
 // Everything the character can cast: [name, casting ability, where it's from, free uses]
@@ -263,7 +271,7 @@ function spells(n) {
     v: [...new Set(L.flatMap((a) => S.sel[a.k]))].join(", "),
     left: L.flatMap((a) =>
       [["cantrip", a.c, (x) => !x[1]], ["spell", a.s, (x) => x[1]]]
-        .map(([w, k, f]) => [w, Math.min(k, SPL.filter((x) => a.f(x) && f(x)).length) - S.sel[a.k].filter((s) => f(spell(s))).length])
+        .map(([w, k, f]) => [w, Math.min(k, a.dup ? k : SPL.filter((x) => a.f(x) && f(x)).length) - S.sel[a.k].filter((s) => f(spell(s))).length])
         .filter((x) => x[1] > 0)
         .map(([w, k]) => `${many(k, w)} (${a.t})`),
     ),
@@ -271,9 +279,9 @@ function spells(n) {
     // on to the next list (spellbook, then prepared) once this one is full
     next() {
       const l = spOf(n),
-        room = (a) => S.sel[a.k].length < a.c + a.s,
-        i = l.findIndex((a, j) => j != S.sk && room(a));
-      return !room(l[S.sk] || l[0]) && i >= 0 && (() => ((S.sk = i), (S.sl = "all"), (S.q = ""), rd()));
+        more = (a) => S.sel[a.k].length < a.c + a.s,
+        i = l.findIndex((a, j) => j != S.sk && more(a));
+      return !more(l[S.sk] || l[0]) && i >= 0 && (() => ((S.sk = i), (S.sl = "all"), (S.q = ""), rd()));
     },
   };
 }
@@ -281,12 +289,14 @@ function spl(n) {
   const A = spOf(n),
     a = A[Math.min(S.sk, A.length - 1)],
     sel = S.sel[a.k],
-    rec = REC[a.w] || [],
+    rec = a.rec || REC[a.w] || [],
     cnt = (cantrip) => sel.filter((n) => !lv(n) == cantrip).length,
-    full = (x) => (x[1] ? cnt(false) >= a.s : cnt(true) >= a.c),
+    full = (x) => space(a, sel, x) < 1,
+    copies = (n) => sel.filter((s) => s == n).length,
+    tally = () => [...new Set(sel)].map((n) => n + (copies(n) > 1 ? ` ×${copies(n)}` : "")),
     ic = (i, t, c = "", n = "") => `<span class="ic ${c}" data-t="${t}">${px(i)}${n}</span>`,
     pool = SPL.filter(a.f),
-    lvls = [...new Set(pool.map((x) => x[1]))],
+    lvls = [...new Set(pool.map((x) => x[1]))].sort((x, y) => x - y),
     named = (x) => !!S.q && x[0].toLowerCase().includes(S.q.trim().toLowerCase());
   if (S.sl != "all" && !lvls.includes(S.sl)) S.sl = "all";
   const list = pool
@@ -296,13 +306,13 @@ function spl(n) {
   const card = (x) => {
     const on = sel.includes(x[0]),
       r = x[3] == "Self" ? ["🧍", "Self"] : x[3] == "Touch" ? ["🤜", "Touch"] : ["🏹", "Ranged · " + x[3]];
-    return `<div class="sc ${on ? "on" : ""} ${!on && full(x) ? "full" : ""}" data-n="${x[0]}" tabindex="0" role="button" aria-pressed="${on}"><div class="sh"><b>${x[0]}</b><em>${rec.includes(x[0]) ? "★ " : ""}${ord(x[1])}</em></div><div class="ics">${ic(r[0], r[1])}${x[4] ? ic(EL[x[4]] || "💢", cap(x[4])) : ""}${x[5] ? ic("🎲", x[6] == "heal" ? "Healing dice" : "Damage / effect dice", "d", x[5]) : ""}${ic(TY[x[6]], cap(x[6]))}${x[7] ? ic("🌀", "Concentration") : ""}${x[13] ? ic("🕯️", "Ritual") : ""}</div><p class="ds">${x[11]}</p><p class="gf"><b>Good for:</b> ${GF[x[0]] || x[11]}</p><div class="inf">${px("⏱")} ${x[8]} · ${px("🎯")} ${x[9]} · ${px("⌛")} ${x[10]}</div></div>`;
+    return `<div class="sc ${on ? "on" : ""} ${!on && full(x) ? "full" : ""}" data-n="${esc(x[0])}" tabindex="0" role="button" aria-pressed="${on}"><div class="sh"><b>${x[0]}</b><em>${rec.includes(x[0]) ? "★ " : ""}${ord(x[1])}</em></div><div class="ics">${ic(r[0], r[1])}${x[4] ? ic(EL[x[4]] || "💢", cap(x[4])) : ""}${x[5] ? ic("🎲", x[6] == "heal" ? "Healing dice" : "Damage / effect dice", "d", x[5]) : ""}${ic(TY[x[6]], cap(x[6]))}${x[7] ? ic("🌀", "Concentration") : ""}${x[13] ? ic("🕯️", "Ritual") : ""}</div><p class="ds">${x[11]}</p>${old3() ? "" : `<p class="gf"><b>Good for:</b> ${GF[x[0]] || x[11]}</p>`}<div class="inf">${px("⏱")} ${x[8]} · ${px("🎯")} ${x[9]} · ${px("⌛")} ${x[10]}</div>${a.dup && on ? `<div class="sp"><button data-less="${esc(x[0])}" aria-label="One less ${esc(x[0])}">−</button><span>${copies(x[0])}</span><button data-more="${esc(x[0])}" aria-label="One more ${esc(x[0])}" ${full(x) ? "disabled" : ""}>+</button></div>` : ""}</div>`;
   };
   const chip = (on, d, t) => `<button class="chip ${on ? "on" : ""}" aria-pressed="${on}" ${d}>${t}</button>`;
   return {
-    side: `<div class="p"><div class="k">${a.t}</div>${sel.length ? `<p class="pk">${sel.join(" · ")}</p>` : ""}${a.note ? `<div class="note">${a.note}</div>` : ""}${fixed.length ? `<div class="k gap">Always ready</div><p class="pk">${fixed.map((x) => `${x.n} <i>(${x.from})</i>`).join(" · ")}</p>` : ""}</div><div class="p det" id="det"></div>`,
+    side: `<div class="p"><div class="k">${a.t}</div>${sel.length ? `<p class="pk">${tally().join(" · ")}</p>` : ""}${a.note ? `<div class="note">${a.note}</div>` : ""}${fixed.length ? `<div class="k gap">Always ready</div><p class="pk">${fixed.map((x) => `${x.n} <i>(${x.from})</i>`).join(" · ")}</p>` : ""}</div><div class="p det" id="det"></div>`,
     body: `${A.length > 1 ? `<div class="chips">${A.map((q, i) => chip(q === a, `data-sk="${i}"`, `${q.t} ${(S.sel[q.k] || []).length}/${q.c + q.s}`)).join("")}</div>` : ""}<div class="tools">${find("spells")}<div class="row">${a.c ? `<span class="pill">Cantrips ${cnt(true)}/${a.c}${q("Cantrips")}</span>` : ""}${a.s ? `<span class="pill">${a.lab} ${cnt(false)}/${a.s}${q("Prepared spells")}</span>` : ""}<button class="nav" id="rcs">★ Recommended</button><button class="nav" id="cls" ${sel.length ? "" : "disabled"}>Clear list</button></div></div>
-<div class="tools"><div class="chips">${lvls.length > 1 ? chip(S.sl == "all", 'data-sl="all"', "All") + lvls.map((l) => chip(S.sl === l, `data-sl="${l}"`, l ? "Lv " + l : "Cantrips")).join("") : ""}</div><div class="chips">${["all", "attack", "heal", "support", "defense", "control", "utility"].map((t) => chip(S.sf == t, `data-sf="${t}"`, t == "all" ? "Any type" : cap(t))).join("")}</div></div>
+<div class="tools"><div class="chips">${lvls.length > 1 ? chip(S.sl == "all", 'data-sl="all"', "All") + lvls.map((l) => chip(S.sl === l, `data-sl="${l}"`, (l ? "Lv " + l : "Cantrips") + (a.per ? ` ${sel.filter((n) => lv(n) == l).length}/${a.per[l] || 0}` : ""))).join("") : ""}</div><div class="chips">${["all", "attack", "heal", "support", "defense", "control", "utility"].map((t) => chip(S.sf == t, `data-sf="${t}"`, t == "all" ? "Any type" : cap(t))).join("")}</div></div>
 <div class="sg" data-pages="sp${a.k}">${list.map(card).join("") || `<p class="note none">No spells match${S.q ? ` “${esc(S.q)}”` : ""} here. Try another level or type.</p>`}</div>`,
     on() {
       // desktop cards are short, so the full text shows in the side panel
@@ -311,24 +321,27 @@ function spl(n) {
         (n) => {
           const x = spell(n);
           S.sd = n;
-          $("det").innerHTML = `<div class="k">${n}</div><p>${x[11]}</p><p class="gf"><b>Good for:</b> ${GF[n] || ""}</p><div class="inf">${px("⏱")} ${x[8]} · ${px("🎯")} ${x[9]} · ${px("⌛")} ${x[10]} · ${x[3]}</div>`;
+          $("det").innerHTML = `<div class="k">${n}</div><p>${x[11]}</p>${GF[n] ? `<p class="gf"><b>Good for:</b> ${GF[n]}</p>` : ""}<div class="inf">${px("⏱")} ${x[8]} · ${px("🎯")} ${x[9]} · ${px("⌛")} ${x[10]} · ${x[3]}</div>`;
         },
         "Hover over a spell to see its info.",
       );
       document.querySelectorAll(".sc").forEach((e) => {
-        e.onclick = () => {
+        e.onclick = (ev) => {
+          if (ev?.target.closest("[data-less], [data-more]")) return;
           const n = e.dataset.n,
             i = sel.indexOf(n);
           S.sd = n;
           if (i < 0 && full(spell(n))) return tell(`You already have all your ${lv(n) ? "spells" : "cantrips"} here. Remove one to swap it.`);
-          i < 0 ? sel.push(n) : sel.splice(i, 1);
+          i < 0 ? sel.push(n) : (S.sel[a.k] = sel.filter((s) => s != n));
           rd();
           sm();
         };
         e.onkeydown = (k) => {
-          if (k.key == "Enter" || k.key == " ") k.preventDefault(), e.onclick();
+          if (k.target == e && (k.key == "Enter" || k.key == " ")) k.preventDefault(), e.onclick();
         };
       });
+      each("[data-less]", ({ less: n }) => (sel.splice(sel.indexOf(n), 1), sm()));
+      each("[data-more]", ({ more: n }) => (sel.push(n), sm()));
       each("[data-sk]", (b) => ((S.sk = +b.sk), (S.sl = "all")));
       each("[data-sl]", (b) => ((S.sl = b.sl == "all" ? "all" : +b.sl), (S.pg = {})));
       each("[data-sf]", (b) => ((S.sf = b.sf), (S.pg = {})));

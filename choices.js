@@ -10,7 +10,7 @@ const cls = () => CL[S.c][0],
   subRow = () => (SUB[cls()] || []).find((x) => x[0] == sub()),
   cast = () => (S.lv >= 3 && THIRDS[sub()]) || CAST[cls()],
   // the level a class picks its subclass at
-  subAt = (c = cls()) => (ED == 2014 && { Cleric: 1, Sorcerer: 1, Warlock: 1, Druid: 2, Wizard: 2 }[c]) || 3,
+  subAt = (c = cls()) => old3() ? 0 : (ED == 2014 && { Cleric: 1, Sorcerer: 1, Warlock: 1, Druid: 2, Wizard: 2 }[c]) || 3,
   bgFeat = () => BG[S.b][4].replace(/ \(.*/, ""),
   spell = (n) => SPL.find((x) => x[0] == n),
   SKN = SKL.map((x) => x[0]),
@@ -18,12 +18,12 @@ const cls = () => CL[S.c][0],
   prof2 = () => 2 + Math.floor((S.lv - 1) / 4);
 // Origin feats this character has: [source id, feat]
 const originFeats = () => [
-  ...(ED == 2014 ? [] : [["bg", bgFeat()]]),
+  ...(ED != 2024 ? [] : [["bg", bgFeat()]]),
   ...(O("hf")[0] ? [["hu", O("hf")[0]]] : []),
   ...(O("lf")[0] ? [["lo", O("lf")[0]]] : []),
 ];
-const genFeats = () => ASIL().filter((l) => l <= S.lv && O("a" + l)[0]).map((l) => ["a" + l, O("a" + l)[0]]);
-const hasFeat = (n) => [...originFeats(), ...genFeats()].some((x) => x[1] == n) || O("fs").includes(n);
+let genFeats = () => ASIL().filter((l) => l <= S.lv && O("a" + l)[0]).map((l) => ["a" + l, O("a" + l)[0]]);
+let hasFeat = (n) => [...originFeats(), ...genFeats()].some((x) => x[1] == n) || O("fs").includes(n);
 // Skills from anything other than the class and species skill picks
 const extraSkills = (skip) =>
   ["bgs", "hus", "los", "lore", "bms", "fws", "know", "nat", ...ASIL().flatMap((l) => [`a${l}s`, `a${l}k`])]
@@ -167,7 +167,7 @@ function choices() {
 }
 // Drop picks that no longer apply (class changed, prerequisite gone…)
 function chFix() {
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 12; i++) {
     const was = JSON.stringify(S.o),
       now = {};
     for (const c of choices()) now[c.id] = [...new Set(O(c.id))].filter((n) => c.opts.some((o) => o[0] == n)).slice(0, c.n);
@@ -178,7 +178,7 @@ function chFix() {
 }
 // Fill whatever is still open with the recommended picks (or random ones)
 function recChoices(rand) {
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < (old3() ? 60 : 8); i++) {
     const open = chFix().filter((c) => O(c.id).length < c.n);
     if (!open.length) return;
     for (const c of open) {
@@ -186,6 +186,7 @@ function recChoices(rand) {
       const all = c.opts.map((o) => o[0]),
         pool = /lang/.test(c.id) || (rand && !/^a\d|^kin$/.test(c.id) && !c.t.endsWith("spellcasting ability")) ? shuffle(all) : [...c.rec, ...all];
       S.o[c.id] = [...new Set([...O(c.id), ...pool.filter((n) => all.includes(n))])].slice(0, c.n);
+      if (old3() && /^a/.test(c.id)) break; // each feat can depend on the one before
     }
   }
 }
@@ -195,8 +196,8 @@ const added = (a, below = 99) =>
     .filter((l) => l <= S.lv && l < below)
     .reduce((t, l) => t + [...(O(`a${l}a`)[0] || "").matchAll(/\+(\d) (\w{3})/g)].reduce((n, m) => n + (m[2] == a ? +m[1] : 0), 0), 0);
 const scoreBefore = (a, l) => S.ab.s[a] + bon()(a) + added(a, l);
-const fin = (a) => Math.min(20, S.ab.s[a] + bon()(a) + added(a)),
-  md = (a) => Math.floor((fin(a) - 10) / 2),
+let fin = (a) => Math.min(20, S.ab.s[a] + bon()(a) + added(a));
+const md = (a) => Math.floor((fin(a) - 10) / 2),
   sg = (n) => (n >= 0 ? "+" : "") + n,
   pb = prof2;
 // Expertise: chosen, plus Keen Mind / Observant in a skill already known
@@ -216,12 +217,12 @@ function skillMod(n) {
   if (sub() == "Fey Wanderer" && a == "CHA") v += Math.max(1, md("WIS"));
   return v;
 }
-const saveProfs = () => [
+let saveProfs = () => [
   ...CX[cls()][0],
   ...genFeats().filter((f) => f[1] == "Resilient").map((f) => (O(f[0] + "a")[0] || "").slice(3)),
   ...(sub() == "Gloom Stalker" && S.lv >= 7 ? ["WIS"] : []),
 ];
-const saveMod = (a) => md(a) + (saveProfs().includes(a) ? pb() : 0) + (cls() == "Paladin" && S.lv >= 6 ? Math.max(1, md("CHA")) : 0);
+let saveMod = (a) => md(a) + (saveProfs().includes(a) ? pb() : 0) + (cls() == "Paladin" && S.lv >= 6 ? Math.max(1, md("CHA")) : 0);
 function maxHP() {
   const die = +CL[S.c][4].slice(1, 3),
     lv = S.lv,
@@ -239,7 +240,7 @@ function speed() {
     drag = heavy && !(ED == 2014 && x.n == "Dwarf") && fin("STR") < ({ 16: 13, 17: 15, 18: 15 }[o[2][0]] || 0);
   return ((l && l.sp) || x.sp) + (cls() == "Barbarian" && S.lv >= 5 && !heavy) * 10 + (cls() == "Monk" && !worn && !(o[2] || [])[2] ? upTo({ 2: 10, 6: 15, 10: 20 }) : 0) + (ED == 2024 && cls() == "Ranger" && S.lv >= 6 && !heavy) * 10 + (hasFeat("Speedy") || hasFeat("Mobile")) * 10 - drag * 10;
 }
-const initiative = () => md("DEX") + (ED == 2014 ? hasFeat("Alert") * 5 + dabble14("DEX") : hasFeat("Alert") * pb()) + (sub() == "Gloom Stalker" ? Math.max(0, md("WIS")) : 0);
+const initiative = () => md("DEX") + (old3() ? hasFeat("Improved Initiative") * 4 : ED == 2014 ? hasFeat("Alert") * 5 + dabble14("DEX") : hasFeat("Alert") * pb()) + (sub() == "Gloom Stalker" ? Math.max(0, md("WIS")) : 0);
 function acOf(o) {
   const c = cls(),
     ar = o[2],
@@ -293,7 +294,7 @@ function attacks(o = myKit()) {
   return list;
 }
 const attacksPer = () => (cls() == "Fighter" && S.lv >= 11 ? 3 : (["Barbarian", "Fighter", "Monk", "Paladin", "Ranger"].includes(cls()) && S.lv >= 5) || (sub() == "College of Valor" && S.lv >= 6) || O("inv").includes("Thirsting Blade") ? 2 : 1);
-const tools = () => ED == 2014 ? tools14() : [
+const tools = () => old3() ? [] : ED == 2014 ? tools14() : [
   ...new Set(
     [
       ...(/^One /.test(BG[S.b][6]) ? O("tool") : [BG[S.b][6].replace(/’/g, "'")]),
@@ -312,7 +313,7 @@ let languages = () => ED == 2014 ? langs14() : ["Common", ...O("lang"), ...O("rl
 const passive = (m = skillMod("Perception")) => 10 + m + 5 * (ED == 2014 && hasFeat("Observant"));
 // Feats whose ability requirement isn't met: a gentle warning, not a block
 const unmet = () =>
-  genFeats()
+  (old3() ? [] : genFeats())
     .map(([id, n]) => [id, GEN.find((g) => g[0] == n)])
     .filter(([id, g]) => /13/.test(g[3] || "") && !AB.some((a) => g[3].includes(a) && scoreBefore(a, +id.slice(1)) >= 13))
     .map(([, g]) => `${g[0]} needs ${g[3]}`);

@@ -6,11 +6,13 @@ const beast = (n) => BEAST.find((b) => b[0] == n),
   swims = (b) => /swim/.test(b[7]),
   moves = (b) => (flies(b) ? FLY : "") + (swims(b) ? SWIM : ""),
   crText = (n) => ({ 0.125: "1/8", 0.25: "1/4", 0.5: "1/2" })[n] || n,
+  // how strong a beast is: its hit dice in 3.x
+  power = (n) => (old3() ? n + " HD" : "CR " + crText(n)),
   moon = () => cls() == "Druid" && S.lv >= subAt() && sub() == "Circle of the Moon",
   // how many forms, how strong, and whether they may fly
-  formN = () => (cls() == "Druid" && S.lv >= 2 ? upTo({ 2: 4, 4: 6, 8: 8 }) : 0),
+  formN = () => old3() ? formN35() : (cls() == "Druid" && S.lv >= 2 ? upTo({ 2: 4, 4: 6, 8: 8 }) : 0),
   formCR = () => (moon() ? Math.max(1, Math.floor(S.lv / 3)) : S.lv >= 8 ? 1 : S.lv >= 4 ? 0.5 : 0.25),
-  canForm = (b) => b[1] <= formCR() && (S.lv >= 8 || !flies(b)) && (ED == 2024 || S.lv >= 4 || !swims(b)),
+  canForm = (b) => old3() ? canForm35(b) : b[1] <= formCR() && (S.lv >= 8 || !flies(b)) && (ED == 2024 || S.lv >= 4 || !swims(b)),
   // picks that still fit; the others come back if the class or level does
   forms = () => S.forms.filter((n) => canForm(beast(n))).slice(0, formN());
 // Useful everywhere, then the best fighters allowed. None fly or swim, since
@@ -58,12 +60,12 @@ function wild() {
   // grouped by strength, then by where they live
   const groups = crs
     .filter((c) => cr == "all" || c == cr)
-    .flatMap((c) => homes.filter((h) => !S.fh[h]).map((h) => [`CR ${crText(c)} · ${HOME[h][0]} ${HOME[h][1]}`, pool.filter((b) => b[1] == c && home(b) == h)]))
+    .flatMap((c) => homes.filter((h) => !S.fh[h]).map((h) => [`${power(c)} · ${HOME[h][0]} ${HOME[h][1]}`, pool.filter((b) => b[1] == c && home(b) == h)]))
     .filter(([, g]) => g.length);
   const card = (b) => `<div class="sc ${sel.includes(b[0]) ? "on" : sel.length >= n ? "full" : ""}" data-n="${b[0]}" tabindex="0" role="button" aria-pressed="${sel.includes(b[0])}"><div class="sh"><b>${b[0]} ${moves(b)}</b><em>${rec.includes(b[0]) ? "★" : ""}</em></div><p class="st1">${b[2]} · AC ${b[3]} · ${b[7]}</p><p class="br">${brief(b)}</p></div>`;
   return {
-    side: `<div class="p"><div class="k">Your forms</div>${sel.length ? `<p class="pk">${sel.join(" · ")}</p>` : ""}<p class="note">${sub() ? sub() + " · " : ""}Forms up to CR ${crText(formCR())}</p></div><div class="p det" id="det"></div>`,
-    body: `<p>Which beasts can you turn into? ${ED == 2014 ? "They have to be ones you've seen, so check with your DM. Meet more, and you can turn into those too." : "You can swap one after every long rest."}${ED == 2014 && S.lv < 4 ? " Swimming forms open up at level 4 and flying ones at level 8." : S.lv < 8 ? " Flying forms open up at level 8." : ""}</p><div class="tools"><div class="chips">${chip(cr == "all", 'data-ff="all"', "All")}${crs.map((c) => chip(cr == c, `data-ff="${c}"`, "CR " + crText(c))).join("")}</div><div class="chips">${homes.map((h) => chip(!S.fh[h], `data-fh="${h}"`, `${HOME[h][0]} ${HOME[h][1]}`)).join("")}</div><div class="row"><span class="pill">Chosen ${sel.length}/${n}</span><button class="nav" id="rcf">★ Recommended</button></div></div>
+    side: `<div class="p"><div class="k">Your forms</div>${sel.length ? `<p class="pk">${sel.join(" · ")}</p>` : ""}<p class="note">${sub() ? sub() + " · " : ""}Forms up to ${power(old3() ? S.lv : formCR())}</p></div><div class="p det" id="det"></div>`,
+    body: `<p>Which beasts can you turn into? ${old3() ? "You can become any animal you know that isn't too big or strong. Pick the ones to have ready on your sheet." : ED == 2014 ? "They have to be ones you've seen, so check with your DM. Meet more, and you can turn into those too." : "You can swap one after every long rest."}${ED == 2014 && S.lv < 4 ? " Swimming forms open up at level 4 and flying ones at level 8." : S.lv < 8 && !old3() ? " Flying forms open up at level 8." : ""}</p><div class="tools"><div class="chips">${chip(cr == "all", 'data-ff="all"', "All")}${crs.map((c) => chip(cr == c, `data-ff="${c}"`, power(c))).join("")}</div><div class="chips">${homes.map((h) => chip(!S.fh[h], `data-fh="${h}"`, `${HOME[h][0]} ${HOME[h][1]}`)).join("")}</div><div class="row"><span class="pill">Chosen ${sel.length}/${n}</span><button class="nav" id="rcf">★ Recommended</button></div></div>
 <div class="sg wl" data-pages="wild">${groups.map(([t, g]) => `<h3 class="grp">${t}</h3>${g.map(card).join("")}`).join("") || '<p class="note none">Turn on Land, Swims or Flies to see beasts.</p>'}</div>`,
     on() {
       hoverInfo(
