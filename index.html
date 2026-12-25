@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@500;700;800&family=Nunito:wght@400;600;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=34" />
+    <link rel="stylesheet" href="styles.css?v=35" />
     <!-- tavern launch screen; everything is scoped to #launch so it can't touch the builder -->
     <style>
       @font-face {
@@ -260,6 +260,7 @@
         z-index: 4;
         pointer-events: none;
         transition:
+          opacity 0.4s,
           left 0.9s cubic-bezier(0.5, 0, 0.3, 1),
           top 0.9s cubic-bezier(0.6, -0.4, 0.4, 1),
           scale 0.9s;
@@ -267,8 +268,6 @@
       #launch .soul img {
         width: 100%;
         image-rendering: pixelated;
-        filter: drop-shadow(0 0 calc(4 * var(--u)) #4ac8f0)
-          drop-shadow(0 0 calc(10 * var(--u)) #1e8ad8aa);
         animation: float 2s ease-in-out infinite;
       }
       @keyframes float {
@@ -291,6 +290,119 @@
         text-transform: uppercase;
         white-space: nowrap;
         text-shadow: 0 2px 4px #000;
+      }
+
+      /* ---- first the editions: a soul for each. The one you pick stays with you ---- */
+      #launch .ed {
+        position: absolute;
+        left: calc(var(--x) * var(--u));
+        top: calc(var(--y) * var(--u));
+        translate: -50% -100%;
+        width: calc(22 * var(--u));
+        z-index: 3;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        outline: 0;
+        cursor: pointer;
+        transition: opacity 0.5s;
+      }
+      #launch .e1 { --x: 28; --y: 136; }
+      #launch .e2 { --x: 74; --y: 129; }
+      #launch .e3 { --x: 120; --y: 136; }
+      #launch .e4 { --x: 166; --y: 129; }
+      #launch .e5 { --x: 212; --y: 136; }
+      #launch .wisp img,
+      #launch .soul img {
+        filter: hue-rotate(var(--hue, 0deg)) drop-shadow(0 0 calc(4 * var(--u)) var(--glow, #4ac8f0));
+      }
+      #launch .wisp img {
+        display: block;
+        width: 82%;
+        margin: 0 auto;
+        image-rendering: pixelated;
+        animation: float 2s ease-in-out infinite;
+        transition: scale 0.2s;
+      }
+      #launch .e2 img { animation-delay: -0.7s; }
+      #launch .e3 img { animation-delay: -1.3s; }
+      #launch .e4 img { animation-delay: -0.4s; }
+      #launch .e5 img { animation-delay: -1.6s; }
+      #launch .ed:not(:disabled):is(:hover, :focus-visible) img {
+        scale: 1.15;
+      }
+      #launch .ed .label {
+        width: calc(44 * var(--u));
+        aspect-ratio: 44 / 12;
+        padding-bottom: 5%;
+      }
+      #launch .ed .label b {
+        font-size: max(calc(4.8 * var(--u)), 12px);
+        line-height: 0.8;
+      }
+      #launch .ed:focus-visible .label,
+      #launch .swap:focus-visible {
+        outline: 3px dashed var(--gold);
+        outline-offset: 4px;
+      }
+      #launch .ed:disabled {
+        cursor: default;
+      }
+      #launch .ed:disabled .wisp {
+        opacity: 0.45;
+      }
+      #launch .ed:disabled .label {
+        filter: brightness(0.82) saturate(0.45);
+      }
+      #launch .portal,
+      #launch .swap {
+        transition:
+          opacity 0.6s 0.3s,
+          visibility 0.6s 0.3s;
+      }
+      #launch.pick .portal,
+      #launch.pick .soul,
+      #launch.pick .swap,
+      #launch:not(.pick) .ed {
+        opacity: 0;
+        visibility: hidden;
+      }
+      #launch.pick .onport,
+      #launch:not(.pick) .onpick {
+        display: none;
+      }
+      #launch .swap {
+        position: fixed;
+        z-index: 5;
+        top: 1rem;
+        left: 1rem;
+        padding: 0.6rem 0.9rem;
+        border: 2px solid #7a4a1c;
+        background: #1c120bdd;
+        color: var(--parch);
+        font: 700 0.95rem "DM Sans", sans-serif;
+        cursor: pointer;
+      }
+      #launch .swap:hover {
+        border-color: var(--gold);
+      }
+      @media (max-aspect-ratio: 4/5) {
+        #launch .e1 { --x: 98; --y: 72; }
+        #launch .e2 { --x: 142; --y: 72; }
+        #launch .e3 { --x: 98; --y: 112; }
+        #launch .e4 { --x: 142; --y: 112; }
+        #launch .e5 { --x: 120; --y: 152; }
+        #launch .ed .label {
+          width: min(40vw, 40 * var(--u));
+          aspect-ratio: auto;
+          padding-bottom: 10px;
+        }
+        #launch .ed .label small {
+          display: block;
+          font-size: 10px;
+        }
       }
 
       /* ---- particles the soul bursts into ---- */
@@ -319,6 +431,7 @@
       }
       @media (prefers-reduced-motion: reduce) {
         #launch .portal .gate,
+        #launch .wisp img,
         #launch .soul img {
           animation: none;
         }
@@ -329,7 +442,7 @@
     </style>
   </head>
   <body class="tavern">
-    <div id="launch">
+    <div id="launch" class="pick">
       <div class="frame">
         <img class="backdrop" src="assets/tavern-back.svg" alt="" />
         <div class="scene">
@@ -353,21 +466,43 @@
             <span class="label"><b>Randomized Character</b><small>I'm feeling adventurous</small></span>
           </button>
 
+          <button type="button" class="ed e1" data-ed="2024" style="--hue: 0deg; --glow: #4ac8f0">
+            <span class="wisp"><img src="assets/soul.svg" alt="" /></span>
+            <span class="label"><b>5.5e</b><small>2024</small></span>
+          </button>
+          <button type="button" class="ed e2" data-ed="2014" style="--hue: 175deg; --glow: #f0724a">
+            <span class="wisp"><img src="assets/soul.svg" alt="" /></span>
+            <span class="label"><b>5e</b><small>2014</small></span>
+          </button>
+          <button type="button" class="ed e3" data-ed="35" style="--hue: 70deg; --glow: #b07af0">
+            <span class="wisp"><img src="assets/soul.svg" alt="" /></span>
+            <span class="label"><b>3.5e</b><small>2003</small></span>
+          </button>
+          <button type="button" class="ed e4" data-ed="30" style="--hue: -65deg; --glow: #5af08a">
+            <span class="wisp"><img src="assets/soul.svg" alt="" /></span>
+            <span class="label"><b>3.0e</b><small>2000</small></span>
+          </button>
+          <button type="button" class="ed e5" data-ed="mix" aria-label="Mimi's Custom 5/5.5e" style="--hue: 215deg; --glow: #f0c84a">
+            <span class="wisp"><img src="assets/soul.svg" alt="" /></span>
+            <span class="label"><b>?</b><small>Mimi's Custom 5/5.5e</small></span>
+          </button>
+
           <div class="soul" id="soul"><img src="assets/soul.svg" alt="" /></div>
-          <p class="hint">Choose a portal</p>
+          <p class="hint"><span class="onpick">Choose your edition</span><span class="onport">Choose a portal</span></p>
         </div>
       </div>
       <script>
-        // a portal clicked while the scripts below still load: launch.js opens it
+        // a soul or portal clicked while the scripts below still load: launch.js opens it
         var early;
-        document.getElementById("launch").addEventListener("click", (e) => (early = e.target.closest(".portal") || early));
+        document.getElementById("launch").addEventListener("click", (e) => (early = e.target.closest(".portal, .ed") || early));
       </script>
       <div class="shade"></div>
       <header class="title">
         <h1>Origin</h1>
         <p class="deck">Every hero starts somewhere.</p>
-        <p class="deck">Where will yours begin?</p>
+        <p class="deck"><span class="onpick">Which rules will yours follow?</span><span class="onport">Where will yours begin?</span></p>
       </header>
+      <button type="button" class="swap onport" id="swap"></button>
     
     </div>
 
@@ -395,21 +530,21 @@
     <div class="felt" id="felt" aria-hidden="true"></div>
     <div class="tray" id="tray" role="status"></div>
     <div class="fade" id="fade"></div>
-    <script src="data.js?v=34"></script>
-    <script src="storyData.js?v=34"></script>
-    <script src="rules.js?v=34"></script>
-    <script src="icons.js?v=34"></script>
-    <script src="gear.js?v=34"></script>
-    <script src="spellsData.js?v=34"></script>
-    <script src="spellText.js?v=34"></script>
-    <script src="spellBrief.js?v=34"></script>
-    <script src="choices.js?v=34"></script>
-    <script src="spellManager.js?v=34"></script>
-    <script src="beasts.js?v=34"></script>
-    <script src="wildShape.js?v=34"></script>
-    <script src="sheet.js?v=34"></script>
-    <script src="play.js?v=34"></script>
-    <script src="script.js?v=34"></script>
-    <script src="launch.js?v=34"></script>
+    <script src="data.js?v=35"></script>
+    <script src="storyData.js?v=35"></script>
+    <script src="rules.js?v=35"></script>
+    <script src="icons.js?v=35"></script>
+    <script src="gear.js?v=35"></script>
+    <script src="spellsData.js?v=35"></script>
+    <script src="spellText.js?v=35"></script>
+    <script src="spellBrief.js?v=35"></script>
+    <script src="choices.js?v=35"></script>
+    <script src="spellManager.js?v=35"></script>
+    <script src="beasts.js?v=35"></script>
+    <script src="wildShape.js?v=35"></script>
+    <script src="sheet.js?v=35"></script>
+    <script src="play.js?v=35"></script>
+    <script src="script.js?v=35"></script>
+    <script src="launch.js?v=35"></script>
   </body>
 </html>

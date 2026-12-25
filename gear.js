@@ -19,7 +19,10 @@ const GOODS = {
   "20 Arrows": [1, "🏹", "For a shortbow or longbow."], "20 Bolts": [1, "🏹", "For a crossbow."], "20 Bullets": [0.05, "Sling", "For a sling."], Quiver: [1, "🏹", "Holds 20 arrows."],
   "Potion of Healing": [50, "🔋", "Bonus action: heal 2d4 + 2."], "Holy Water": [25, "🔋", "Burns fiends and undead."], Rope: [1, "🧗", "50 feet."], Robe: [1, "No armor", "Looks the part."], "Book (occult lore)": [25, "📚", "Secrets of the other side."],
 };
-const priceOf = (n) => (n == "Shield" ? 10 : ARMOR[n] ? ARMOR[n][0] : GOODS[n] ? GOODS[n][0] : WCOST[n]),
+// Shields: [price, AC, ...what 3.x adds: check penalty, spell failure, most DEX that counts]
+const SHIELD = { Shield: [10, 2] },
+  shieldIn = (l) => SHIELD[Object.keys(l).find((n) => SHIELD[n])] || [0, 0];
+const priceOf = (n) => (SHIELD[n] ? SHIELD[n][0] : ARMOR[n] ? ARMOR[n][0] : GOODS[n] ? GOODS[n][0] : WCOST[n]),
   coins = (v) => Math.round(v * 100) / 100,
   worth = (l) => Object.entries(l).reduce((t, [n, c]) => t + priceOf(n) * c, 0);
 // "2 Daggers, Robe" -> { Dagger: 2, Robe: 1 }
@@ -38,9 +41,10 @@ const mine = () => S.own[S.c],
       base = unpack(k[0][1]),
       purse = worth(base) + k[0][4],
       l = mine() || {},
+      sh = shieldIn(l),
       suit = ARMOR[Object.keys(l).find((n) => ARMOR[n])] || [0, 10, 99],
       list = Object.keys(l);
-    return [...k, ["Your own gear", list.map((n) => (l[n] > 1 ? `${l[n]} ${n}s` : n)).join(", "), [suit[1], suit[2], l.Shield ? 2 : 0], [...new Set(list.map((n) => n.replace(/ \(.*/, "")).filter((n) => WPN[n]))], coins(purse - worth(l)), purse]];
+    return [...k, ["Your own gear", list.map((n) => (l[n] > 1 ? `${l[n]} ${n}s` : n)).join(", "), [suit[1], Math.min(suit[2], sh[4] ?? 99), sh[1]], [...new Set(list.map((n) => n.replace(/ \(.*/, "")).filter((n) => WPN[n]))], coins(purse - worth(l)), purse]];
   },
   myKit = () => {
     const all = eqOpts();
@@ -51,17 +55,18 @@ const gold = () => coins(myKit()[4] + (S.bq ? 50 : BGEAR[BG[S.b][0]][2]));
 const gearList = () => {
   const t = O("tool")[0],
     bgk = S.bq ? "" : BGEAR[BG[S.b][0]][0].replace(/Artisan's Tools|Musical Instrument|Gaming Set/, (m) => t || m),
-    kit = myKit()[1].replace(/Artisan's Tools or instrument/, O("mtool")[0] || "$&").replace(/Musical Instrument/, O("inst")[0] || "$&");
+    kit = myKit()[1].replace(/Artisan's Tools or instrument/, O("mtool")[0] || "$&").replace(/Musical Instrument(?!s)/, O("inst")[0] || "$&");
   return [kit, bgk].filter(Boolean).join(", ");
 };
 // Weapons this class (or a feature) trains you with
-const wields = (n) => {
+let wields = (n) => {
+  if (ED == 2014) return wields14(n);
   const t = WPN[n][4],
     c = cls();
   return t[0] == "s" || ["Barbarian", "Fighter", "Paladin", "Ranger"].includes(c) || O("order")[0] == "Protector" || O("porder")[0] == "Warden" || sub() == "College of Valor" || (c == "Monk" && t.includes("l")) || (c == "Rogue" && (t.includes("l") || WPN[n][2] == "F"));
 };
 const atk = (w) =>
-  `<li><b>${w.n}</b> · ${sg(w.hit)} to hit · ${w.dmg} ${w.type}${w.rng ? " · " + w.rng : ""}${w.mas ? ` · <i>${w.mas}</i>` : ""}</li>`;
+  `<li><b>${w.n}</b> · ${w.hits || sg(w.hit)} to hit · ${w.dmg} ${w.type}${w.rng ? " · " + w.rng : ""}${w.mas ? ` · <i>${w.mas}</i>` : ""}</li>`;
 const gearSide = () => `${hero()}<div class="p"><div class="boxes two">${box(acOf(myKit()), "Armor class", "#f3c26b")}${box(gold() + " GP", "Gold", "#e0793a")}</div></div>`;
 function gearRows() {
   const l = mine(),
@@ -69,9 +74,9 @@ function gearRows() {
     has = (f) => Object.entries(l).filter(([n]) => f(n)).map(([n, c]) => (c > 1 ? `${n} ×${c}` : n)).join(", "),
     weapon = (n) => !!WPN[n];
   return [
-    { id: "gear", t: "Equipment", v: `${myKit()[0]} · ${S.bq ? "Gold" : b + " kit"}`, left: gold() < 0 ? [`gear you can afford (${-gold()} GP over)`] : [], draw: eqp },
+    { id: "gear", t: "Equipment", v: old3() ? myKit()[0] : `${myKit()[0]} · ${S.bq ? "Gold" : b + " kit"}`, left: gold() < 0 ? [`gear you can afford (${-gold()} GP over)`] : [], draw: eqp },
     l && { id: "weapons", t: "Weapons", v: has(weapon) || "None", left: [], draw: shopWeapons },
-    l && { id: "armor", t: "Armor", v: has((n) => ARMOR[n] || n == "Shield") || "None", left: [], draw: shopArmor },
+    l && { id: "armor", t: "Armor", v: has((n) => ARMOR[n] || SHIELD[n]) || "None", left: [], draw: shopArmor },
     l && { id: "goods", t: "Packs and supplies", v: has((n) => GOODS[n]) || "None", left: [], draw: shopGoods },
   ];
 }
@@ -83,12 +88,12 @@ function eqp() {
     b = BG[S.b][0],
     G = BGEAR[b],
     on = mine() ? -1 : Math.min(S.eq, kits.length - 1),
-    using = (names) => attacks([0, 0, 0, names]).filter((w) => names.includes(w.n)),
-    kit = (d, on, i, t, star, p, inf, w) => `<button class="sc qa ${on ? "on" : ""}" aria-pressed="${on}" data-e="${d}"><div class="sh"><b>${px(i)}${t}</b><em>${star ? "★ Recommended" : ""}</em></div><p>${p}</p>${inf}${w.length && !mine() ? `<ul class="tr">${using(w).map(atk).join("")}</ul>` : ""}</button>`;
+    using = (names, o) => attacks(old3() ? o : [0, 0, 0, names]).filter((w) => names.includes(w.n)),
+    kit = (d, on, i, t, star, p, inf, w, o) => `<button class="sc qa ${on ? "on" : ""}" aria-pressed="${on}" data-e="${d}"><div class="sh"><b>${px(i)}${t}</b><em>${star ? "★ Recommended" : ""}</em></div><p>${p}</p>${inf}${w.length && !mine() ? `<ul class="tr">${using(w, o).map(atk).join("")}</ul>` : ""}</button>`;
   return {
     side: gearSide(),
-    body: `<div class="tools"><p>Take your class kit as it is, or choose your own weapons, armor and supplies.</p><button class="nav" id="rce">★ Recommended</button></div><div class="k">From your class</div><div class="sg">${kits.map((o, i) => kit(i, i == on, CL[S.c][1], o[0], !i, `${o[1]} · ${o[4]} GP`, `<div class="inf">AC ${acOf(o)}</div>`, o[3])).join("")}${kit("own", !!mine(), "⚔", "Choose your own", 0, mine() ? `${own[1] || "Nothing yet"} · ${own[4]} GP left` : `Trade the kit in and spend its ${coins(own[5])} GP on what you like. You start with the kit's items, so you can swap just one.`, mine() ? `<div class="inf">AC ${acOf(own)}</div>` : "", [])}</div>
-<div class="k gap">From your ${b} background</div><div class="sg">${kit("b0", !S.bq, BG[S.b][1], `${b} kit`, 1, `${G[0]} · ${G[2]} GP`, "", G[1])}${kit("b1", !!S.bq, "Gold", "Gold only", 0, "50 GP to spend", "", [])}</div>`,
+    body: `<div class="tools"><p>Take your class kit as it is, or choose your own weapons, armor and supplies.</p><button class="nav" id="rce">★ Recommended</button></div><div class="k">From your class</div><div class="sg">${kits.map((o, i) => kit(i, i == on, CL[S.c][1], o[0], !i, o[1] + (o[4] ? ` · ${o[4]} GP` : ""), `<div class="inf">AC ${acOf(o)}</div>`, o[3], o)).join("")}${kit("own", !!mine(), "⚔", "Choose your own", 0, mine() ? `${own[1] || "Nothing yet"} · ${own[4]} GP left` : `Trade the kit in and spend its ${coins(own[5])} GP on what you like. You start with the kit's items, so you can swap just one.`, mine() ? `<div class="inf">AC ${acOf(own)}</div>` : "", [])}</div>
+${old3() ? "" : `<div class="k gap">From your ${b} background</div><div class="sg">${kit("b0", !S.bq, BG[S.b][1], `${b} kit`, 1, `${G[0]} · ${G[2]} GP`, "", G[1])}${ED == 2014 ? "" : kit("b1", !!S.bq, "Gold", "Gold only", 0, "50 GP to spend", "", [])}</div>`}`,
     on() {
       each("[data-e]", ({ e }) => {
         if (e[0] == "b") S.bq = +e[1];
@@ -99,7 +104,7 @@ function eqp() {
     },
   };
 }
-const aisle = (n) => (WPN[n] ? "weapons" : ARMOR[n] || n == "Shield" ? "armor" : "goods");
+const aisle = (n) => (WPN[n] ? "weapons" : ARMOR[n] || SHIELD[n] ? "armor" : "goods");
 // The weapon kinds in the dropdown: [what it says, letter in WPN's tags]
 const KINDS = [["Light", "l"], ["Finesse", "F"], ["Two-handed", "2"], ["Thrown", "t"], ["Ranged", "r"]];
 let kindOn = "";
@@ -141,8 +146,9 @@ function shop(id, note, list, single) {
           if (l[n]) delete l[n];
           else {
             if (no) return tell(no);
-            // one suit of armor at a time: the old one goes back
-            const worn = ARMOR[n] && Object.keys(l).find((a) => ARMOR[a]);
+            // one suit of armor and one shield at a time: the old one goes back
+            const kind = [ARMOR, SHIELD].find((k) => k[n]),
+              worn = kind && Object.keys(l).find((a) => kind[a]);
             if (priceOf(n) > gold() + (worn ? priceOf(worn) : 0)) return tell(`${n} costs ${priceOf(n)} GP and you have ${gold()} GP left. Remove something to make room.`);
             if (worn) delete l[worn];
             l[n] = 1;
@@ -168,7 +174,7 @@ const TAGS = { l: "Light", t: "Thrown", 2: "Two-handed", h: "Heavy", v: "Versati
 function shopWeapons() {
   const top = first("weapons"),
     w = Object.fromEntries(attacks([0, 0, 0, Object.keys(WPN)]).map((x) => [x.n, x])),
-    kind = (n) => `${WPN[n][4][0] == "s" ? "Simple" : "Martial"} ${WPN[n][4].includes("r") ? "ranged" : "melee"}`,
+    kind = (n) => `${{ s: "Simple", x: "Exotic" }[WPN[n][4][0]] || "Martial"} ${WPN[n][4].includes("r") ? "ranged" : "melee"}`,
     bits = (n) => [w[n].rng, ...[...WPN[n][4].slice(1)].map((t) => TAGS[t]), WPN[n][2] == "F" ? "Finesse" : ""].filter(Boolean).join(", ");
   return shop(
     "weapons",

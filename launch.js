@@ -5,8 +5,68 @@ const launch = document.getElementById("launch"),
   soul = document.getElementById("soul"),
   fade = document.getElementById("fade"),
   calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let busy = false;
-function enter(mode) {
+let busy = false,
+  edition = 2024;
+// what the other editions add, fetched once it's chosen, and what swaps it in
+const FILES = { 2014: ["srd2014", "ed2014"], mix: ["srd2014", "ed2014", "mix"], 35: ["srd35", "ed35"], 30: ["srd35", "ed35", "ed30"] },
+  START = { 2014: () => use2014(), mix: () => useMix(), 35: () => use35(), 30: () => use30() },
+  got1 = {},
+  fetch1 = (f) => (got1[f] ||= new Promise((ok, no) => document.head.append(Object.assign(document.createElement("script"), { src: f + ".js?v=35", onload: ok, onerror: no })))),
+  ready = () => (FILES[edition] || []).reduce((p, f) => p.then(() => fetch1(f)), Promise.resolve());
+const EDITIONS = document.querySelectorAll(".ed");
+// ---- the edition: its soul glides to the middle of the room and the portals open ----
+function choose1(y, quick) {
+  const e = [...EDITIONS].find((b) => b.dataset.ed == y && !b.disabled);
+  if (!e) return;
+  edition = y;
+  // fetched now, so it's here by the time a portal has opened
+  ready().catch(() => {});
+  const st = getComputedStyle(e);
+  for (const k of ["--hue", "--glow"]) soul.style.setProperty(k, st.getPropertyValue(k));
+  if (!quick && !calm) {
+    // start where the one you clicked is
+    soul.style.transition = "none";
+    soul.style.setProperty("--sx", st.getPropertyValue("--x"));
+    soul.style.setProperty("--sy", st.getPropertyValue("--y") - 14);
+    soul.getBoundingClientRect();
+    soul.style.transition = "";
+  }
+  soul.style.removeProperty("--sx");
+  soul.style.removeProperty("--sy");
+  $("swap").textContent = `◀ ${EDS[y]} · Change`;
+  $("swap").setAttribute("aria-label", `Playing ${EDS[y]}. Change edition`);
+  launch.classList.remove("pick");
+}
+EDITIONS.forEach((e) =>
+  e.addEventListener("click", () => {
+    if (!launch.classList.contains("pick")) return;
+    choose1(e.dataset.ed);
+    remember({ ed: edition });
+    // keyboards carry on from the first portal, once it's there to be focused
+    if (e.matches(":focus-visible")) setTimeout(() => document.querySelector(".portal").focus(), 1000);
+  }),
+);
+// Kept with the page's place in history, so Back and a reload know the edition
+// (browsers refuse history changes on file:// pages; that's fine)
+const remember = (state, how = "pushState") => {
+  try {
+    history[how](state, "", "./");
+  } catch (e) {}
+};
+$("swap").onclick = () => {
+  if (busy) return;
+  launch.classList.add("pick");
+  remember(null, "replaceState");
+  [...EDITIONS].find((b) => b.dataset.ed == edition).focus({ focusVisible: false });
+};
+async function enter(mode) {
+  try {
+    await ready();
+  } catch (e) {
+    alert(`The ${EDS[edition]} rules didn't load. Check your connection and try again.`);
+    return location.reload();
+  }
+  START[edition]?.();
   launch.hidden = true;
   document.body.classList.remove("tavern");
   scrollTo(0, 0);
@@ -14,24 +74,23 @@ function enter(mode) {
   if (mode == "quick") quiz();
   if (mode == "random") askRandom();
   // Back button returns to the tavern instead of leaving the site
-  // (browsers refuse history changes on file:// pages; that's fine)
-  try {
-    history.pushState({ builder: 1 }, "", "./");
-  } catch (e) {}
+  remember({ ed: edition });
   requestAnimationFrame(() => fade.classList.remove("on"));
 }
-addEventListener("popstate", () => launch.hidden && location.reload());
+addEventListener("popstate", (e) => {
+  if (launch.hidden) return location.reload();
+  if (busy) return;
+  e.state?.ed ? choose1(e.state.ed, 1) : launch.classList.add("pick");
+});
 // old links like builder.html#quick land here with the hash: skip the tavern
 const m = { "#build": "build", "#ready": "ready", "#quick": "quick", "#random": "random" }[location.hash];
 if (m) {
-  try {
-    history.replaceState(null, "", "./");
-  } catch (e) {}
+  remember({ ed: 2024 }, "replaceState");
   enter(m);
-}
+} else if (history.state?.ed) choose1(history.state.ed, 1);
 document.querySelectorAll(".portal").forEach((p) =>
   p.addEventListener("click", () => {
-    if (busy) return;
+    if (busy || launch.classList.contains("pick")) return;
     busy = true;
     swirl(p.dataset.mode);
     const st = getComputedStyle(p),
@@ -110,8 +169,8 @@ if (window.AudioContext) {
   for (const k of ["pointerdown", "keydown"])
     document.addEventListener(k, (e) => air.state != "running" && air.resume().then(() => e.target.closest?.(".portal") || music()));
   document.addEventListener("visibilitychange", () => (document.hidden ? air.suspend() : air.resume().then(music)));
-  document.querySelectorAll(".portal").forEach((p, i) => {
-    const shimmer = () => busy || play("fairy", 0.225, [1, 1.122, 0.891, 1.335][i]);
+  document.querySelectorAll(".portal, .ed:not(:disabled)").forEach((p, i) => {
+    const shimmer = () => busy || play("fairy", 0.225, [1, 1.122, 0.891, 1.335][i % 4]);
     p.addEventListener("pointerenter", (e) => e.pointerType == "mouse" && shimmer());
     p.addEventListener("focus", () => p.matches(":focus-visible") && shimmer());
   });
@@ -147,10 +206,10 @@ function swirl(mode) {
   if (song.name != want) fadeSong();
   setTimeout(() => ((busy = false), music()), 2400);
 }
-if (early) early.click();
+if (early?.isConnected) early.click();
 function burst(x, y, glow) {
   soul.classList.add("gone");
-  const cols = ["#fff", glow, glow, "#4ac8f0", "#a8f0f0"],
+  const cols = ["#fff", glow, glow, getComputedStyle(soul).getPropertyValue("--glow").trim() || "#4ac8f0", "#ffffffcc"],
     reach = Math.max(innerWidth, innerHeight) * 0.6;
   for (let i = 0; i < 140; i++) {
     const b = document.createElement("i"),

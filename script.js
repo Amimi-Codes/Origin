@@ -73,9 +73,10 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
 // a portrait from assets/species. Every lineage has its own; the ones listed here use the plain one
 // small: the pixel version, for tiles. li: which lineage, -1 for the plain one
 const face = (i = S.s, small, li = S.l[i] || 0) => {
-  const line = ((SP[i].L[li] || {}).n || "").split(" ")[0],
+  const row = SP[i].L[li] || {},
+    line = row.pic ?? (row.n || "").split(" ")[0],
     who = SP[i].n + (!line || ["High", "Rock", "Stone", "Infernal", "Red"].includes(line) ? "" : "-" + line);
-  return `<img class="${small ? "tiny" : ""}" decoding="sync" src="assets/species/${who.toLowerCase()}${small ? "-pixel.png" : ".webp"}?v=34" alt="">`;
+  return `<img class="${small ? "tiny" : ""}" decoding="sync" src="assets/species/${who.toLowerCase()}${small ? "-pixel.png" : ".webp"}?v=35" alt="">`;
 };
 const q = (t) =>
   `<i class="q" tabindex="0">?<i class="tip"><b>${t}</b>${GL[t]}</i></i>`;
@@ -84,7 +85,7 @@ const box = (b, l, c) =>
 const spName = (i = S.s) => {
   const x = SP[i],
     l = x.L[S.l[i] || 0];
-  return l ? l.n + (/Elf|Gnome|Giant/.test(l.n) ? "" : " " + x.n) : x.n;
+  return l ? l.n + (l.n.includes(x.n) || /Giant/.test(l.n) ? "" : " " + x.n) : x.n;
 };
 // what an ability is for: shown when you point at it or tap it
 const abTip = (a) => `<div class="tip"><b>${AN2[a][0]}</b>${USE[a]}</div>`;
@@ -121,7 +122,7 @@ const ROWS = {
   Background: () => [
     picker("Background", BG[S.b][0], bg),
     asks("skills", "Skills", () => [...skAsk(), ...chOf("Skills")]),
-    asks("extra", "Feat and tools", () => chOf("Background")),
+    asks("extra", ED == 2014 ? "Tools and languages" : "Feat and tools", () => chOf("Background")),
     {
       id: "story",
       t: "Name and backstory",
@@ -133,8 +134,8 @@ const ROWS = {
   Portrait: () => [{ id: "pic", t: "Your portrait", v: S.img ? (S.made ? "Made by you" : "Your image") : "Optional", left: [], draw: portraitStep }],
   Spells: () => [spells("Spells")],
   Abilities: () => [
-    { id: "scores", t: "Ability scores", v: spent() ? AB.map((a) => `${a} ${fin(a)}`).join(" · ") : "", left: spent() < 27 ? [many(27 - spent(), "ability point") + " to spend"] : [], draw: abl },
-    asks("feats", "Level-up feats", () => chOf("Abilities")),
+    { id: "scores", t: "Ability scores", v: spent() ? AB.map((a) => `${a} ${fin(a)}`).join(" · ") : "", left: spent() < PTS ? [many(PTS - spent(), "ability point") + " to spend"] : [], draw: abl },
+    asks("feats", old3() ? "Feats and ability raises" : "Level-up feats", () => chOf("Abilities")),
     spells("Abilities"),
   ],
   Gear: gearRows,
@@ -180,7 +181,7 @@ function steps() {
     all = ok.every(Boolean),
     // changing a finished hero: the species stays, unless something there needs an answer
     skip = !!S.edit && S.t > 1 && ok[0];
-  return `<div class="p sts"><div class="k">Character creation${PHONE.matches ? '<button class="nav" data-tav>◀ Tavern</button>' : ""}</div><div class="bar"><i style="width:${(L.filter((n, i) => S.seen[at(n)] && ok[i] && (i < L.length - 1 || all)).length / L.length) * 100}%"></i></div><div class="st">${L.map((n, i) => {
+  return `<div class="p sts"><div class="k">Character creation · ${edName()}${PHONE.matches ? '<button class="nav" data-tav>◀ Tavern</button>' : ""}</div><div class="bar"><i style="width:${(L.filter((n, i) => S.seen[at(n)] && ok[i] && (i < L.length - 1 || all)).length / L.length) * 100}%"></i></div><div class="st">${L.map((n, i) => {
     if (skip && !i) return "";
     const k = at(n),
       seen = !!S.seen[k],
@@ -325,7 +326,7 @@ function cl() {
     "classes", "c", CL,
     (q) => [q[0], q[2], q[4], q[3].map((a) => AN2[a][0]), F[q[0]].map((t) => t[2]), (SUB[q[0]] || []).map((z) => z[0]), CSK[q[0]][1], CAST[q[0]] ? "spells magic spellcaster caster" : ""],
     icon,
-    `<div class="k">${role}</div><h2>${c[0]}</h2><p>${c[2]}</p><div class="row"><div class="lvl"><button id="lm" aria-label="Lower level">−</button><span>Level ${S.lv}</span><button id="lp" aria-label="Higher level">+</button></div><button class="nav" id="lu">View level up traits</button></div>
+    `<div class="k">${role}</div><h2>${c[0]}</h2><p>${c[2]}</p>${MIX ? `<p class="note">${MIXED[c[0]]}</p>` : ""}<div class="row"><div class="lvl"><button id="lm" aria-label="Lower level">−</button><span>Level ${S.lv}</span><button id="lp" aria-label="Higher level">+</button></div><button class="nav" id="lu">View level up traits</button></div>
 <div class="k gap">Class features</div><div class="ft">${f.map((t) => `<div class="fi ${t[0] > S.lv ? "lk" : ""}" tabindex="0"><span>${px(t[1])}</span><div class="tip"><b>${t[2]}</b><em>Level ${t[0]}</em>${t[3]}</div></div>`).join("")}</div>
 <div class="pill">Hit Point Die: ${die.toUpperCase()}${q("Hit Point Die")}</div><div class="k">Recommended stat distribution</div><div class="rings">${AB.map((a) => rg(a, c)).join("")}</div>`,
     () => {
@@ -342,9 +343,10 @@ function levels() {
   $("m2b").innerHTML = `<div class="lrs">${Array.from({ length: 12 }, (_, i) => i + 1)
     .map((l) => {
       const g = F[c[0]].filter((t) => t[0] == l).map((t) => `<li>${px(t[1])} <b>${t[2]}</b> · ${t[3]}</li>`);
-      if (l == 3) g.push(`<li>${px("🌟")} <b>Subclass</b> · Choose your specialty under Class features.</li>`);
-      if (ASIL(c[0]).includes(l)) g.push(`<li>${px("📈")} <b>Feat</b> · +2 to one ability score, +1 to two, or another feat.</li>`);
-      if (l == 5 || l == 9) g.push(`<li>${px("🎓")} <b>Proficiency Bonus +${l == 5 ? 3 : 4}</b></li>`);
+      if (l == subAt(c[0])) g.push(`<li>${px("🌟")} <b>Subclass</b> · Choose your specialty under Class features.</li>`);
+      if (old3() && l % 3 == 0 || (old3() && l == 1)) g.push(`<li>${px("🌟")} <b>Feat</b> · Pick one with your ability scores.</li>`);
+      if (ASIL(c[0]).includes(l)) g.push(`<li>${px("📈")} ${old3() ? "<b>Ability score</b> · +1 to one ability score" : ED == 2014 ? "<b>Ability Score Improvement</b> · +2 to one ability score or +1 to two, or a feat if your DM uses them" : "<b>Feat</b> · +2 to one ability score, +1 to two, or another feat"}.</li>`);
+      if (!old3() && (l == 5 || l == 9)) g.push(`<li>${px("🎓")} <b>Proficiency Bonus +${l == 5 ? 3 : 4}</b></li>`);
       return `<div class="lr ${l <= S.lv ? "on" : ""}"><b>Level ${l}</b><ul>${g.join("")}</ul></div>`;
     })
     .join("")}</div>`;
@@ -377,6 +379,9 @@ const AN2 = {
     CHA: ["Charisma", "Persuasion, Deception"],
   },
   COST = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+// ability points to spend, and the highest score they buy
+let PTS = 27,
+  TOP = 15;
 const spent = () => AB.reduce((t, a) => t + COST[S.ab.s[a]], 0);
 function bon() {
   const o = S.ab,
@@ -418,23 +423,24 @@ function abl() {
   const o = S.ab,
     b = bon(),
     L = BG[S.b][3],
-    left = 27 - spent(),
+    left = PTS - spent(),
     c = CL[S.c],
     // background bonus plus anything from feats
     up = (a) => fin(a) - o.s[a];
   const card = (a) => {
     const k = c[3].indexOf(a);
-    return `<div class="ar ${k >= 0 ? "rec" : ""}"><h4>${AN2[a][0]}${k >= 0 ? `<em>★ ${k ? "Support" : "Primary"}</em>` : ""}</h4><p>${USE[a]}</p><div class="sp"><button data-d="${a}-" aria-label="Lower ${AN2[a][0]}" ${o.s[a] <= 8 ? "disabled" : ""}>−</button><span>${o.s[a]}</span><button data-d="${a}+" aria-label="Raise ${AN2[a][0]}" ${o.s[a] >= 15 || COST[o.s[a] + 1] - COST[o.s[a]] > left ? "disabled" : ""}>+</button></div><small>score ${fin(a)}${up(a) ? `<i>+${up(a)} bonus</i>` : ""}</small><strong>${sg(md(a))}</strong></div>`;
+    return `<div class="ar ${k >= 0 ? "rec" : ""}"><h4>${AN2[a][0]}${k >= 0 ? `<em>★ ${k ? "Support" : "Primary"}</em>` : ""}</h4><p>${USE[a]}</p><div class="sp"><button data-d="${a}-" aria-label="Lower ${AN2[a][0]}" ${o.s[a] <= 8 ? "disabled" : ""}>−</button><span>${o.s[a]}</span><button data-d="${a}+" aria-label="Raise ${AN2[a][0]}" ${o.s[a] >= TOP || COST[o.s[a] + 1] - COST[o.s[a]] > left ? "disabled" : ""}>+</button></div><small>score ${fin(a)}${up(a) ? `<i>${sg(up(a))} bonus</i>` : ""}</small><strong>${sg(md(a))}</strong></div>`;
   };
   const chip = (d, on, t) => `<button class="chip ${on ? "on" : ""}" aria-pressed="${!!on}" ${d}>${t}</button>`,
     to2 = (k) => `<div class="chips"><span class="note">+${k} to</span>${L.map((a) => chip(`data-p="${k}:${a}"`, o["p" + k] == a, a)).join("")}</div>`;
   return {
     side: `${hero()}<div class="p"><div class="boxes three">${box(maxHP(), "Hit points", "#e58fb6")}${box(acOf(myKit()), "Armor class", "#f3c26b")}${box(sg(initiative()), "Initiative", "#9fe0d0")}</div></div>`,
-    body: `<div class="abs"><div class="abt"><div class="chips"><span class="k">${BG[S.b][0]} bonus${q("Ability bonus")}</span>${chip('data-m="21"', o.m == 21, "+2 / +1")}${chip('data-m="111"', o.m == 111, "+1 / +1 / +1")}</div>${o.m == 21 ? to2(2) + to2(1) : `<p>+1 to ${L.join(", ")}</p>`}</div>
-<div class="abt"><div class="chips"><span class="k">Points remaining</span><button class="nav" id="rc">★ Recommended</button><button class="nav" id="rs">Reset</button></div><p><b>${left}</b> of 27 · scores go from 8 to 15 before bonuses</p><div class="pips">${Array.from({ length: 27 }, (_, i) => `<i class="${i < 27 - left ? "u" : ""}"></i>`).join("")}</div></div>
+    body: `<div class="abs">${old3() ? bonBox35() : ED == 2014 ? bonBox14(chip) : `<div class="abt"><div class="chips"><span class="k">${BG[S.b][0]} bonus${q("Ability bonus")}</span>${chip('data-m="21"', o.m == 21, "+2 / +1")}${chip('data-m="111"', o.m == 111, "+1 / +1 / +1")}</div>${o.m == 21 ? to2(2) + to2(1) : `<p>+1 to ${L.join(", ")}</p>`}</div>`}
+<div class="abt"><div class="chips"><span class="k">Points remaining</span><button class="nav" id="rc">★ Recommended</button><button class="nav" id="rs">Reset</button></div><p><b>${left}</b> of ${PTS} · scores go from 8 to ${TOP} before bonuses</p><div class="pips">${Array.from({ length: PTS }, (_, i) => `<i class="${i < PTS - left ? "u" : ""}"></i>`).join("")}</div></div>
 ${AB.map(card).join("")}</div>`,
     on() {
       each("[data-d]", ({ d }) => (o.s[d.slice(0, 3)] += d[3] == "+" ? 1 : -1));
+      each("[data-r]", ({ r }) => o.r.includes(r) || ((o.r = [...o.r.slice(1), r]), (o.own = S.b)));
       each("[data-m]", (d) => ((o.m = +d.m), (o.own = S.b)));
       each("[data-p]", ({ p }) => {
         const [k, a] = p.split(":");
@@ -464,9 +470,11 @@ function skSrc() {
     a.push({ k: "pk", t: "Primal Knowledge", n: 1, from, rec: ["Survival", "Intimidation", "Nature"] });
   return a;
 }
+// Skills you have before picking any: the background's, and in 2014 the race's
+const born = () => [...new Set([...BG[S.b][5], ...(SP[S.s].sk || [])])];
 // Drop picks that no longer fit (class changed, now from background…); returns every proficient skill
 function skFix() {
-  const taken = [...BG[S.b][5]];
+  const taken = born();
   for (const a of skSrc()) {
     S.ks[a.k] = (S.ks[a.k] || [])
       .filter((n) => (!a.from.length || a.from.includes(n)) && !taken.includes(n))
@@ -476,7 +484,7 @@ function skFix() {
   return taken;
 }
 function recSkills(rand) {
-  const taken = [...BG[S.b][5]];
+  const taken = born();
   // narrow lists first, so a broad one can't use up their only options
   const src = skSrc().sort((x, y) => (x.from.length || 99) - (y.from.length || 99));
   for (const a of src) {
@@ -501,7 +509,7 @@ function skAsk() {
 // Skills go with the background, because by then nothing can clash with them.
 // Level-up feats go with the ability scores they raise
 const stepOf = (id) =>
-  /^a\d/.test(id) ? "Abilities" : /^(size|lang|kin)$/.test(id) ? "Species" : /^(exp|lore|bms|fws)$/.test(id) ? "Skills" : /^(tool|bg.|h[fu].?|lf|lo[lacms])$/.test(id) ? "Background" : "Class";
+  /^a\d/.test(id) ? "Abilities" : /^(size|lang|kin|dtool)$/.test(id) ? "Species" : /^(exp|lore|bms|fws|know|nat)$/.test(id) ? "Skills" : /^(tool|blang|bg.|h[fu].?|lf|lo[lacms])$/.test(id) ? "Background" : "Class";
 const chOf = (n) => chFix().filter((c) => stepOf(c.id) == n);
 const got = (c) => (c.k ? S.ks[c.k] || [] : O(c.id)),
   give = (c, l) => ((c.k ? S.ks : S.o)[c.k || c.id] = l),
@@ -553,7 +561,7 @@ function ask(list) {
       each("#r1", () => give(c, fill(c, [])));
       each("#ra", () => {
         // an answer can bring new questions, so go round until none are open
-        for (let i = 0; i < 8; i++) {
+        for (let i = 0; i < 30; i++) {
           const open = list().filter((x) => !full(x));
           if (!open.length) break;
           const x = open[0];
@@ -614,12 +622,16 @@ function rollStory() {
   S.d = { st: S.d.st, pr: S.d.pr, pl: S.d.pl };
   rollNames();
   S.d.nm = S.d.names[0].n;
-  S.d.al = pick(ALIGN.slice(0, 6));
+  const al = aligns();
+  S.d.al = pick(al.filter((a) => !/Evil/.test(a) || al.length < 4));
   for (const [k, , ideas] of PERS) S.d[k] = pick(ideas);
   rollTale();
 }
+// the alignments this character may have
+let aligns = () => ALIGN;
 function story(row) {
   const d = S.d;
+  if (d.al && !aligns().includes(d.al)) d.al = "";
   // species changed since the last roll: fresh suggestions
   if (d.nk != nameSet().s) {
     d.names = [];
@@ -633,7 +645,7 @@ function story(row) {
 <div class="row"><span class="k">${nameSet() == NM.Drow ? "Drow" : SP[S.s].n}</span>${[["", "Any"], ["f", "Feminine"], ["m", "Masculine"], ["n", "Neutral"]].map(([v, t]) => `<button class="chip ${(d.st || "") == v ? "on" : ""}" aria-pressed="${(d.st || "") == v}" data-ns="${v}">${t}</button>`).join("")}</div>
 <div class="names">${d.names.map((x, i) => `<div class="nc ${x.n == d.nm ? "on" : ""}"><button data-nm="${i}"><b>${x.n}</b><small>${x.p}</small><small>“${x.m}”</small></button><button class="lkb" data-lk="${i}" aria-pressed="${!!x.lock}" title="Keep this name when rolling new ones">${x.lock ? "Locked" : "Lock"}</button></div>`).join("")}</div>
 <button class="nav wide" id="rnm">${DIE} New names</button></div>
-<div><div class="duo">${pick1("pr", "Pronouns", Object.keys(PRON), d.pr || "They/them")}${pick1("al", "Alignment", ALIGN, d.al, "Undecided")}</div>
+<div><div class="duo">${pick1("pr", "Pronouns", Object.keys(PRON), d.pr || "They/them")}${pick1("al", "Alignment", aligns(), d.al, "Undecided")}</div>
 ${PERS.map(([k, t]) => `<div class="fr"><label class="k" for="f-${k}">${t}</label><input class="in" id="f-${k}" data-f="${k}" maxlength="140" value="${esc(d[k])}"><button class="nav" data-rf="${k}" aria-label="Random ${t.toLowerCase()}" title="Random ${t.toLowerCase()}">${DIE}</button></div>`).join("")}
 <div class="fr top"><label class="k" for="bs">Backstory</label><button class="nav" id="rbs">${DIE} Randomize backstory</button></div>
 <textarea class="in" id="bs" maxlength="3000" placeholder="Write your own, or randomize one based on your ${BG[S.b][0]} background.">${esc(tale())}</textarea></div></div>`,
@@ -686,7 +698,7 @@ function exm() {
     `<p class="note">Pick one and every step is filled in for you. You can still go back and change anything.</p><div class="grid">${EX.map((e, i) => {
       const x = SP.find((s) => s.n == e[1]),
         l = x.L[e[2]];
-      return `<button class="tile" data-x="${i}">${face(SP.indexOf(x), 1, e[2])}${e[0]}<small class="note" style="display:block;padding:0 8px">${l ? l.n.replace(/ ·.*| Elf$/, "") + " " : ""}${e[1]} ${e[4]}<br>${e[5]}</small></button>`;
+      return `<button class="tile" data-x="${i}">${face(SP.indexOf(x), 1, e[2])}${e[0]}<small class="note" style="display:block;padding:0 8px">${!l ? e[1] : l.n.includes(e[1]) ? l.n : l.n.replace(/ ·.*/, "") + " " + e[1]} ${e[4]}<br>${e[5]}</small></button>`;
     }).join("")}</div>`;
   document.querySelectorAll("[data-x]").forEach(
     (b) =>
@@ -726,6 +738,8 @@ function build(si, li, bi, ci, lv = 1, rand = false) {
   recSkills(rand);
   recChoices(rand);
   recForms(rand);
+  // skill points depend on every INT raise, so spend them once those are in
+  if (old3()) recSkills(rand);
   recSpells(rand);
   S.p = { s: si, c: ci, b: bi };
   S.tk = {};

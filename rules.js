@@ -1,6 +1,15 @@
 // rules.js: 2024 rules tables and every build choice they offer (levels 1-12).
 // Checked against the System Reference Document 5.2; options that are only in
 // the Player's Handbook are summarised in our own words.
+// Which edition is being played: 2024 is what's in these files. The others swap their own
+// tables and functions in when they're chosen (ed2014.js, mix.js, ed35.js). MIX is Mimi's
+// Custom: the 2024 rules with parts of 2014, so ED stays 2024 there
+let ED = 2024,
+  MIX = false;
+const EDS = { 2024: "5.5e (2024)", 2014: "5e (2014)", mix: "Mimi's Custom 5/5.5e", 35: "3.5e (2003)", 30: "3.0e (2000)" };
+// 3.5e and 3.0e are close relatives: most of what they share sits in ed35.js
+const old3 = () => ED < 100;
+const edName = () => EDS[MIX ? "mix" : ED];
 const upTo = (tbl, lv = S.lv) => {
   let v = 0;
   for (const k in tbl) if (+k <= lv) v = tbl[k];
@@ -29,7 +38,7 @@ const SLOTS = {
   pact: ["1", "2", "02", "02", "002", "002", "0002", "0002", "00002", "00002", "00003", "00003"],
 };
 // Levels with an Ability Score Improvement or general feat
-const ASIL = (c = CL[S.c][0]) => [4, ...(c == "Fighter" ? [6] : []), 8, ...(c == "Rogue" ? [10] : []), 12];
+const ASIL = (c = CL[S.c][0]) => old3() ? [4, 8, 12] : [...(ED == 2014 && lin() == "Variant Human" ? [1] : []), 4, ...(c == "Fighter" ? [6] : []), 8, ...(c == "Rogue" ? [10] : []), 12];
 const F = {
   Barbarian: [
     [1, "😡", "Rage", "Bonus action, not in heavy armor: resist bludgeoning, piercing and slashing damage, deal extra damage with Strength attacks, and get Advantage on Strength checks and saves."],
