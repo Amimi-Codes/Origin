@@ -355,7 +355,7 @@ function act(h, n, t, U, redo) {
 // Pick a form to turn into
 function pickForm(redo) {
   // 2014: the beast has hit points of its own. They go first, and the form ends with them
-  const old = ED == 2014,
+  const old = oldForm(),
     ups = (f) => (old ? f[10] : S.lv * (moon() ? 3 : 1));
   pop("Choose a form", `<p class="note">${old ? "You take on the beast's body and hit points, and keep your own mind and skills. When its hit points run out you turn back, and any damage left over is yours." : `You take on the beast's body and keep your own hit points, mind and skills. You also gain ${ups()} temporary hit points.`}</p><div class="sg wl">${forms().map(beast).map((f) => `<button class="sc" data-ws="${f[0]}"><div class="sh"><b>${f[0]} ${moves(f)}</b><em>CR ${crText(f[1])}</em></div><p class="st1">${f[2]} · AC ${formAC(f)}${old ? ` · ${f[10]} HP` : ""} · ${f[7]}</p><p class="br">${brief(f)}</p></button>`).join("")}</div>`);
   document.querySelectorAll("[data-ws]").forEach(

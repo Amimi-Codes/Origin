@@ -55,7 +55,7 @@ const gearList = () => {
   return [kit, bgk].filter(Boolean).join(", ");
 };
 // Weapons this class (or a feature) trains you with
-const wields = (n) => {
+let wields = (n) => {
   if (ED == 2014) return wields14(n);
   const t = WPN[n][4],
     c = cls();

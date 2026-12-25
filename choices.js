@@ -33,7 +33,7 @@ const extraSkills = (skip) =>
     .concat(ED == 2014 && O("inv").includes("Beguiling Influence") ? ["Deception", "Persuasion"] : [])
     .filter((n) => SKN.includes(n));
 const allSkills = (skip) => [...new Set([...skFix(), ...extraSkills(skip)])];
-const armorTraining = () => {
+let armorTraining = () => {
   if (ED == 2014) return train14();
   const c = cls(),
     heavy = ["Fighter", "Paladin"].includes(c) || O("order")[0] == "Protector",
@@ -307,7 +307,7 @@ const tools = () => ED == 2014 ? tools14() : [
     ].filter(Boolean),
   ),
 ];
-const languages = () => ED == 2014 ? langs14() : ["Common", ...O("lang"), ...O("rlang"), ...O("rlang2"), ...(cls() == "Druid" ? ["Druidic"] : []), ...(cls() == "Rogue" ? ["Thieves' Cant"] : [])];
+let languages = () => ED == 2014 ? langs14() : ["Common", ...O("lang"), ...O("rlang"), ...O("rlang2"), ...(cls() == "Druid" ? ["Druidic"] : []), ...(cls() == "Rogue" ? ["Thieves' Cant"] : [])];
 // What you notice without looking: 10 + Perception
 const passive = (m = skillMod("Perception")) => 10 + m + 5 * (ED == 2014 && hasFeat("Observant"));
 // Feats whose ability requirement isn't met: a gentle warning, not a block

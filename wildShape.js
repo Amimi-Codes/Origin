@@ -120,4 +120,6 @@ function askDM(k, add) {
   $("dmy").focus();
 }
 // Moon druids are tougher than the beast they turn into
-const formAC = (b) => (moon() && ED == 2024 ? Math.max(b[3], 13 + md("WIS")) : b[3]);
+// ...in the 2024 rules. In 2014 (and Mimi's Custom) a form is the beast's own AC and hit points
+const oldForm = () => ED == 2014 || MIX,
+  formAC = (b) => (moon() && !oldForm() ? Math.max(b[3], 13 + md("WIS")) : b[3]);

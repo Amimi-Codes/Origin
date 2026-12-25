@@ -181,7 +181,7 @@ function steps() {
     all = ok.every(Boolean),
     // changing a finished hero: the species stays, unless something there needs an answer
     skip = !!S.edit && S.t > 1 && ok[0];
-  return `<div class="p sts"><div class="k">Character creation · ${EDS[ED]}${PHONE.matches ? '<button class="nav" data-tav>◀ Tavern</button>' : ""}</div><div class="bar"><i style="width:${(L.filter((n, i) => S.seen[at(n)] && ok[i] && (i < L.length - 1 || all)).length / L.length) * 100}%"></i></div><div class="st">${L.map((n, i) => {
+  return `<div class="p sts"><div class="k">Character creation · ${edName()}${PHONE.matches ? '<button class="nav" data-tav>◀ Tavern</button>' : ""}</div><div class="bar"><i style="width:${(L.filter((n, i) => S.seen[at(n)] && ok[i] && (i < L.length - 1 || all)).length / L.length) * 100}%"></i></div><div class="st">${L.map((n, i) => {
     if (skip && !i) return "";
     const k = at(n),
       seen = !!S.seen[k],
@@ -326,7 +326,7 @@ function cl() {
     "classes", "c", CL,
     (q) => [q[0], q[2], q[4], q[3].map((a) => AN2[a][0]), F[q[0]].map((t) => t[2]), (SUB[q[0]] || []).map((z) => z[0]), CSK[q[0]][1], CAST[q[0]] ? "spells magic spellcaster caster" : ""],
     icon,
-    `<div class="k">${role}</div><h2>${c[0]}</h2><p>${c[2]}</p><div class="row"><div class="lvl"><button id="lm" aria-label="Lower level">−</button><span>Level ${S.lv}</span><button id="lp" aria-label="Higher level">+</button></div><button class="nav" id="lu">View level up traits</button></div>
+    `<div class="k">${role}</div><h2>${c[0]}</h2><p>${c[2]}</p>${MIX ? `<p class="note">${MIXED[c[0]]}</p>` : ""}<div class="row"><div class="lvl"><button id="lm" aria-label="Lower level">−</button><span>Level ${S.lv}</span><button id="lp" aria-label="Higher level">+</button></div><button class="nav" id="lu">View level up traits</button></div>
 <div class="k gap">Class features</div><div class="ft">${f.map((t) => `<div class="fi ${t[0] > S.lv ? "lk" : ""}" tabindex="0"><span>${px(t[1])}</span><div class="tip"><b>${t[2]}</b><em>Level ${t[0]}</em>${t[3]}</div></div>`).join("")}</div>
 <div class="pill">Hit Point Die: ${die.toUpperCase()}${q("Hit Point Die")}</div><div class="k">Recommended stat distribution</div><div class="rings">${AB.map((a) => rg(a, c)).join("")}</div>`,
     () => {

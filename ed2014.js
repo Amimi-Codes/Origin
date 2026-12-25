@@ -752,6 +752,8 @@ function bg14() {
 }
 // A short rest brings all of these back. A rage only returns after a long one
 const REST14 = ["Second Wind", "Action Surge", "Wild Shape", "Channel Divinity", "Ki", "Combat Superiority", "Martial Adept", "Breath Weapon", "Fey Presence", "Misty Escape", "Dark One's Own Luck", "Entropic Ward", "Illusory Self", "Shapechanger"];
+const GF14 = { "Grasping Vine": "Dragging someone to where you want them.", "Crusader's Mantle": "Making the whole party hit harder.", "Branding Smite": "Hurting something that likes to turn invisible.", "Destructive Wave": "Turning a crowd around you to dust.", "Arms of Hadar": "Getting out when you're surrounded." },
+  BRIEF14 = { "Keen Smell": "sharp nose", "Keen Hearing": "sharp ears", "Keen Sight": "sharp eyes", "Keen Hearing and Smell": "sharp ears and nose", "Keen Hearing and Sight": "sharp ears and eyes", "Keen Sight and Smell": "sharp eyes and nose", Charge: "hits harder after a charge", "Trampling Charge": "knocks down with a charge", Pounce: "knocks down with a leap", Relentless: "hard to finish off", Echolocation: "finds its way by sound", "Sure-Footed": "hard to knock down", "Blood Frenzy": "advantage against the wounded", "Web Sense": "feels what touches its web", "Underwater Camouflage": "hides underwater" };
 // ---- swap it all in ----
 function use2014() {
   ED = 2014;
@@ -805,13 +807,13 @@ function use2014() {
   BSTORY.Urchin = BSTORY.Wayfarer;
   NM["Half-Elf"] = NM.Elf;
   NM["Half-Orc"] = NM.Orc;
-  Object.assign(GF, { "Grasping Vine": "Dragging someone to where you want them.", "Crusader's Mantle": "Making the whole party hit harder.", "Branding Smite": "Hurting something that likes to turn invisible.", "Destructive Wave": "Turning a crowd around you to dust.", "Arms of Hadar": "Getting out when you're surrounded." });
+  Object.assign(GF, GF14);
   Object.assign(GL, {
     "Ability bonus": "Your race raises some of your ability scores. It's added on top of the points you spend.",
     "Prepared spells": "The levelled spells you have ready. Casting one uses a spell slot, and slots come back after a long rest.",
     "Spells known": "The levelled spells you know for good. Casting one uses a spell slot, and slots come back after a long rest (a short rest for Warlocks).",
   });
-  Object.assign(BRIEF, { "Keen Smell": "sharp nose", "Keen Hearing": "sharp ears", "Keen Sight": "sharp eyes", "Keen Hearing and Smell": "sharp ears and nose", "Keen Hearing and Sight": "sharp ears and eyes", "Keen Sight and Smell": "sharp eyes and nose", Charge: "hits harder after a charge", "Trampling Charge": "knocks down with a charge", Pounce: "knocks down with a leap", Relentless: "hard to finish off", Echolocation: "finds its way by sound", "Sure-Footed": "hard to knock down", "Blood Frenzy": "advantage against the wounded", "Web Sense": "feels what touches its web", "Underwater Camouflage": "hides underwater" });
+  Object.assign(BRIEF, BRIEF14);
   SKIP.add("Ability scores").add("Skills").add("Feat").add("Linguist").add("Keen Senses").add("Menacing").add("Skill Versatility").add("Hellish Resistance").add("Infernal Legacy").add("Dwarven Combat Training").add("Dwarven Armor Training").add("Elf Weapon Training").add("Drow Weapon Training").add("Steady Stride").add("Natural Explorer").add("Pact Boon").add("Heavy Armor").add("Bonus Cantrip").add("Additional Magical Secrets").add("Acolyte of Nature").add("Blessings of Knowledge").add("Totem Spirit").add("Aspect of the Beast").add("Disciple of the Elements").add("Font of Inspiration").add("Beguiling Influence").add("Multiattack").add("Book of Ancient Secrets").add("Spell Sniper");
   for (const x of SP) for (const l of x.L) SKIP.add(`${l.n} scores`);
   list(REST1, []);

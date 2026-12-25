@@ -6,17 +6,21 @@ const launch = document.getElementById("launch"),
   fade = document.getElementById("fade"),
   calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let busy = false,
-  edition = 2024,
-  ready;
+  edition = 2024;
+// what the other editions add, fetched once it's chosen, and what swaps it in
+const FILES = { 2014: ["srd2014", "ed2014"], mix: ["srd2014", "ed2014", "mix"], 35: ["srd35", "ed35"], 30: ["srd35", "ed35", "ed30"] },
+  START = { 2014: () => use2014(), mix: () => useMix(), 35: () => use35(), 30: () => use30() },
+  got1 = {},
+  fetch1 = (f) => (got1[f] ||= new Promise((ok, no) => document.head.append(Object.assign(document.createElement("script"), { src: f + ".js?v=35", onload: ok, onerror: no })))),
+  ready = () => (FILES[edition] || []).reduce((p, f) => p.then(() => fetch1(f)), Promise.resolve());
 const EDITIONS = document.querySelectorAll(".ed");
 // ---- the edition: its soul glides to the middle of the room and the portals open ----
 function choose1(y, quick) {
   const e = [...EDITIONS].find((b) => b.dataset.ed == y && !b.disabled);
   if (!e) return;
-  edition = +y;
+  edition = y;
   // fetched now, so it's here by the time a portal has opened
-  if (edition == 2014) ready ||= ["srd2014", "ed2014"].reduce((p, f) => p.then(() => new Promise((ok, no) => document.head.append(Object.assign(document.createElement("script"), { src: f + ".js?v=35", onload: ok, onerror: no })))), Promise.resolve());
-  ready?.catch(() => {});
+  ready().catch(() => {});
   const st = getComputedStyle(e);
   for (const k of ["--hue", "--glow"]) soul.style.setProperty(k, st.getPropertyValue(k));
   if (!quick && !calm) {
@@ -56,15 +60,13 @@ $("swap").onclick = () => {
   [...EDITIONS].find((b) => b.dataset.ed == edition).focus({ focusVisible: false });
 };
 async function enter(mode) {
-  if (edition == 2014) {
-    try {
-      await ready;
-      use2014();
-    } catch (e) {
-      alert("The 2014 rules didn't load. Check your connection and try again.");
-      return location.reload();
-    }
+  try {
+    await ready();
+  } catch (e) {
+    alert(`The ${EDS[edition]} rules didn't load. Check your connection and try again.`);
+    return location.reload();
   }
+  START[edition]?.();
   launch.hidden = true;
   document.body.classList.remove("tavern");
   scrollTo(0, 0);
