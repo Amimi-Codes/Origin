@@ -270,7 +270,13 @@ def stock(p,low=866):  # a linen neckcloth, wound twice
     return p.add(q.c,q.a*inn,.5,(0,3),3)
 def bard():
     p=Piece();c,a=SHIRT();p.add(linen(c,blue(c)),a)
-    r,ra=worn('cloth1',628);dx=-64;m=ra*(X<C-1)*np.maximum(np.clip((np.interp(Y,*curve([(600,322),(630,330),(650,338),(690,334),(725,337),(760,356),(792,388)],False).T)-X)*S+.5,0,1),Y>791);m=m*np.clip((G(m,9)-.5)*9+.5,0,1);r=ink(r,m,2.,.9);p.add(shifted(r,dx,4),shifted(m,dx,4)*1.,.85,(6,7),9)
+    r,ra=worn('cloth1',628);dx=-64;m=ra*(X<C-1)*np.maximum(np.clip((np.interp(Y,*curve([(600,322),(630,330),(650,338),(690,334),(725,337),(760,356),(792,388)],False).T)-X)*S+.5,0,1),Y>791);m=m*np.clip((G(m,9)-.5)*9+.5,0,1);r,m=shifted(r,dx,4),shifted(m,dx,4)
+    # the painted cape stands away from the body: it's bent down until it lies on the shoulder and hangs from the brooch. [where, how far down]
+    from scipy.interpolate import RBFInterpolator
+    q=np.array([(-60,815,86),(0,811,74),(60,776,58),(150,716,60),(230,661,86),(262,648,94),(275,690,68),(290,750,36),(335,812,12),(380,855,0),(0,823,76),(60,826,66),(110,843,56),(160,866,46),(210,874,38),(270,861,26),(330,858,12),(0,911,66),(130,951,42),(230,991,24),(310,940,8),(310,1024,4),(430,1000,0),(430,860,0),(0,1024,50),(150,1024,34)],float)
+    x,y=X[::8,::8],Y[::8,::8];d=RBFInterpolator(np.c_[q[:,0],q[:,1]+q[:,2]],q[:,2],kernel='thin_plate_spline',smoothing=300)(np.c_[x.ravel(),y.ravel()]).reshape(x.shape);d=cv2.resize(f32(d),X.shape[::-1],interpolation=cv2.INTER_CUBIC)
+    go=lambda q:cv2.remap(f32(q),f32((X-X[0,0])*S),f32((Y-d-Y0)*S),cv2.INTER_CUBIC);m=m*(cv2.morphologyEx(np.uint8(m>.5),cv2.MORPH_OPEN,np.ones((13*S,13*S),np.uint8))>0)
+    r,m=go(r).clip(0,255),go(m).clip(0,1);p.add(ink(r,m,2.,.9),m,.85,(6,7),9)
     return ringstrap(p,40,-14,.86)
 def musketeer():
     p=Piece();c,a=coat(HAIDE()*1.12);c_,sa=SHIRT();p.add(linen(c_,blue(c_)),sa*(Y>0)*PW([(480,1000),(480,1290),(800,1290),(800,1000),(790,860),(490,860)]))
@@ -299,11 +305,6 @@ def archer():
     p=Piece();c_,sa=SHIRT();p.add(linen(c_,blue(c_)),sa*PW([(420,700),(420,1290),(860,1290),(860,700)]))
     bt=bodytop()[None]*np.ones_like(X);c=painted_cloth(bt);n=[(C-172,700),(C-168,770),(C-140,842),(C-86,900),(C-36,930),(C-10,1010)];n=n+mir(n[::-1]);h=G(area(n,False),.6);m=grow(WEAR,2)*(1-h)*(Y>740);p.add(ink(c,m,1.8,.9),m,.75,(0,4),5)
     stitches(p,[(x-7 if x<C else x+7,y+6) for x,y in n[1:-1]],(150,132,92),7,4,1.3);b=Piece();rx,ry=404,900;buckled(b,C-226,734,rx,ry,.80);p.add(b.c,b.a*grow(WEAR,4)*np.clip((ry-Y)/3,0,1),.8,(1,5),5);return ringstrap(p,rx-382.4,ry-889.6,.72)
-def cowl():
-    p=Piece();c,a=worn('cloth4',646);gold=(c[...,0]>c[...,2]*1.15);gold=G(grow(gold*(V<150)*1.,3),1.)[...,None];p.add(tone(c,(62,62,70),58,.95)*(1-gold)+np.array([30,28,30])*gold,np.maximum(a,WEAR*(Y>930)))
-    t=ROLL(src('c_cloak'));inn=NECKHOLE(824);b=Piece()
-    q=lambda w,top,low,dx=0:[(C-118,top-26),(C-w*.86+dx,top-4),(C-w+dx,top+44),(C-w*.74+dx,top+(low-top)*.70),(C-w*.32+dx,low-7),(C+dx*2,low),(C+w*.36+dx,low-12),(C+w*.76+dx,top+(low-top)*.64),(C+w+dx,top+34),(C+w*.86+dx,top-10),(C+118,top-30)]
-    wound(b,[(C-120,840),(C-176,880),(C-214,950),(C-226,1050)],44,t,start=60);wound(b,q(222,792,946,-6),44,t);wound(b,q(196,758,900,8),42,t,flip=True,start=150);wound(b,q(166,724,856,-4),38,t,start=70);p.add(b.c,b.a*inn,.6,(0,6),6);return p
 # ---- necklaces: the painted cords and chains, with something new on them ----
 def hung(n,y):  # a painted necklace as it hangs on the page
     a=pic(n).astype(np.float32);x={'neckwear1':377,'neckwear4':367}[n];b=np.zeros((1024,1024,4),np.float32);h=min(a.shape[0],1024-y);b[y:y+h,x:x+a.shape[1]]=a[:h];b=cv2.resize(b[Y0:Y0+H],(W*S,H*S),interpolation=cv2.INTER_CUBIC).clip(0,255);return b[...,:3],b[...,3]/255
@@ -400,8 +401,8 @@ def filigree():  # gold wire and pierced panels, set with crystals
     for x,y,r in cr:
         r*=1.25;d=np.hypot(X-C-x,Y-y);an=np.arctan2(Y-y,X-C-x);m=np.clip((r+1.1-d)*S+.5,0,1);p.add(lit(1.2*np.clip(1-np.abs(d-r-.3),0,1),G_,1,.6),m,.6,(.4,1.2),.9);q=np.clip((r-d)*S+.5,0,1);c=(np.array([188,198,206])*(1+.42*np.cos(an*4+1)*np.clip(d/r,0,1)-.25*(d/r))[...,None]+110*np.exp(-(((X-C-x+r*.3)**2+(Y-y+r*.35)**2)/(r*.42)**2))[...,None]).clip(0,255);p.add(ink(c,q,.4,.6),q)
     return p
-PIECES=dict(crystal=crystal,beads=beads,key=key,layers=layers,skull=skull,mask=mask,filigree=filigree,elven=elven,halter=halter,draped=draped,fur=furgown,blouse=blouse,corselet=corselet,fitplate=fitplate,leaf=leafmail,winged=winged,bard=bard,musketeer=musketeer,court=court,officer=officer,royal=royal,archer=archer,cowl=cowl)
-NAMES=dict(elven='Elven gown',halter='Halter gown',draped='Draped gown',fur='Fur-trimmed gown',blouse='Blouse and corset',corselet='Leather corselet',fitplate='Fitted breastplate',leaf='Leaf mail',winged='Winged armor',bard="Bard's cape",musketeer='Musketeer',court='Court doublet',officer="Officer's coat",royal='Royal mantle',archer="Archer's tunic",cowl="Ranger's cowl")
+PIECES=dict(crystal=crystal,beads=beads,key=key,layers=layers,skull=skull,mask=mask,filigree=filigree,elven=elven,halter=halter,draped=draped,fur=furgown,blouse=blouse,corselet=corselet,fitplate=fitplate,leaf=leafmail,winged=winged,bard=bard,musketeer=musketeer,court=court,officer=officer,royal=royal,archer=archer)
+NAMES=dict(elven='Elven gown',halter='Halter gown',draped='Draped gown',fur='Fur-trimmed gown',blouse='Blouse and corset',corselet='Leather corselet',fitplate='Fitted breastplate',leaf='Leaf mail',winged='Winged armor',bard="Bard's cape",musketeer='Musketeer',court='Court doublet',officer="Officer's coat",royal='Royal mantle',archer="Archer's tunic")
 def out(n,pc):
     a=pc.done();ys,xs=np.nonzero(a[...,3]>4);y,x=ys.min(),xs.min();a=a[y:ys.max()+1,x:xs.max()+1]
     part=dict(mask='eyewear8',filigree='eyewear9',crystal='neckwear8',beads='neckwear9',key='neckwear10',layers='neckwear11',skull='neckwear12').get(n) or f'cloth{12+list(NAMES).index(n)}'

@@ -180,7 +180,14 @@ def bent(im,L,power=3):
     for z,(to,fro) in zip((-1,1),L):
         for q,p in zip(to,fro): w=1/(np.hypot(x-CX-z*q[0],y-q[1])**2+300)**(power/2);D+=w*np.array([z*(p[0]-q[0]),p[1]-q[1]])[:,None,None];W+=w
     D/=W;u=[cv2.remap(d.astype(f),xx/32,yy/32,cv2.INTER_CUBIC) for d in D];sx,sy=xx+u[0],yy+u[1];sy=np.where(u[1]>0,yy+u[1]*(1-np.clip((yy-1050)/229,0,1)**2),sy).astype(f);return [cv2.remap(i.astype(f),sx.astype(f),sy,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE) for i in im]
+# softer bodies: the painting they come from, how wide the neck and the shoulders become, how much the shoulders drop, how much of the muscle is smoothed away
+GENTLE=dict(b_slender=('low',.9,.95,-34,.55),b_petite=('low',.87,.87,-46,.7),b_gentle=('b_sloped',.9,.95,8,.6),b_stoutslim=('b_soft',.88,.88,6,.6),b_shortslim=('b_short',.84,.88,4,.7))
+def gentle(n,h):
+    s,nw,sw,drop,soft=GENTLE[n];g,a=body('b_sloped',h) if s=='low' else frame(s,h);e=lambda q:np.clip(q,0,1)**2*(3-2*np.clip(q,0,1))
+    k=soft*np.clip(cv2.distanceTransform((a>.5).astype(np.uint8),cv2.DIST_L2,5)/16-.4,0,1);m=blur(a,14);g=g*(1-k)+(blur(g*a,14)/np.maximum(m,.01)*.65+REF*.95*.35)*k
+    w=nw+(sw-nw)*e((yy-830)/220);mx=(CX+(xx-CX)/w).astype(f);my=(yy-drop*e((yy-800)/160)*(1-e((yy-1000)/280))).astype(f);q=lambda z:cv2.remap(z.astype(f),mx,my,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE);return q(g),q(a).clip(0,1)
 def frame(n,h):
+    if n in GENTLE: return gentle(n,h)
     if n in('b_stout','b_soft'): return stout(h,n=='b_soft')
     if n in SHORT: return short(h,SHORT[n])
     g,a=body(n,h)
@@ -358,7 +365,7 @@ def casual(n):
         return out,al2
 def scar(n):
     im=load(n);s=hue(blur(im,.6))*(im[...,0]>im[...,1]+4)*((im[...,0]>=im[...,2]-6));a=np.clip((s-.05)/.12,0,1);a=blur(big(a>.4,25)*a,.8);r=blur(a,1.2);e=np.roll(np.roll(r,2,0),2,1)-np.roll(np.roll(r,-2,0),-2,1);return 128+e*70,a*.9
-NECK=['b_sloped','base','b_square','b_broad','b_angular','b_stout','b_soft','b_short','b_shorts'];SHORT=dict(b_short='base',b_shorts='b_sloped')
+NECK=['b_sloped','base','b_square','b_broad','b_angular','b_stout','b_soft','b_short','b_shorts','b_slender','b_petite','b_gentle','b_stoutslim','b_shortslim'];SHORT=dict(b_short='base',b_shorts='b_sloped')
 HAIR=dict(top='t_middle t_side t_slick t_bun t_wind t_afro t_mohawk t_corn k_locs t_buzz k_straight k_wavy k_curls k_locs k_braid k_pony x_crew x_crop n_pixie n_quiff x_undercut x_faux x_curltop x_smallafro n_bob n_shag x_shaved n_crown n_space x_manbun x_topknot x_puff x_puffs x_curlybob x_asym x_lob x_flow x_swept x_sleek x_crowndown x_halfbun x_halfspace x_lowbun x_highpony x_curlpony x_pigtails x_braids x_dutch'.split(),bangs='g_blunt g_curtain g_swept g_choppy g_curly g_soft'.split(),sides='s_wavy s_straight s_twin s_single'.split(),beard='be_stubble be_tash be_goatee be_short be_long be_braid'.split(),horns='o_nubs o_swept o_tall o_ram o_broken o_antler'.split())
 AURA=dict(v_halo=(.5,.43,900,330),v_sun=(.5,.47,800,345),v_stars=(.5,.46,930,340),v_wings=(.5,.5,1180,430),v_fire=(.5,.5,1000,420),v_circle=(.5,.5,1010,420))
 def aura(n):
@@ -367,7 +374,10 @@ def aura(n):
     return im/np.maximum(L,40)[...,None]*np.maximum(L,175)[...,None],a
 def job(j):
     p,i,n=j;P,h,h0=[np.load(f'{OUT}/shell.npz')[k] for k in'Phg'];r={};k=f'{p}{i}';s=lambda *a,**b:r.update([save(*a,**b)])
-    if p=='head': s(k,tone(h0,REF,MATTE),h)
+    if p=='head':
+        if i==2: # smooth cheeks and jaw: the hatching below the eyes is melted into the light and shade, the outline stays
+            d=cv2.distanceTransform((h>.5).astype(np.uint8),cv2.DIST_L2,5);w=np.clip((d-5)/9,0,1)*np.clip((yy-590)/60,0,1);b=blur(h0*h,13)/np.maximum(blur(h,13),.01);h0=h0*(1-w)+(b*.5+REF*.5+(h0-blur(h0,3))*.35)*w
+        s(k,tone(h0,REF,MATTE),h)
     elif p=='neck': g,a=frame(n,h);s(k,tone(smooth(paint(g),25,.16),REF*.95,MATTE),a)
     elif p=='ears' and n=='ear_point': g,a=pointed(h);s(k,tone(smooth(g,8,.12),REF,MATTE),a)
     elif p=='ears': s(k,tone(smooth(G(n),8,.12),REF,MATTE),ear(n,h))
@@ -422,7 +432,7 @@ def job(j):
         x,y,w=dict(Septum=(639,719,28),Lip=(685,785,34),Stud=(671,681,16),Bar=(772,552,34))[n];s(k,*thing('p_all',np.hypot(xx-x,yy-y)<w,lo=.08,hi=.25,least=8,gap=30),q=90)
     elif p=='cloth': s(k,*(casual(n) if n in CASUAL else garment(n,solid(load('base')))),q=90)
     return r
-PARTS=dict(eyes=[(e[0],'x') for e in shapes()],aura=[('Filigree halo','v_halo'),('Sunburst halo','v_sun'),],head=[('Head','x')],neck=list(zip(('Sloped','Rounded','Square','Broad','Angular','Stout, muscular','Stout, soft','Stout, rounded','Stout, sloped'),NECK)),
+PARTS=dict(eyes=[(e[0],'x') for e in shapes()],aura=[('Filigree halo','v_halo'),('Sunburst halo','v_sun'),],head=[('Head','x'),('Soft','x')],neck=list(zip(('Sloped','Rounded','Square','Broad','Angular','Stout, muscular','Stout, soft','Stout, rounded','Stout, sloped','Slender','Petite','Gentle curve','Stout, slender','Stout, petite'),NECK)),
  ears=list(zip(('Human','Small point','Elf','Long elf','Drooping','Upswept'),'base ear_point ear_elf ear_long ear_droop ear_up'.split())),
  brows=list(zip(('Arched','Natural','Thin','Angled','Bushy','Soft','Fierce','Worried'),'f1 f2 f3 f4 f5 f6 f7 f8'.split())),
  nose=list(zip(('Straight','Upturned','Classic','Button','Narrow','Large','Broad','Flat','Hooked'),'base f1 f2 f3 f4 f5 f6 f7 f8'.split())),
@@ -460,7 +470,7 @@ if __name__=='__main__':
         e=next((e for e in ex if k.startswith(e) and k[len(e):len(e)+4] in('horn',) or k.startswith(e+'top')),None)
         if e: ex[e][int(''.join(c for c in k if c.isdigit()))]=v
         else: bx[k]=v
-    names={p:[n for n,_ in L] for p,L in PARTS.items()};names['head']=['Oval','Round','Square','Long','Heart','Diamond']
+    names={p:[n for n,_ in L] for p,L in PARTS.items()};names['head']=['Oval','Round','Square','Long','Heart','Diamond','Soft oval','Soft heart','Petite','Soft round']
     for k in op:
         if k not in names: names[k]=op[k] # the dragons', made by dragonParts.py
     d=lambda v:json.dumps(v,separators=(',',':'))

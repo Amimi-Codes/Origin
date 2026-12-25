@@ -32,8 +32,8 @@ const $ = (id) => document.getElementById(id),
   // gems, petals and cloth in another. Which pieces have the second kind:
   GEMS = { hairpiece: [1, 2, 3, 5, 7, 8, 9], earrings: [3, 5, 8], neckwear: [3, 4, 5, 8, 13], eyewear: [8], cover: [5, 6] },
   // the colour some clothes start in, when it is not the one they were painted in
-  WORN = { 9: "#d8cdb4", 10: "#8a4a2c", 11: "#2f4160", 12: "#3f6b3a", 13: "#8f3f5a", 14: "#e6dcc8", 15: "#4a2f78", 21: "#2f5a3c", 22: "#5a5d66", 23: "#6b1f2c", 24: "#23355c", 25: "#4a1f5c", 26: "#5f6b3a", 27: "#4f6b35" },
-  COLLAR = [1, 2, 3, 4, 6, 9, 11, 21, 22, 23, 24, 25, 26, 27], // clothes that also show behind the neck
+  WORN = { 9: "#d8cdb4", 10: "#8a4a2c", 11: "#2f4160", 12: "#3f6b3a", 13: "#8f3f5a", 14: "#e6dcc8", 15: "#4a2f78", 21: "#2f5a3c", 22: "#5a5d66", 23: "#6b1f2c", 24: "#23355c", 25: "#4a1f5c", 26: "#5f6b3a" },
+  COLLAR = [1, 2, 3, 4, 6, 9, 11, 21, 22, 23, 24, 25, 26], // clothes that also show behind the neck
   EXTRA = ["hairpiece", "earrings", "neckwear", "eyewear", "cover", "piercing"],
   // parts only some species have
   ONLY = { horns: ["Tiefling"], aura: ["Aasimar"] },
@@ -49,9 +49,9 @@ const $ = (id) => document.getElementById(id),
     Human: { ears: [1, 2], skin: [3, 0, 1, 2, 4, 5, 6, 7, 8] },
     Elf: { beards: 0, ears: [3, 4, 6, 5], skin: [1, 0, 2, 4, 5, 6], head: [1, 4, 5, 6], eyes: [2, 1, 5, 9], brows: [1, 2, 3, 4], nose: [5, 1, 2, 3], mouth: [1, 2, 3, 4, 9], neck: [1, 5, 2] },
     Drow: { beards: 0, ears: [4, 3, 6, 5], skin: [15, 16, 17, 24], head: [6, 1, 4, 5], eyes: [5, 2, 8, 11], brows: [4, 1, 7], hair: [8, 7, 9], eye: [8, 9, 7], nose: [5, 1, 9], mouth: [3, 5, 1, 8], neck: [1, 5, 2] },
-    Dwarf: { beards: 0.85, ears: [1, 2], head: [3, 2], skin: [2, 1, 3, 4, 6], hair: [4, 2, 3, 5, 9], nose: [6, 7, 9], brows: [5, 2], neck: [6, 7], mouth: [1, 6, 8] },
+    Dwarf: { beards: 0.85, ears: [1, 2], head: [3, 2], skin: [2, 1, 3, 4, 6], hair: [4, 2, 3, 5, 9], nose: [6, 7, 9], brows: [5, 2], neck: [6, 7, 13], mouth: [1, 6, 8] },
     Halfling: { beards: 0, ears: [2, 1], head: [2, 5], skin: [2, 1, 3, 5, 6], nose: [4, 2], eyes: [9, 4, 1], brows: [6, 2], mouth: [2, 6, 10], neck: [1, 2] },
-    Gnome: { ears: [3, 6, 2, 1], head: [2, 5], skin: [1, 2, 3, 5], nose: [6, 4], eyes: [4, 10, 12], brows: [5, 6], hair: [8, 4, 12, 13, 15], mouth: [6, 2, 10], neck: [8, 9] },
+    Gnome: { ears: [3, 6, 2, 1], head: [2, 5], skin: [1, 2, 3, 5], nose: [6, 4], eyes: [4, 10, 12], brows: [5, 6], hair: [8, 4, 12, 13, 15], mouth: [6, 2, 10], neck: [8, 9, 14] },
     Goliath: { ears: [1], head: [3, 4], skin: [13, 14, 9, 23], nose: [7, 8, 1], brows: [7, 2], eyes: [11, 3, 1], mouth: [8, 1, 3], neck: [4, 3], ink: [1, 0] },
     Orc: { ears: [2, 3], head: [3, 4], skin: [11, 10, 12, 13], nose: [8, 7], brows: [7, 5], eyes: [11, 3, 8], hair: [0, 1, 9], mouth: [15, 14], neck: [4, 3], ink: [1, 2, 3] },
     // two more for the 2014 rules
@@ -187,13 +187,14 @@ const dye = (n, c) =>
   });
 // Clothes cut to a body: they're painted on the Rounded one, and moved with the outline of the neck and
 // shoulders. CUT has points on this body's outline and the same places on the Rounded one.
+const NARROW = 10; // from here on the shoulders are narrower than the page
 const tailored = (n, neck) =>
   keep(["cut", n, neck] + "", async () => {
     const a = await flat(n),
       c = sheet(1024),
       points = CUT[neck].flatMap((side, i) => side.map(([x, y, u, w]) => (i ? [CX + x, y, u - x, w - y] : [CX - x, y, x - u, w - y])));
     c.getContext("2d").drawImage(a.i, a.x, a.y);
-    return bend(c, (x, y) => {
+    const pull = (x, y) => {
       let [dx, dy, all] = [0, 0, 0];
       for (const [px, py, mx, my] of points) {
         const w = ((x - px) ** 2 + (y - py) ** 2 + 220) ** -1.5;
@@ -201,13 +202,24 @@ const tailored = (n, neck) =>
         dy += w * my;
         all += w;
       }
-      // there's no cloth below the page: so it's stretched from the shoulder down, and on low shoulders gathered a little
-      const top = Math.min(900, Math.max(...CUT[neck][+(x > CX)].filter(([px], j) => !j || px <= Math.abs(x - CX)).map((q) => q[1])));
-      return [dx / all, (dy / all) * (1 - Math.min(1, Math.max(0, (y - top) / (1024 - top))) * (dy > 0 ? 1 : 0.6))];
-    });
+      return [dx / all, dy / all];
+    };
+    return bend(
+      c,
+      (x, y) => {
+        const side = CUT[neck][+(x > CX)],
+          [dx, dy] = pull(x, y),
+          // there's no cloth below the page: so it's stretched from the shoulder down, and on low shoulders gathered a little
+          top = Math.min(900, Math.max(...side.filter(([px], j) => !j || px <= Math.abs(x - CX)).map((q) => q[1]))),
+          tip = side.find((q) => q[0] > side.at(-1)[0] * 0.88)[1]; // from here down narrow sleeves hang straight
+        return [neck >= NARROW ? pull(x, Math.min(y, tip))[0] : dx, dy * (1 - Math.min(1, Math.max(0, (y - top) / (1024 - top))) * (dy > 0 ? 1 : 0.6))];
+      },
+      neck >= NARROW,
+    );
   });
 // A page with everything on it moved: from(x, y) says how far away the thing that lands there was
-function bend(page, from) {
+// ends: cloth stops where the painting runs out, with a line along it
+function bend(page, from, ends) {
   const N = 33, // worked out on a grid, 32 pixels apart
     grid = new Float32Array(N * N * 2),
     to = sheet(1024).getContext("2d"),
@@ -230,9 +242,11 @@ function bend(page, from) {
         [fx, fy] = [sx - ix, sy - iy],
         p = (iy * 1024 + ix) * 4,
         e = [(1 - fx) * (1 - fy) * src[p + 3], fx * (1 - fy) * src[p + 7], (1 - fx) * fy * src[p + 4099], fx * fy * src[p + 4103]],
-        alpha = e[0] + e[1] + e[2] + e[3];
+        off = ends ? Math.min(x + move(0), 1023 - x - move(0)) : 9, // how far inside the painting
+        alpha = (e[0] + e[1] + e[2] + e[3]) * Math.min(1, Math.max(0, off + 1)),
+        ink = Math.min(1, 0.2 + Math.max(0, off) / 5);
       d[k + 3] = alpha;
-      if (alpha) for (let i = 0; i < 3; i++) d[k + i] = (e[0] * src[p + i] + e[1] * src[p + 4 + i] + e[2] * src[p + 4096 + i] + e[3] * src[p + 4100 + i]) / alpha;
+      if (alpha) for (let i = 0; i < 3; i++) d[k + i] = (e[0] * src[p + i] + e[1] * src[p + 4 + i] + e[2] * src[p + 4096 + i] + e[3] * src[p + 4100 + i]) / (e[0] + e[1] + e[2] + e[3]) * ink;
     }
   }
   to.putImageData(out, 0, 0);
@@ -290,9 +304,10 @@ const repaint = (n, main, gem, neck) => {
 };
 // Face shapes: the skull never changes, only the jaw below the ears.
 // [width at the corner of the jaw, width at the chin, longer by]
-const SHAPE = [, [0.985, 1.04, 3], [1.05, 1.3, -10], [1.09, 1.36, 0], [0.98, 1.08, 34], [0.94, 1.12, 2], [0.915, 1.06, 14]],
+const SHAPE = [, [0.985, 1.04, 3], [1.05, 1.3, -10], [1.09, 1.36, 0], [0.98, 1.08, 34], [0.94, 1.12, 2], [0.915, 1.06, 14], [0.96, 1, 2], [0.94, 0.84, 6], [0.92, 0.9, -22], [1.02, 1.2, -14]],
   EAR = 549,
   CHIN = 703;
+const SOFT = 7; // from here on the cheeks are smooth
 const ease = (t) => ((t = Math.min(1, Math.max(0, t))), t * t * (3 - 2 * t));
 function jaw(from, shape, hangs) {
   const [a, chin, more] = SHAPE[shape],
@@ -345,7 +360,7 @@ const skinned = (v, grey, shape) => {
       if (n.startsWith("eyes")) bags(m, v);
       const a = await flat(n);
       f.drawImage(a.i, a.x, a.y);
-      if (shape && n == "head1") {
+      if (shape && n.startsWith("head")) {
         const j = jaw(face, shape);
         f.clearRect(0, 0, 1024, 1024);
         f.drawImage(j, 0, 0);
@@ -510,7 +525,7 @@ async function draw(cv, v, [cx, cy, size] = [0, 0, 1024], live = () => true) {
       cloth: L("cloth", (n) => repaint(n, v.trimc, v.clothc || WORN[v.cloth], v.dragon ? "d" + v.dragon : v.neck)),
       neckwear: L("neckwear", () => hang(v)),
       dragon: v.dragon && dragonborn(v),
-      face: !v.dragon && skinned(v, ["head1", "nose" + v.nose, ...(v.noEyes ? [] : ["eyes" + v.eyes]), ...(v.noMouth ? [] : ["mouth" + v.mouth])], v.head),
+      face: !v.dragon && skinned(v, [v.head < SOFT ? "head1" : "head2", "nose" + v.nose, ...(v.noEyes ? [] : ["eyes" + v.eyes]), ...(v.noMouth ? [] : ["mouth" + v.mouth])], v.head),
       lips: !v.noMouth && BOX[`mouth${v.mouth}_l`] && F("mouth", (n) => tint(n + "_l", !v.lips ? natural(v, "lip") : v.lips == 1 ? mix(natural(v, "lip"), v.lipc, 0.5) : v.lipc)),
       teeth: !v.noMouth && F("mouth", (n) => own(n + "_t")),
       ears: F("ears", on(v.skin)),
@@ -876,7 +891,7 @@ function set(v, keepPast) {
 const DONE = new Map(), // small pictures already drawn
   BARE = Object.fromEntries(["top", "bangs", "sides", "beard", "eyewear", "cover", "hairpiece", "earrings", "piercing", "neckwear", "cloth", "aura", "detail", "mark", "scar", "shadow", "liner", "lips", "blush", "dcrest", "dbrow", "dcheek", "dchin", "dmark", "dscar"].map((p) => [p, 0])),
   // which numbers of a part this species can pick, or none
-  choices = (p) => (kin == "Dragonborn" ? !SCALED.includes(p) : GROWN.includes(p) || (ONLY[p] && !ONLY[p].includes(kin))) ? [] : p == "ears" || (p == "neck" && ["Dwarf", "Gnome"].includes(kin)) ? KIN[kin][p] : p == "neck" ? [1, 2, 3, 4, 5] : PARTS[p].map((n, i) => n && i + 1).filter(Boolean); // a part that was taken away leaves its number behind, so saved portraits still fit
+  choices = (p) => (kin == "Dragonborn" ? !SCALED.includes(p) : GROWN.includes(p) || (ONLY[p] && !ONLY[p].includes(kin))) ? [] : p == "ears" || (p == "neck" && ["Dwarf", "Gnome"].includes(kin)) ? KIN[kin][p] : p == "neck" ? [1, 2, 3, 4, 5, 10, 11, 12] : PARTS[p].map((n, i) => n && i + 1).filter(Boolean); // a part that was taken away leaves its number behind, so saved portraits still fit
 // the hairstyles, by length and by how they're worn
 const SORTS = { top: { Short: [10, 17, 18, 19, 5, 2, 20, 21, 22, 23, 24, 7], Medium: [3, 1, 25, 26, 35, 36, 37, 38, 34, 6], Long: [11, 12, 13, 39, 27], "Buns and ponytails": [30, 31, 4, 43, 41, 42, 29, 16, 44, 45, 46, 32, 33], "Braids and locs": [15, 47, 28, 40, 8, 48, 9, 14] } };
 const unfolded = {}; // which of those are open; to begin with, only the one with this hairstyle
