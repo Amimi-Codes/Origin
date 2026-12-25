@@ -119,7 +119,7 @@ const asked = new URLSearchParams(location.search),
   inOrigin = parent != window && asked.has("species");
 let kin = KIN[asked.get("species")] ? asked.get("species") : "Human";
 
-const load = (n) => (img[n] ||= new Promise((ok, no) => Object.assign(new Image(), { onload: (e) => ok(e.target), onerror: no, src: (window.PACK?.[n]) || `assets/portrait/${n}.webp` }))),
+const load = (n) => (img[n] ||= new Promise((ok, no) => Object.assign(new Image(), { onload: (e) => ok(e.target), onerror: no, src: (window.PACK?.[n]) || `assets/portrait/${n}.webp?v=29` }))),
   sheet = (w, h = w) => Object.assign(document.createElement("canvas"), { width: w, height: h });
 // painted once, then kept while it's in use
 function keep(key, f) {
