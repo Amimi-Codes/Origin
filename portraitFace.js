@@ -88,11 +88,11 @@ function makeup(c, v) {
       at = (x, y, rx, ry, turn, al, blur) => airbrush(c, rgba(col, al), blur, () => oval(c, x, y, rx, ry, turn));
     for (const z of [-1, 1]) {
       if (v.blush == 1) at(512 + z * 97, 553, 30, 13, z * -0.4, 0.5, 15);
-      if (v.blush == 2) at(512 + z * 70, 540, 40, 11, z * -0.1, 0.45, 13);
+      if (v.blush == 2) at(512 + z * 72, 510, 40, 11, z * -0.1, 0.45, 13);
       if (v.blush == 3) at(512 + z * 118, 505, 13, 42, z * 0.6, 0.5, 14);
       if (v.blush == 4) at(512 + z * 112, 590, 12, 38, z * 0.75, 0.5, 12);
     }
-    if (v.blush == 2) at(512, 536, 22, 9, 0, 0.45, 9);
+    if (v.blush == 2) at(512, 505, 24, 9, 0, 0.45, 9);
     if (v.blush == 5) at(512, 556, 15, 10, 0, 0.55, 8);
   }
   both(c, () => {
