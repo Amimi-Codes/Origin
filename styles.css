@@ -3567,3 +3567,38 @@ select.in {
   border: 2px solid var(--g);
   background: #eddfbb;
 }
+
+/* ---- multiclassing: your classes with their levels, then the ones to add ---- */
+.mct {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+.mcr {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--ln);
+}
+.mcr b,
+.mcr small {
+  display: block;
+}
+.mcr .sp {
+  justify-content: center;
+  min-width: 90px;
+}
+.mcg .sh b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.abt .mcn strong {
+  color: var(--g);
+  white-space: nowrap;
+}
+.mcg .sh {
+  align-items: center;
+}

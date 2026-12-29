@@ -26,7 +26,7 @@ const halved = (n) => {
   if (ED == 2014 && /half as much/i.test(STXT[n])) return "half damage";
   if (/Save: half the first/.test(t)) return "half the first damage";
   if (["Breath Weapon", "Arms of Hadar"].includes(n) || /Save: half|half on a success/.test(t)) return "half damage";
-  return evoker() && info(n)?.[1] === 0 ? "half damage" : ""; // Potent Cantrip
+  return any(evoker) && info(n)?.[1] === 0 ? "half damage" : ""; // Potent Cantrip
 };
 let trayT, table;
 // The 3D dice (github.com/sarahRosannaBusch/dice, MIT) load once a character is ready to play
@@ -124,8 +124,8 @@ document.addEventListener(
   true,
 );
 // What a short rest brings back. A long rest brings back everything
-const REST1 = ["Wild Shape", "Channel Divinity", "Second Wind", "Rage", "Psionic Power"],
-  restAll = () => [
+const REST1 = ["Wild Shape", "Channel Divinity", "Second Wind", "Rage", "Psionic Power"];
+let restAll = () => [
     ...(ED == 2014 ? REST14 : []),
     "Action Surge", "Monk's Focus", "Adrenaline Rush", "Combat Superiority", "War Priest", "Clairvoyant Combatant", "Illusory Self",
     ...(S.lv >= 5 ? ["Bardic Inspiration"] : []),
@@ -147,10 +147,11 @@ const shut = () => $("m2").classList.remove("on"),
     S.ws = null;
     S.rage = false;
   },
-  slotKey = (L) => `Level ${L} slot`,
-  slotName = (L) => `${NTH[L]} level slot`,
-  // [level, how many are left] for every slot this character has
-  slotsLeft = () => slotList().map(([L, n]) => [L, n - Math.min(n, usedUp(slotKey(L)))]);
+  // p: "Pact" for a Warlock's slots, when another class has slots too
+  slotKey = (L, p = "Level") => `${p} ${L} slot`,
+  slotName = (L, p) => `${NTH[L]} level ${p ? "pact " : ""}slot`,
+  // [level, how many are left, p] for every slot this character has
+  slotsLeft = () => slotList().map(([L, n, p]) => [L, n - Math.min(n, usedUp(slotKey(L, p))), p]);
 // ---- casting ----
 // Adds what a bigger slot gives to the dice in a text. up is the spell's
 // "bigger slot" line, k how many levels bigger
@@ -179,14 +180,14 @@ function castPop(x, a0, how, redo) {
     z = info(n),
     tn = tune(x, a0),
     up = (/<b>Using a Higher-Level Spell Slot\.<\/b> (.*)/.exec(tune(x, a0, true).text) || ["", ""])[1],
-    arcanum = cls() == "Warlock" && z[1] == 6,
+    arcanum = as(x[4] || 0, cls) == "Warlock" && z[1] == 6,
     // [level, label, left, what it uses up]
     ways = () => [
       ...(/^free/.test(free) ? [[z[1], old3() ? (/day/.test(free) ? "Once a day" : "Prepared") : "Free use", +(/free (\d)/.exec(free) || [0, 1])[1] - usedUp("Free " + n), "Free " + n]] : []),
       // Clerics and Druids can turn a prepared spell into one of these
       ...(/swap/.test(free) ? swaps35(z[1]) : []),
       ...(free == "at will" ? [[z[1], "At will", 1]] : []),
-      ...(arcanum ? [[6, "Mystic Arcanum", 1 - usedUp("Mystic Arcanum"), "Mystic Arcanum"]] : slotsLeft().filter(([L]) => L >= z[1]).map(([L, left]) => [L, slotName(L), left, slotKey(L)])),
+      ...(arcanum ? [[6, "Mystic Arcanum", 1 - usedUp("Mystic Arcanum"), "Mystic Arcanum"]] : slotsLeft().filter(([L]) => L >= z[1]).map(([L, left, p]) => [L, slotName(L, p), left, slotKey(L, p)])),
       ...(z[13] ? [[z[1], "Ritual, 10 minutes longer", 1]] : []),
     ];
   let sel = Math.max(0, ways().findIndex((w) => (S.cast?.[n] ? w[1] == S.cast[n] : w[2] > 0)));
@@ -242,7 +243,7 @@ function cost(h, n, t) {
   if (/spend a sorcery point/i.test(t)) return ["Font of Magic", 1];
 }
 const UNIT = { Ki: "ki point", "Martial Adept": "superiority die", "Font of Magic": "sorcery point", "Monk's Focus": "focus point", "Wild Shape": "Wild Shape use", "Combat Superiority": "superiority die", "Bardic Inspiration": "Bardic Inspiration", "Channel Divinity": "Channel Divinity use", "Second Wind": "Second Wind use" },
-  units = (k, n) => `${n} ${n == 1 ? UNIT[k] : UNIT[k].replace(/die$/, "dice").replace(/(use|point)$/, "$1s")}`,
+  units = (k, n) => `${n} ${n == 1 ? UNIT[plain(k)] : UNIT[plain(k)].replace(/die$/, "dice").replace(/(use|point)$/, "$1s")}`,
   TRADES = ["Wild Companion", "Wild Resurgence", "Font of Magic", "Font of Inspiration", "Magical Cunning", "Arcane Recovery", "Natural Recovery", "Sorcerous Restoration", "Sorcery Incarnate", "Bastion of Law", "Uncanny Metabolism", "Second Wind", "Rage", "Warrior of the Gods", "Healing Light"],
   actBtn = (h, n, t, U) => {
     const left = (U[n] || 0) - usedUp(n),
@@ -256,8 +257,9 @@ const UNIT = { Ki: "ki point", "Martial Adept": "superiority die", "Font of Magi
 // What each trade offers: [heading, why not (if you can't), [[label, what it does]]]
 function trades(h, n, t, U, max) {
   const L = S.lv,
+    own = slotList().filter((x) => !x[2]),
     left = (k) => (U[k] || 0) - usedUp(k),
-    slots = (run, ok = () => true, tag = () => "") => slotsLeft().map(([l, c]) => [`${slotName(l)}${tag(l)}`, `${c} left`, c > 0 && ok(l), () => (spend(slotKey(l)), run(l))]),
+    slots = (run, ok = () => true, tag = () => "") => slotsLeft().map(([l, c, p]) => [`${slotName(l, p)}${tag(l)}`, `${c} left`, c > 0 && ok(l), () => (spend(slotKey(l, p)), run(l))]),
     some = (k, c, run = () => {}) => [units(k, c), `${left(k)} left`, left(k) >= c, () => (spend(k, c), run())],
     heal = async (dice) => {
       const got = await throwDice(n, dice);
@@ -280,15 +282,15 @@ function trades(h, n, t, U, max) {
   if (n == "Font of Magic")
     return [
       ["Get sorcery points for", usedUp(n) ? "" : "You already have all your sorcery points.", slots((l) => refund(n, l), () => true, (l) => ` → ${l} point${l > 1 ? "s" : ""}`)],
-      ["Get a spell slot back for", "", [[1, 2, 2], [2, 3, 3], [3, 5, 5], [4, 6, 7], [5, 7, 9]].filter(([l, , at]) => L >= at && +slotStr()[l - 1]).map(([l, p]) => [`${p} points → ${slotName(l)}`, usedUp(slotKey(l)) ? `${left(n)} points left` : "none used", usedUp(slotKey(l)) > 0 && left(n) >= p, () => (spend(n, p), refund(slotKey(l)))])],
+      ["Get a spell slot back for", "", [[1, 2, 2], [2, 3, 3], [3, 5, 5], [4, 6, 7], [5, 7, 9]].filter(([l, , at]) => L >= at && own.some((x) => x[0] == l)).map(([l, p]) => [`${p} points → ${slotName(l)}`, usedUp(slotKey(l)) ? `${left(n)} points left` : "none used", usedUp(slotKey(l)) > 0 && left(n) >= p, () => (spend(n, p), refund(slotKey(l)))])],
     ];
   if (n == "Font of Inspiration") return [["Get one Bardic Inspiration back for", usedUp("Bardic Inspiration") ? "" : "You haven't used any Bardic Inspiration.", slots(() => refund("Bardic Inspiration"))]];
   if (n == "Sorcery Incarnate") return [["Start Innate Sorcery for", left("Innate Sorcery") > 0 ? "You still have Innate Sorcery uses, so use one of those first." : "", [some("Font of Magic", 2)]]];
   if (n == "Bastion of Law") return [["Make a ward of", "", [1, 2, 3, 4, 5].map((p) => [`${p}d8`, units("Font of Magic", p), left("Font of Magic") >= p, () => spend("Font of Magic", p)])]];
   if (n == "Magical Cunning") {
-    const l = slotStr().length,
-      back = Math.min(usedUp(slotKey(l)), Math.ceil(slotStr()[l - 1] / 2));
-    return [["Get back", back ? "" : "You haven't used any Pact Magic slots.", [[`${back} pact slot${back == 1 ? "" : "s"}`, "once per long rest", back > 0, () => (refund(slotKey(l), back), spend(n))]]]];
+    const [l, all, p] = slotList().at(-1),
+      back = Math.min(usedUp(slotKey(l, p)), Math.ceil(all / 2));
+    return [["Get back", back ? "" : "You haven't used any Pact Magic slots.", [[`${back} pact slot${back == 1 ? "" : "s"}`, "once per long rest", back > 0, () => (refund(slotKey(l, p), back), spend(n))]]]];
   }
   if (n == "Sorcerous Restoration") {
     const back = Math.min(usedUp("Font of Magic"), Math.floor(L / 2));
@@ -301,7 +303,7 @@ function trades(h, n, t, U, max) {
   if (n == "Second Wind") return [["Heal with", "", [[`1d10+${L} HP`, `${left(n)} left`, true, () => (spend(n), heal(`1d10+${L}`))]]]];
   if (n == "Rage") return [["You can't cast spells until it ends", "", [["Start a rage", `${left(n)} left`, true, () => (spend(n), (S.rage = true), old3() && rageHP(1))]]]];
   // Arcane and Natural Recovery: pick used slots, up to a total
-  return [[`Get back slots worth up to ${Math.ceil(L / 2)} level${L > 2 ? "s" : ""} in total`, "", [...slotStr()].flatMap((c, i) => (i < 5 ? Array.from({ length: Math.min(+c, usedUp(slotKey(i + 1))) }, () => [slotName(i + 1), "", true, () => refund(slotKey(i + 1)), i + 1]) : [])), Math.ceil(L / 2)]];
+  return [[`Get back slots worth up to ${Math.ceil(L / 2)} level${L > 2 ? "s" : ""} in total`, "", own.flatMap(([l, c]) => (l < 6 ? Array.from({ length: Math.min(c, usedUp(slotKey(l))) }, () => [slotName(l), "", true, () => refund(slotKey(l)), l]) : [])), Math.ceil(L / 2)]];
 }
 // Dice inside a feature's text. Rolling them uses the feature up, unless rolling is free
 async function useDice(h, n, t, U, dice, redo) {
@@ -313,7 +315,7 @@ async function useDice(h, n, t, U, dice, redo) {
   if (TRADES.includes(n)) return act(h, n, t, U, redo);
   if (key) spend(key, c ? c[1] : 1);
   redo();
-  const got = await throwDice(n, dice, () => (key ? `${left()} ${key == n ? "" : UNIT[key].replace(/ use$/, "") + " "}left` : ""), { save: (/DC \d+ [A-Z]{3}(?= save for half)/.exec(t) || [""])[0] });
+  const got = await throwDice(n, dice, () => (key ? `${left()} ${key == n ? "" : UNIT[plain(key)].replace(/ use$/, "") + " "}left` : ""), { save: (/DC \d+ [A-Z]{3}(?= save for half)/.exec(t) || [""])[0] });
   if (n == "Tireless" && got != null) {
     S.tp = Math.max(S.tp || 0, got);
     redo();
@@ -359,7 +361,8 @@ function act(h, n, t, U, redo) {
 function pickForm(redo) {
   // 2014: the beast has hit points of its own. They go first, and the form ends with them
   const old = oldForm(),
-    ups = (f) => (old ? f[10] : S.lv * (moon() ? 3 : 1));
+    temp = S.lv * (moon() ? 3 : 1),
+    ups = (f) => (old ? f[10] : temp);
   pop("Choose a form", `<p class="note">${old3() ? `You take on the beast's Strength, Dexterity, Constitution, natural armor and attacks, and keep your own hit points, mind, base attack and saves. You also regain ${S.lv} hit points.` : old ? "You take on the beast's body and hit points, and keep your own mind and skills. When its hit points run out you turn back, and any damage left over is yours." : `You take on the beast's body and keep your own hit points, mind and skills. You also gain ${ups()} temporary hit points.`}</p><div class="sg wl">${forms().map(beast).map((f) => `<button class="sc" data-ws="${f[0]}"><div class="sh"><b>${f[0]} ${moves(f)}</b><em>${power(f[1])}</em></div><p class="st1">${f[2]} · AC ${formAC(f)}${old ? ` · ${f[10]} HP` : ""} · ${f[7]}</p><p class="br">${brief(f)}</p></button>`).join("")}</div>`);
   document.querySelectorAll("[data-ws]").forEach(
     (e) =>
@@ -383,30 +386,34 @@ function rests(max, con, redo) {
     S.tk = {};
     S.cast = {};
     S.hp = null;
-    S.tp = S.hd = 0;
+    S.tp = 0;
+    S.hd = {};
     redo();
     tell("Long rest done: hit points, hit dice, spell slots and features are all back.");
   };
   const short = () => {
-    const d = +CL[S.c][4].slice(1, 3),
-      dice = S.lv - Math.min(S.lv, S.hd || 0),
+    // [die, how many you have, how many are left]
+    const dice = hitDice().map(([d, n]) => [d, n, n - Math.min(n, S.hd[d] || 0)]),
       now = Math.min(S.hp == null ? max : S.hp, max),
-      back = Object.keys(S.tk).filter((k) => S.tk[k] && (REST1.includes(k) || restAll().includes(k))),
+      back = Object.keys(S.tk).filter((k) => S.tk[k] && (REST1.includes(plain(k)) || restAll().includes(plain(k)))),
       extra = ["Arcane Recovery", "Natural Recovery", "Sorcerous Restoration"].filter((k) => abilities().some(([, r]) => r.some(([n]) => n == k)) && !S.tk[k]);
-    pop("Short rest", `<p>Rest for an hour. Spend hit dice to heal: each one gives back 1d${d}${con ? sg(con) : ""} hit points.</p><p class="hds"><b>${now}/${max}</b> hit points · <b>${dice}/${S.lv}</b> hit dice left</p>${back.length ? `<p>You'll get back: ${back.map((k) => (REST1.includes(k) ? `one ${k}` : k.replace(/^Level/, "level") + (/slot$/.test(k) ? "s" : ""))).join(", ")}.</p>` : ""}${extra.length ? `<p class="note">You can also use ${extra.join(" and ")} now.</p>` : ""}<div class="row"><button class="nav" id="hdr" ${dice && now < max ? "" : "disabled"}>${DIE} Spend a hit die</button><button class="cta" id="sdone">Finish short rest</button></div>`);
-    $("hdr").onclick = async () => {
-      $("hdr").disabled = $("sdone").disabled = $("x2").disabled = true;
+    pop("Short rest", `<p>Rest for an hour. Spend hit dice to heal: each one gives back ${dice.map(([d]) => `1d${d}${con ? sg(con) : ""}`).join(" or ")} hit points.</p><p class="hds"><b>${now}/${max}</b> hit points · ${dice.map(([d, n, left]) => `<b>${left}/${n}</b> ${dice.length > 1 ? `d${d} ` : ""}hit dice`).join(" · ")} left</p>${back.length ? `<p>You'll get back: ${back.map((k) => (REST1.includes(plain(k)) ? `one ${k}` : k.replace(/^(Level|Pact)/, (w) => w.toLowerCase()) + (/slot$/.test(k) ? "s" : ""))).join(", ")}.</p>` : ""}${extra.length ? `<p class="note">You can also use ${extra.join(" and ")} now.</p>` : ""}<div class="row">${dice.map(([d, , left]) => `<button class="nav" data-hd="${d}" ${left && now < max ? "" : "disabled"}>${DIE} Spend a ${dice.length > 1 ? `d${d}` : "hit die"}</button>`).join("")}<button class="cta" id="sdone">Finish short rest</button></div>`);
+    const all = document.querySelectorAll("[data-hd]");
+    all.forEach((b) => (b.onclick = async () => {
+      const d = b.dataset.hd;
+      all.forEach((x) => (x.disabled = true));
+      $("sdone").disabled = $("x2").disabled = true;
       const heal = await throwDice("Hit die", `1d${d}${con ? sg(con) : ""}`);
       $("x2").disabled = false;
       if (heal == null) return short();
       S.hp = Math.min(max, now + Math.max(1, heal));
-      S.hd = (S.hd || 0) + 1;
+      S.hd[d] = (S.hd[d] || 0) + 1;
       redo();
       short();
-    };
+    }));
     $("sdone").onclick = () => {
       S.rage = false;
-      for (const k of back) S.tk[k] = REST1.includes(k) ? S.tk[k] - 1 : 0;
+      for (const k of back) S.tk[k] = REST1.includes(plain(k)) ? S.tk[k] - 1 : 0;
       shut();
       redo();
       tell("Short rest done.");

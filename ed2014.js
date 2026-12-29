@@ -598,7 +598,7 @@ function choices14() {
   for (const l of ASIL()) {
     if (l > lv) break;
     const id = "a" + l;
-    add("", id, l == 1 ? "Variant Human feat" : `Level ${l} improvement`, 1, GEN.filter((f) => !(l == 1 && f == GEN[0]) && !(f != GEN[0] && f[0] != "Elemental Adept" && taken.some((t) => t[0] != id && t[1] == f[0])) && !(f[3] == "spellcasting" && !(cast() && slotStr()) && !["mi", "he"].some((k) => (S.sel[k] || []).length)) && !(f[3] == "heavy armor" && !tr.heavy) && !(f[3] == "medium armor" && !tr.medium) && !(f[3] == "light armor" && !tr.light)).map((f) => [f[0], f[2] + (f[1] ? ` +1 ${f[1].replace(/ /g, " or ").replace(/^(.*) or (.*) or/, "$1, $2 or")}.` : "") + (/13/.test(f[3] || "") ? ` Needs ${f[3]}.` : "")]), l == 1 ? [c == "Ranger" ? "Sharpshooter" : cast() ? "War Caster" : "Tough", "Tough"] : [GEN[0][0]], l == 1 ? "Humans who start this way get a feat at level 1." : "Raise your ability scores. Feats are an optional rule: ask your DM.");
+    add("", id, l == 1 ? "Variant Human feat" : `Level ${l} improvement`, 1, GEN.filter((f) => !(l == 1 && f == GEN[0]) && !(f != GEN[0] && f[0] != "Elemental Adept" && taken.some((t) => t[0] != id && t[1] == f[0])) && !(f[3] == "spellcasting" && !casts() && !["mi", "he"].some((k) => (S.sel[k] || []).length)) && !(f[3] == "heavy armor" && !tr.heavy) && !(f[3] == "medium armor" && !tr.medium) && !(f[3] == "light armor" && !tr.light)).map((f) => [f[0], f[2] + (f[1] ? ` +1 ${f[1].replace(/ /g, " or ").replace(/^(.*) or (.*) or/, "$1, $2 or")}.` : "") + (/13/.test(f[3] || "") ? ` Needs ${f[3]}.` : "")]), l == 1 ? [c == "Ranger" ? "Sharpshooter" : cast() ? "War Caster" : "Tough", "Tough"] : [GEN[0][0]], l == 1 ? "Humans who start this way get a feat at level 1." : "Raise your ability scores. Feats are an optional rule: ask your DM.");
     const f = O(id)[0],
       row = GEN.find((g) => g[0] == f);
     if (!row) continue;
@@ -665,7 +665,7 @@ function always14() {
     kin = KIN14[lin()] || KIN14[SP[S.s].n] || {},
     ca = (cast() || {}).a,
     row = subRow();
-  for (const l in kin) if (+l <= S.lv) add(kin[l], lin() || SP[S.s].n, lin() == "Forest Gnome" ? "INT" : "CHA", +l > 1 ? "free once per long rest" : "");
+  for (const l in kin) if (+l <= tot()) add(kin[l], lin() || SP[S.s].n, lin() == "Forest Gnome" ? "INT" : "CHA", +l > 1 ? "free once per long rest" : "");
   if (row) {
     const m = sub() == "Circle of the Land" ? LAND[O("land")[0]] : row[2];
     for (const l in m || {}) if (+l <= S.lv) add(m[l], sub(), ca);
@@ -735,8 +735,8 @@ function sayNow14() {
     "Arcane Ward": `A shield of ${U["Arcane Ward"]} hit points that recharges when you cast abjurations.`,
     "Empowered Spell": `1 point. Reroll up to ${least("CHA")} damage ${least("CHA") == 1 ? "die" : "dice"}.`,
     "Two-Weapon Fighting": `Add ${Math.max(0, md("STR"), md("DEX"))} to the second weapon's damage.`,
-    "Inspiring Leader": `A 10-minute speech gives six creatures ${Math.max(1, L + md("CHA"))} temporary HP.`,
-    "Breath Weapon": `Action: ${/Green|Silver|White|Gold|Red/.test(t) ? "a 15 ft cone" : "a line 5 ft wide and 30 ft long"}, ${upTo({ 1: 2, 6: 3, 11: 4 })}d6 ${(kin14().r || "").toLowerCase()} damage, DC ${8 + pb() + md("CON")} ${/Green|Silver|White/.test(t) ? "CON" : "DEX"} save for half. Back on a short rest.`,
+    "Inspiring Leader": `A 10-minute speech gives six creatures ${Math.max(1, tot() + md("CHA"))} temporary HP.`,
+    "Breath Weapon": `Action: ${/Green|Silver|White|Gold|Red/.test(t) ? "a 15 ft cone" : "a line 5 ft wide and 30 ft long"}, ${upTo({ 1: 2, 6: 3, 11: 4 }, tot())}d6 ${(kin14().r || "").toLowerCase()} damage, DC ${8 + pb() + md("CON")} ${/Green|Silver|White/.test(t) ? "CON" : "DEX"} save for half. Back on a short rest.`,
   };
 }
 // ---- the background page ----

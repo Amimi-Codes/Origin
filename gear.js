@@ -35,7 +35,7 @@ const unpack = (text) =>
     }),
   );
 // S.own[class] is the hand-picked list; the class kit's worth is what it may cost
-const mine = () => S.own[S.c],
+let mine = () => S.own[S.c],
   eqOpts = () => {
     const k = EQ[cls()].k,
       base = unpack(k[0][1]),
@@ -203,7 +203,7 @@ const cap1 = (t) => t[0].toUpperCase() + t.slice(1);
 function shopGoods() {
   const l = mine(),
     top = first("goods"),
-    c = cls(),
+    c = every(cls),
     odd = { "Quarterstaff (druidic focus)": ["Druid"], "Quarterstaff (arcane focus)": ["Sorcerer", "Warlock", "Wizard"], "Artisan's Tools or instrument": ["Monk"], Spellbook: ["Wizard"], "Musical Instrument": ["Bard"], "Arcane Focus (crystal)": ["Sorcerer", "Warlock", "Wizard"], "Arcane Focus (orb)": ["Sorcerer", "Warlock", "Wizard"], "Druidic Focus": ["Druid", "Ranger"], "Holy Symbol": ["Cleric", "Paladin"] };
-  return shop("goods", "Adventurer's packs bundle the basics.", Object.keys(GOODS).filter((n) => l[n] || !odd[n] || odd[n].includes(c)).sort((a, b) => top(b) - top(a) || !!odd[b] - !!odd[a]).map((n) => [n, GOODS[n][1], GOODS[n][2]]), () => false);
+  return shop("goods", "Adventurer's packs bundle the basics.", Object.keys(GOODS).filter((n) => l[n] || !odd[n] || odd[n].some((k) => c.includes(k))).sort((a, b) => top(b) - top(a) || !!odd[b] - !!odd[a]).map((n) => [n, GOODS[n][1], GOODS[n][2]]), () => false);
 }

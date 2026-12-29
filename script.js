@@ -13,6 +13,8 @@ const AB = ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
     seen: { 1: 1 },
     q: "",
     lv: 1,
+    mc: [], // classes added on top: [[class, levels], …], see multi.js
+    hd: {}, // hit dice spent, by die
     sel: {},
     sk: 0,
     sf: "all",
@@ -118,7 +120,7 @@ const looking = (n) => PK[n] && S.p[PK[n]] !== S[PK[n]];
 const picker = (n, v, draw) => ({ id: "pick", t: n, v: S.p[PK[n]] == null ? "" : v, left: S.p[PK[n]] == null ? [`a ${n.toLowerCase()}`] : [], draw });
 const ROWS = {
   Species: () => [picker("Species", spName(), sp), asks("traits", "Traits and languages", () => chOf("Species"))],
-  Class: () => [picker("Class", `${cls()} · Level ${S.lv}`, cl), asks("feat", "Class features", () => chOf("Class")), wilds()],
+  Class: () => [picker("Class", `${cls()} · Level ${S.lv}`, cl), multiRow(), asks("feat", "Class features", () => chOf("Class")), wilds()],
   Background: () => [
     picker("Background", BG[S.b][0], bg),
     asks("skills", "Skills", () => [...skAsk(), ...chOf("Skills")]),
@@ -355,7 +357,7 @@ function levels() {
 function sm() {
   const p = S.p,
     has = (k, t) => `<b>${p[k] == null ? "…" : t()}</b>`;
-  $("sum").innerHTML = `Your hero: ${S.d.nm ? `<b>${esc(S.d.nm)}</b> · ` : ""}${has("s", () => spName(p.s))} · ${has("c", () => `${CL[p.c][0]} ${S.lv}`)} · ${has("b", () => BG[p.b][0])}${((n) => (n ? ` · <b>${n} spells</b>` : ""))(known().length)}`;
+  $("sum").innerHTML = `Your hero: ${S.d.nm ? `<b>${esc(S.d.nm)}</b> · ` : ""}${has("s", () => spName(p.s))} · ${has("c", () => (multi() && S.c == p.c ? classLine() : `${CL[p.c][0]} ${S.lv}`))} · ${has("b", () => BG[p.b][0])}${((n) => (n ? ` · <b>${n} spells</b>` : ""))(known().length)}`;
 }
 function rd() {
   $("say").classList.remove("on");
@@ -391,7 +393,7 @@ function bon() {
   return (a) =>
     o.m == 111 ? +L.includes(a) : a == o.p2 ? 2 : a == o.p1 ? 1 : 0;
 }
-const pri = () => {
+let pri = () => {
   const r = [...CL[S.c][3], "CON", "DEX", "WIS", "CHA", "INT", "STR"];
   return r.filter((a, i) => r.indexOf(a) == i);
 };
@@ -411,8 +413,9 @@ function recAb() {
   let top = -1;
   (function place(left, got) {
     if (left.length) return left.forEach((n) => place(left.filter((x) => x != n), [...got, n]));
-    // what counts is the modifier; the score itself only settles ties
-    const v = got.reduce((t, n, i) => t + WEIGHT[i] * (Math.floor((n + plus(P[i])) / 2) + (n + plus(P[i])) / 100), 0);
+    // what counts is the modifier; the score itself only settles ties. A mix of classes
+    // has scores it can't do without
+    const v = got.reduce((t, n, i) => t + WEIGHT[i] * (Math.floor((n + plus(P[i])) / 2) + (n + plus(P[i])) / 100), 0) - 999 * short13((a) => got[P.indexOf(a)] + plus(a)).length;
     if (v > top) {
       top = v;
       P.forEach((a, i) => (o.s[a] = got[i]));
@@ -436,7 +439,7 @@ function abl() {
   return {
     side: `${hero()}<div class="p"><div class="boxes three">${box(maxHP(), "Hit points", "#e58fb6")}${box(acOf(myKit()), "Armor class", "#f3c26b")}${box(sg(initiative()), "Initiative", "#9fe0d0")}</div></div>`,
     body: `<div class="abs">${old3() ? bonBox35() : ED == 2014 ? bonBox14(chip) : `<div class="abt"><div class="chips"><span class="k">${BG[S.b][0]} bonus${q("Ability bonus")}</span>${chip('data-m="21"', o.m == 21, "+2 / +1")}${chip('data-m="111"', o.m == 111, "+1 / +1 / +1")}</div>${o.m == 21 ? to2(2) + to2(1) : `<p>+1 to ${L.join(", ")}</p>`}</div>`}
-<div class="abt"><div class="chips"><span class="k">Points remaining</span><button class="nav" id="rc">★ Recommended</button><button class="nav" id="rs">Reset</button></div><p><b>${left}</b> of ${PTS} · scores go from 8 to ${TOP} before bonuses</p><div class="pips">${Array.from({ length: PTS }, (_, i) => `<i class="${i < PTS - left ? "u" : ""}"></i>`).join("")}</div></div>
+<div class="abt"><div class="chips"><span class="k">Points remaining</span><button class="nav" id="rc">★ Recommended</button><button class="nav" id="rs">Reset</button></div><p><b>${left}</b> of ${PTS} · scores go from 8 to ${TOP} before bonuses</p>${multi() ? `<p class="mcn">${classNames()} needs ${reqs().map((r) => `<strong>${r} 13${short13().includes(r) ? "" : " ✔"}</strong>`).join(", ")}</p>` : ""}<div class="pips">${Array.from({ length: PTS }, (_, i) => `<i class="${i < PTS - left ? "u" : ""}"></i>`).join("")}</div></div>
 ${AB.map(card).join("")}</div>`,
     on() {
       each("[data-d]", ({ d }) => (o.s[d.slice(0, 3)] += d[3] == "+" ? 1 : -1));
@@ -508,7 +511,7 @@ function skAsk() {
 // ---- choices: every question a step asks, in one dropdown ----
 // Skills go with the background, because by then nothing can clash with them.
 // Level-up feats go with the ability scores they raise
-const stepOf = (id) =>
+const stepOf = (long, id = bare(long)) =>
   /^a\d/.test(id) ? "Abilities" : /^(size|lang|kin|dtool)$/.test(id) ? "Species" : /^(exp|lore|bms|fws|know|nat)$/.test(id) ? "Skills" : /^(tool|blang|bg.|h[fu].?|lf|lo[lacms])$/.test(id) ? "Background" : "Class";
 const chOf = (n) => chFix().filter((c) => stepOf(c.id) == n);
 const got = (c) => (c.k ? S.ks[c.k] || [] : O(c.id)),
@@ -639,7 +642,7 @@ function story(row) {
   }
   const pick1 = (id, t, list, v, none) => `<div><label class="k" for="${id}">${t}</label><select class="in" id="${id}">${none ? `<option value="">${none}</option>` : ""}${list.map((a) => `<option ${a == v ? "selected" : ""}>${a}</option>`).join("")}</select></div>`;
   return {
-    side: `${hero()}<div class="p" style="text-align:center"><h2 id="who">${esc(d.nm) || "Unnamed hero"}</h2><p>${spName()} ${cls()} · ${BG[S.b][0]}</p></div>`,
+    side: `${hero()}<div class="p" style="text-align:center"><h2 id="who">${esc(d.nm) || "Unnamed hero"}</h2><p>${spName()} ${classNames()} · ${BG[S.b][0]}</p></div>`,
     body: `<button class="nav" id="rall">${DIE} Randomize everything here</button><div class="tale"><div><label class="k" for="pl">Player name <small>(needed)</small></label><input class="in" id="pl" required pattern=".*\\S.*" maxlength="40" value="${esc(d.pl)}" placeholder="Your own name, printed on the sheet" autocomplete="off">
 <label class="k gap" for="nm">Character name <small>(needed)</small></label><input class="in" id="nm" required pattern=".*\\S.*" maxlength="60" value="${esc(d.nm)}" placeholder="Type one, or pick below" autocomplete="off">
 <div class="row"><span class="k">${nameSet() == NM.Drow ? "Drow" : SP[S.s].n}</span>${[["", "Any"], ["f", "Feminine"], ["m", "Masculine"], ["n", "Neutral"]].map(([v, t]) => `<button class="chip ${(d.st || "") == v ? "on" : ""}" aria-pressed="${(d.st || "") == v}" data-ns="${v}">${t}</button>`).join("")}</div>
@@ -720,6 +723,7 @@ function exm() {
 // Fill every step with recommended picks and jump to the summary
 function build(si, li, bi, ci, lv = 1, rand = false) {
   S.lv = lv;
+  S.mc = [];
   S.s = si;
   S.l[si] = li;
   S.b = bi;
@@ -746,7 +750,8 @@ function build(si, li, bi, ci, lv = 1, rand = false) {
   S.hp = S.ws = null;
   S.rage = false;
   S.cast = {};
-  S.tp = S.hd = 0;
+  S.tp = 0;
+  S.hd = {};
   rollStory();
   S.seen = Object.fromEntries(ST.map((_, i) => [i + 1, 1]));
   $("m2").classList.remove("on");

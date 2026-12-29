@@ -15,9 +15,11 @@ const cls = () => CL[S.c][0],
   spell = (n) => SPL.find((x) => x[0] == n),
   SKN = SKL.map((x) => x[0]),
   ALLTOOLS = [...new Set([...ARTISAN, ...MUSIC, ...GAMES, ...KITS])],
-  prof2 = () => 2 + Math.floor((S.lv - 1) / 4);
+  prof2 = () => 2 + Math.floor((tot() - 1) / 4);
+// how this hero casts, if they do (2014: a level 1 Ranger doesn't yet)
+let casts = () => (ED == 2014 && !slotStr() ? undefined : cast());
 // Origin feats this character has: [source id, feat]
-const originFeats = () => [
+let originFeats = () => [
   ...(ED != 2024 ? [] : [["bg", bgFeat()]]),
   ...(O("hf")[0] ? [["hu", O("hf")[0]]] : []),
   ...(O("lf")[0] ? [["lo", O("lf")[0]]] : []),
@@ -25,7 +27,7 @@ const originFeats = () => [
 let genFeats = () => ASIL().filter((l) => l <= S.lv && O("a" + l)[0]).map((l) => ["a" + l, O("a" + l)[0]]);
 let hasFeat = (n) => [...originFeats(), ...genFeats()].some((x) => x[1] == n) || O("fs").includes(n);
 // Skills from anything other than the class and species skill picks
-const extraSkills = (skip) =>
+let extraSkills = (skip) =>
   ["bgs", "hus", "los", "lore", "bms", "fws", "know", "nat", ...ASIL().flatMap((l) => [`a${l}s`, `a${l}k`])]
     .filter((id) => id != skip)
     .flatMap(O)
@@ -138,7 +140,7 @@ function choices() {
   for (const l of ASIL()) {
     if (l > lv) break;
     const id = "a" + l;
-    add("Class", id, `Level ${l} feat`, 1, GEN.filter((f) => !(f[0] != GEN[0][0] && f[0] != "Elemental Adept" && taken.some((t) => t[0] != id && t[1] == f[0])) && !(f[3] == "spellcasting" && !cast()) && !(f[3] == "heavy armor" && !tr.heavy) && !(f[3] == "medium armor" && !tr.medium) && !(f[3] == "light armor" && !tr.light) && !(f[3] == "shield" && !tr.shield)).map((f) => [f[0], f[2] + (f[1] ? ` +1 ${f[1].replace(/ /g, " or ").replace(/^(.*) or (.*) or/, "$1, $2 or")}.` : "") + (/13/.test(f[3] || "") ? ` Needs ${f[3]}.` : "")]), [GEN[0][0]], "Raise your ability scores, or take a feat that also adds +1.");
+    add("Class", id, `Level ${l} feat`, 1, GEN.filter((f) => !(f[0] != GEN[0][0] && f[0] != "Elemental Adept" && taken.some((t) => t[0] != id && t[1] == f[0])) && !(f[3] == "spellcasting" && !casts()) && !(f[3] == "heavy armor" && !tr.heavy) && !(f[3] == "medium armor" && !tr.medium) && !(f[3] == "light armor" && !tr.light) && !(f[3] == "shield" && !tr.shield)).map((f) => [f[0], f[2] + (f[1] ? ` +1 ${f[1].replace(/ /g, " or ").replace(/^(.*) or (.*) or/, "$1, $2 or")}.` : "") + (/13/.test(f[3] || "") ? ` Needs ${f[3]}.` : "")]), [GEN[0][0]], "Raise your ability scores, or take a feat that also adds +1.");
     const f = O(id)[0],
       row = GEN.find((g) => g[0] == f);
     if (!row) continue;
@@ -178,20 +180,20 @@ function chFix() {
 }
 // Fill whatever is still open with the recommended picks (or random ones)
 function recChoices(rand) {
-  for (let i = 0; i < (old3() ? 60 : 8); i++) {
+  for (let i = 0; i < (old3() ? 60 : multi() ? 14 : 8); i++) {
     const open = chFix().filter((c) => O(c.id).length < c.n);
     if (!open.length) return;
     for (const c of open) {
       // ability scores, feats and casting abilities stay sensible even for a random hero
       const all = c.opts.map((o) => o[0]),
-        pool = /lang/.test(c.id) || (rand && !/^a\d|^kin$/.test(c.id) && !c.t.endsWith("spellcasting ability")) ? shuffle(all) : [...c.rec, ...all];
+        pool = /lang/.test(c.id) || (rand && !/^a\d|^kin$/.test(bare(c.id)) && !c.t.endsWith("spellcasting ability")) ? shuffle(all) : [...c.rec, ...all];
       S.o[c.id] = [...new Set([...O(c.id), ...pool.filter((n) => all.includes(n))])].slice(0, c.n);
       if (old3() && /^a/.test(c.id)) break; // each feat can depend on the one before
     }
   }
 }
 // ---- numbers ----
-const added = (a, below = 99) =>
+let added = (a, below = 99) =>
   ASIL()
     .filter((l) => l <= S.lv && l < below)
     .reduce((t, l) => t + [...(O(`a${l}a`)[0] || "").matchAll(/\+(\d) (\w{3})/g)].reduce((n, m) => n + (m[2] == a ? +m[1] : 0), 0), 0);
@@ -201,7 +203,7 @@ const md = (a) => Math.floor((fin(a) - 10) / 2),
   sg = (n) => (n >= 0 ? "+" : "") + n,
   pb = prof2;
 // Expertise: chosen, plus Keen Mind / Observant in a skill already known
-const experts = () => {
+let experts = () => {
   const e = new Set([...O("exp"), ...O("know")]);
   for (const l of ASIL()) {
     O(`a${l}e`).forEach((n) => e.add(n));
@@ -223,8 +225,11 @@ let saveProfs = () => [
   ...(sub() == "Gloom Stalker" && S.lv >= 7 ? ["WIS"] : []),
 ];
 let saveMod = (a) => md(a) + (saveProfs().includes(a) ? pb() : 0) + (cls() == "Paladin" && S.lv >= 6 ? Math.max(1, md("CHA")) : 0);
+const hitDie = () => +CL[S.c][4].slice(1, 3);
+// [die, how many]
+let hitDice = () => [[hitDie(), S.lv]];
 function maxHP() {
-  const die = +CL[S.c][4].slice(1, 3),
+  const die = hitDie(),
     lv = S.lv,
     per = (ED == 2014 ? lin() == "Hill Dwarf" : SP[S.s].n == "Dwarf") + 2 * hasFeat("Tough") + /^Draconic/.test(sub());
   // full die at level 1, then the average (half + 1); never less than 1 a level
@@ -240,7 +245,7 @@ function speed() {
     drag = heavy && !(ED == 2014 && x.n == "Dwarf") && fin("STR") < ({ 16: 13, 17: 15, 18: 15 }[o[2][0]] || 0);
   return ((l && l.sp) || x.sp) + (cls() == "Barbarian" && S.lv >= 5 && !heavy) * 10 + (cls() == "Monk" && !worn && !(o[2] || [])[2] ? upTo({ 2: 10, 6: 15, 10: 20 }) : 0) + (ED == 2024 && cls() == "Ranger" && S.lv >= 6 && !heavy) * 10 + (hasFeat("Speedy") || hasFeat("Mobile")) * 10 - drag * 10;
 }
-const initiative = () => md("DEX") + (old3() ? hasFeat("Improved Initiative") * 4 : ED == 2014 ? hasFeat("Alert") * 5 + dabble14("DEX") : hasFeat("Alert") * pb()) + (sub() == "Gloom Stalker" ? Math.max(0, md("WIS")) : 0);
+let initiative = () => md("DEX") + (old3() ? hasFeat("Improved Initiative") * 4 : ED == 2014 ? hasFeat("Alert") * 5 + dabble14("DEX") : hasFeat("Alert") * pb()) + (sub() == "Gloom Stalker" ? Math.max(0, md("WIS")) : 0);
 function acOf(o) {
   const c = cls(),
     ar = o[2],
@@ -293,8 +298,8 @@ function attacks(o = myKit()) {
   if (c == "Monk") list.unshift({ n: "Unarmed Strike", hit: Math.max(md("STR"), md("DEX")) + pb(), dmg: `1d${mDie}${sg(Math.max(md("STR"), md("DEX")))}`, type: "bludgeoning", rng: "", mas: "" });
   return list;
 }
-const attacksPer = () => (cls() == "Fighter" && S.lv >= 11 ? 3 : (["Barbarian", "Fighter", "Monk", "Paladin", "Ranger"].includes(cls()) && S.lv >= 5) || (sub() == "College of Valor" && S.lv >= 6) || O("inv").includes("Thirsting Blade") ? 2 : 1);
-const tools = () => old3() ? [] : ED == 2014 ? tools14() : [
+let attacksPer = () => (cls() == "Fighter" && S.lv >= 11 ? 3 : (["Barbarian", "Fighter", "Monk", "Paladin", "Ranger"].includes(cls()) && S.lv >= 5) || (sub() == "College of Valor" && S.lv >= 6) || O("inv").includes("Thirsting Blade") ? 2 : 1);
+let tools = () => old3() ? [] : ED == 2014 ? tools14() : [
   ...new Set(
     [
       ...(/^One /.test(BG[S.b][6]) ? O("tool") : [BG[S.b][6].replace(/’/g, "'")]),
@@ -312,7 +317,7 @@ let languages = () => ED == 2014 ? langs14() : ["Common", ...O("lang"), ...O("rl
 // What you notice without looking: 10 + Perception
 const passive = (m = skillMod("Perception")) => 10 + m + 5 * (ED == 2014 && hasFeat("Observant"));
 // Feats whose ability requirement isn't met: a gentle warning, not a block
-const unmet = () =>
+let unmet = () =>
   (old3() ? [] : genFeats())
     .map(([id, n]) => [id, GEN.find((g) => g[0] == n)])
     .filter(([id, g]) => /13/.test(g[3] || "") && !AB.some((a) => g[3].includes(a) && scoreBefore(a, +id.slice(1)) >= 13))

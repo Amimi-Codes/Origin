@@ -17,7 +17,7 @@ function uses() {
     "Monk's Focus": S.lv, "Lay on Hands": 5 * S.lv, "Font of Magic": S.lv,
     "Innate Sorcery": 2, "Sorcerous Restoration": 1, "Magical Cunning": 1, "Mystic Arcanum": 1, "Arcane Recovery": 1,
     Tireless: Math.max(1, md("WIS")),
-    "Breath Weapon": p, "Healing Hands": 1, Stonecunning: p, "Adrenaline Rush": p, "Relentless Endurance": 1, "Large Form": S.lv >= 5 ? 1 : 0, "Draconic Flight": S.lv >= 5 ? 1 : 0, "Celestial Revelation": S.lv >= 3 ? 1 : 0,
+    "Breath Weapon": p, "Healing Hands": 1, Stonecunning: p, "Adrenaline Rush": p, "Relentless Endurance": 1, "Large Form": tot() >= 5 ? 1 : 0, "Draconic Flight": tot() >= 5 ? 1 : 0, "Celestial Revelation": tot() >= 3 ? 1 : 0,
     Lucky: p,
     ...subUses(),
   };
@@ -141,7 +141,7 @@ function tune(x, a0, short) {
   const [n, a, from] = x,
     z = info(n),
     m = md(a || a0),
-    more = S.lv >= 11 ? 3 : S.lv >= 5 ? 2 : 1,
+    more = tot() >= 11 ? 3 : tot() >= 5 ? 2 : 1,
     out = { add: 0, heal: 0, range: z[3] },
     notes = [],
     inv = (k) => n == blast() && O("inv").includes(k),
@@ -150,7 +150,7 @@ function tune(x, a0, short) {
   // cantrips grow with level: show today's dice, not the whole table
   if (!z[1]) {
     t = t.replace(/\n<b>Cantrip Upgrade\.<\/b>.*/, "");
-    if (n == "Shillelagh" && ED == 2024) t = t.replace(/\bd8\b/, `d${upTo({ 1: 8, 5: 10, 11: 12 })}`);
+    if (n == "Shillelagh" && ED == 2024) t = t.replace(/\bd8\b/, `d${upTo({ 1: 8, 5: 10, 11: 12 }, tot())}`);
     else if (n == "Spare the Dying" && ED == 2024) out.range = `${15 * [1, 2, 4][more - 1]} ft`;
     else if (n == "Eldritch Blast") more > 1 && notes.push(`You fire ${more == 2 ? "two" : "three"} beams, at the same target or different ones, with a separate attack roll for each.`);
     else if (n == "True Strike") more > 1 && notes.push(`The attack deals an extra ${more - 1}d6 Radiant damage.`);
@@ -160,7 +160,7 @@ function tune(x, a0, short) {
     .replace("5 feet plus a number of feet equal to five times your spellcasting ability modifier", `${5 + 5 * Math.max(0, m)} feet`)
     .replace(/(plus|equals|equal to) your spellcasting ability modifier/g, (_, w) => (w == "plus" ? (m < 0 ? "minus " : "plus ") + Math.abs(m) : `${w} ${Math.max(n == "Animate Objects" ? 1 : 0, m)}`))
     .replace(/(\d*d\d+) (plus|minus) (\d+)/g, (_, d, s, v) => (+v ? `${d} ${s == "plus" ? "+" : "−"} ${v}` : d));
-  if (sub() == "Life Domain" && z[1] && z[6] == "heal") {
+  if (any(() => sub() == "Life Domain") && z[1] && z[6] == "heal") {
     // Disciple of Life: 2 + the slot's level
     const e = 2 + z[1],
       was = t;
@@ -224,7 +224,7 @@ function abilities() {
       ...SAY,
       ...sayNow(),
       "Aura of Protection": `Allies within 10 ft add ${sg(Math.max(1, md("CHA")))} to their saving throws.`,
-      ...(ED == 2024 && { "Breath Weapon": `Swap one attack for a 15-ft cone or 30-ft line: ${upTo({ 1: 1, 5: 2, 11: 3 })}d10 ${(l.r || "").toLowerCase()} damage, DC ${8 + pb() + md("CON")} DEX save for half.` }),
+      ...(ED == 2024 && { "Breath Weapon": `Swap one attack for a 15-ft cone or 30-ft line: ${upTo({ 1: 1, 5: 2, 11: 3 }, tot())}d10 ${(l.r || "").toLowerCase()} damage, DC ${8 + pb() + md("CON")} DEX save for half.` }),
     },
     add = (h, r) => {
       r = r
@@ -259,7 +259,7 @@ function abilities() {
     ["Resistance", res && `Half damage from ${res.toLowerCase().replace(", ", " and ")}.`],
     ["Darkvision", dark && `${dark} ft.`],
     ...[...x.tr, ...(l.x || [])]
-      .filter(([n, t]) => !/^Darkvision/.test(n) && +(/^Level (\d+)/.exec(t) || [0, 1])[1] <= S.lv && !/^(Cantrip|Always prepared|Level \d+$)/.test(t))
+      .filter(([n, t]) => !/^Darkvision/.test(n) && +(/^Level (\d+)/.exec(t) || [0, 1])[1] <= tot() && !/^(Cantrip|Always prepared|Level \d+$)/.test(t))
       .map(([n, t]) => [n.replace(/’/g, "'"), t && cap(t.replace(/^Level \d+: /, "")).replace(/([^.])$/, "$1.")]),
   ]);
   return out;
@@ -302,20 +302,19 @@ function sheet() {
   chFix();
   spFix();
   const d = S.d,
-    c = CL[S.c],
     kit = myKit(),
     PB = pb(),
     U = uses(),
-    who = `${spName().replace(/ · \w+/, "")} ${c[0]}`,
+    who = `${spName().replace(/ · \w+/, "")} ${classNames()}`,
     list = known().filter((x) => info(x[0])).sort((x, y) => rank(x) - rank(y) || x[0].localeCompare(y[0])),
-    ca = cast(),
+    ca = casts(),
     a0 = (ca && ca.a) || (list[0] && list[0][1]) || "INT",
     dc = spellDC,
     hit = (a, z) => sg(spellHit(a, z)),
     head = (n) => `<header class="ph"><h2 style="font-size:${Math.min(27, 960 / ((d.nm || "Your hero").length + who.length + 3))}px">${esc(d.nm) || "Your hero"} · ${who}</h2><span>Page ${n}/<u class="tot"></u></span></header>`,
     more = S.lv >= 11 ? 3 : S.lv >= 5 ? 2 : 1,
     dice = (z) => (old3() || z[1] || z[0] == "Eldritch Blast" || !z[5] || ["Guidance", "Resistance", "Shillelagh"].includes(z[0]) ? z[5] : z[5].replace(/^\d+/, (n) => n * more)),
-    pots = S.lv;
+    sub1 = subLine();
   const cap1 = (n) => (/^[a-z]/.test(n) ? cap(n) : n);
   // one line per spell: name, then the numbers you need
   const line = (x) => {
@@ -330,30 +329,30 @@ function sheet() {
       ].filter(Boolean);
     return `<li><span><b>${n}</b>${z[7] ? " ★" : ""}${z[8] == "Bonus" ? " <i>(bonus action)</i>" : z[8] == "Reaction" ? " <i>(reaction)</i>" : ""}${/^free/.test(free) ? ` <i>(${old3() ? (/day/.test(free) ? "a day" : "") : "free"}${dots(+(/free (\d)/.exec(free) || [0, 1])[1])})</i>` : free && free != "swap" ? ` <i>(${free})</i>` : ""}</span><em>${boldDice(bits.join(" · "))}</em></li>`;
   };
-  const slots = slotList().map(([L, n]) => `${NTH[L]}${dots(n)}`).join(" &nbsp; ");
+  const slots = slotList().map(([L, n, p]) => `${NTH[L]}${p ? " pact" : ""}${dots(n)}`).join(" &nbsp; ");
   const names = (g) => `<p class="fe">${g.map((x) => { const z = info(x[0]); return "<span class=\"nb\">" + x[0] + (z[7] ? " ★" : "") + (/^free/.test(x[3]) ? dots(+(/free (\d)/.exec(x[3]) || [0, 1])[1]) : "") + "</span>"; }).join(", ")}</p>`;
   const spellBox = (short) =>
     list.length
-      ? `<section class="cbx sp1"><h3>${ca ? `Spellcasting (${AN2[a0][0]})` : "Magic"}</h3><p class="two2">${magic(a0).map(([t, v]) => `<span>${t} <b>${v}</b></span>`).join("")}</p>${slots ? `<p>${cls() == "Warlock" ? "Pact slots (short rest)" : old3() ? "Spells per day" : "Slots"}: ${slots}</p>` : ""}${[0, 1, 2, 3, 4, 5, 6].map((L) => [L, list.filter((x) => info(x[0])[1] == L)]).filter((g) => g[1].length).map(([L, g]) => `<h4>${L ? ord(L) : "Cantrips"}</h4>${short ? names(g) : `<ul class="ln">${g.map(line).join("")}</ul>`}`).join("")}</section>`
+      ? `<section class="cbx sp1"><h3>${ca ? `Spellcasting${multi() ? "" : ` (${AN2[a0][0]})`}` : "Magic"}</h3><p class="two2">${magic(a0).map(([t, v]) => `<span>${t} <b>${v}</b></span>`).join("")}</p>${slots ? `<p>${cls() == "Warlock" && !multi() ? "Pact slots (short rest)" : old3() ? "Spells per day" : "Slots"}: ${slots}</p>` : ""}${[0, 1, 2, 3, 4, 5, 6].map((L) => [L, list.filter((x) => info(x[0])[1] == L)]).filter((g) => g[1].length).map(([L, g]) => `<h4>${L ? ord(L) : "Cantrips"}</h4>${short ? names(g) : `<ul class="ln">${g.map(line).join("")}</ul>`}`).join("")}</section>`
       : "";
   const groups = abilities(),
     brief = groups.map(([h, r]) => `<p class="fe"><b>${h}.</b> ${r.map((x) => x[0] + dots(U[x[0]] || 0)).join(", ")}</p>`).join(""),
     // classes with their own list of picks get a page for them
-    picks = (cls() == "Druid" && S.lv >= 2) || ["inv", "meta", "man"].some((id) => O(id).length),
+    picks = any(() => (cls() == "Druid" && S.lv >= 2) || ["inv", "meta", "man"].some((id) => O(id).length)),
     longer = groups.flatMap(([, r]) => r).map(([n, t]) => `<p class="fe"><b>${n}${dots(U[n] || 0)}.</b> ${boldDice(t)}</p>`).join("");
   freshPortrait();
   const picture = S.img ? `<img src="${S.img}" alt="Portrait of ${esc(d.nm) || "your hero"}">` : S.blank ? "<i>Draw your hero</i>" : face();
-  const p1 = `<div class="in1"><header class="top"><div><p class="kick1">Origin · ${MIX || old3() ? edName() : ED} rules · Page 1/<u class="tot"></u></p><h1>${who}</h1><p class="sub1">Level ${S.lv} · ${BG[S.b][0]} background${sub() ? " · " + sub() : ""}</p><p class="nm1">Hero name: <b>${esc(d.nm) || "________________"}</b> &nbsp; Player: <b>${esc(d.pl) || "____________"}</b></p></div><div class="pic">${picture}</div></header>
+  const p1 = `<div class="in1"><header class="top"><div><p class="kick1">Origin · ${MIX || old3() ? edName() : ED} rules · Page 1/<u class="tot"></u></p><h1>${who}</h1><p class="sub1">${multi() ? classLine() : `Level ${S.lv}`} · ${BG[S.b][0]} background${sub1 ? " · " + sub1 : ""}</p><p class="nm1">Hero name: <b>${esc(d.nm) || "________________"}</b> &nbsp; Player: <b>${esc(d.pl) || "____________"}</b></p></div><div class="pic">${picture}</div></header>
 <div class="six1">${AB.map((a) => `<div class="cbx"><h3>${a}</h3><strong>${sg(md(a))}</strong><span>score ${fin(a)}</span></div>`).join("")}</div>
 <div class="cols"><div><div class="tri">${[[acOf(kit), "Armor Class"], [sg(initiative()), "Initiative"], [speed(), "Speed (ft)"]].map((b) => `<div class="cbx"><strong>${b[0]}</strong><span>${b[1]}</span></div>`).join("")}</div>
-<section class="cbx"><h3>Hit points</h3><p>Max <b>${maxHP()}</b> &nbsp; Temporary: ______</p><div class="cur">Current</div>${old3() ? "" : `<p>Hit dice (d${c[4].slice(1, 3).trim()})${dots(S.lv) || ""}${S.lv > 8 ? "" : ""}</p>`}</section>
+<section class="cbx"><h3>Hit points</h3><p>Max <b>${maxHP()}</b> &nbsp; Temporary: ______</p><div class="cur">Current</div>${old3() ? "" : `<p>Hit dice ${hitDice().map(([d, n]) => `(d${d})${dots(n)}`).join(" &nbsp; ")}</p>`}</section>
 ${old3() ? vitals35() : `<section class="cbx"><h3>Death saves</h3><p>Successes <span class="dot">○○○</span><br>Failures &nbsp;<span class="dot">○○○</span></p></section>
 <section class="cbx"><p>Proficiency bonus <b>${sg(PB)}</b><br>Passive Perception <b>${passive()}</b><br>Heroic Inspiration <span class="dot">☐</span><br>Potions of Healing <span class="dot">○○○</span></p></section>`}
 <section class="cbx"><h3>Weapons</h3>${attacks(kit).map((w) => `<p class="wp"><b>${w.n}</b> ${w.hits || sg(w.hit)} · <strong>${w.dmg} ${w.type}</strong>${w.rng ? ` (${w.rng})` : ""}${w.mas ? ` · <i>${w.mas}</i>` : ""}</p>`).join("") || "<p>________________</p>"}${old3() ? `<p class="key">${attackNote35()}</p>` : attacksPer() > 1 ? `<p class="key">${attacksPer()} attacks per Attack action</p>` : ""}</section></div>
 <section class="cbx mid"><h3>Saving throws</h3><ul class="ln">${SAVES.map(([a, t]) => `<li><span><u>${saveProfs().includes(a) ? "●" : "○"}</u> ${t}</span><b>${sg(saveMod(a))}</b></li>`).join("")}</ul><h3>Skills</h3><ul class="ln">${(old3() ? SKL.filter(usable35) : SKL).map(([n]) => `<li><span><u>${experts().has(n) ? "◆" : allSkills().includes(n) ? "●" : "○"}</u> ${n}</span><b>${sg(skillMod(n))}</b></li>`).join("")}</ul>${old3() ? skillKey35() : `<p class="key">○ Untrained: ability modifier only.<br>● Proficient: ${sg(PB)} is added.${experts().size ? `<br>◆ Expertise: ${sg(PB * 2)} is added.` : ""}<br>Bonuses are already in the numbers.</p>`}</section>
 <div class="rt">${spellBox()}<section class="cbx ft1"><h3>Class &amp; species features</h3><div class="fbody">${longer}</div></section></div></div></div>`;
   $("v").innerHTML =
-    `<div class="spw shw noprint"><div class="col"><div class="p acts"><div class="idh"><div class="face">${picture}</div><div><h2>${esc(d.nm) || "Unnamed hero"}</h2><p>Level ${S.lv} ${who}<br>${BG[S.b][0]}${sub() ? " · " + sub() : ""}<br>Played by ${esc(d.pl)}</p></div></div>
+    `<div class="spw shw noprint"><div class="col"><div class="p acts"><div class="idh"><div class="face">${picture}</div><div><h2>${esc(d.nm) || "Unnamed hero"}</h2><p>${multi() ? `Level ${S.lv} ${spName().replace(/ · \w+/, "")}<br>${classLine()}` : `Level ${S.lv} ${who}`}<br>${BG[S.b][0]}${sub1 ? " · " + sub1 : ""}<br>Played by ${esc(d.pl)}</p></div></div>
 ${PHONE.matches ? "" : '<div id="rests"></div>'}<button class="nav wide" data-st="2" data-edit>${px("Anvil")}Edit Character</button><button class="cta" id="prt">View as PDF</button>
 <div class="k gap">Portrait</div><div class="chips"><button class="chip ${!S.img && !S.blank ? "on" : ""}" data-pic="art">Origin art</button><button class="chip ${S.img && S.made ? "on" : ""}" id="mkp">Make a portrait</button><button class="chip ${S.img && !S.made ? "on" : ""}" id="upl">Upload an image</button><button class="chip ${!S.img && S.blank ? "on" : ""}" data-pic="blank">Leave blank to draw</button><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div><p class="note" id="pmsg" role="status">${S.img ? "Using your image. It stays on your device." : ""}</p>
 ${PHONE.matches ? "" : `<div class="k gap">Bardic Tunes</div>${turntable()}`}${unmet().length ? `<p class="note">Check with your DM: ${unmet().join("; ")}.</p>` : ""}<div class="row end">${S.rand ? `<button class="nav" id="again">${DIE} Another hero</button>` : ""}<button class="nav" data-tav>◀ Back to the tavern</button></div></div></div>
@@ -459,10 +458,10 @@ ${PHONE.matches ? "" : `<div class="k gap">Bardic Tunes</div>${turntable()}`}${u
   if (list.length) {
     const has = (t) => list.some((x) => info(x[0])[6] == t),
       key = `<p class="glos">${Object.keys(SYM).filter(has).map((t) => `<span>${sym(t)} ${SYM[t][0]}</span>`).join("")}${list.some((x) => info(x[0])[7]) ? "<span>★ Concentration</span>" : ""}</p>`;
-    flow.push(["Spell symbols", [key], true], [old3() ? "Spell details" : `Spell details (DC ${dc(a0)} · attack ${hit(a0)})`, cards]);
+    flow.push(["Spell symbols", [key], true], [old3() ? "Spell details" : `Spell details${magic(a0).length > 2 ? "" : ` (DC ${dc(a0)} · attack ${hit(a0)})`}`, cards]);
   }
-  if (cls() == "Wizard") {
-    const rest = [...(S.sel.book || []), ...(S.sel.sav || [])].filter((n) => lv(n) && ![...(S.sel.prep || []), ...(S.sel.spec || [])].includes(n));
+  if (any(() => cls() == "Wizard")) {
+    const rest = every(() => (cls() == "Wizard" ? [...(S.sel.book || []), ...(S.sel.sav || [])].filter((n) => lv(n) && ![...(S.sel.prep || []), ...(S.sel.spec || [])].includes(n)) : [])).flat();
     if (rest.length) flow.push(["Also in your spellbook", [`<p class="fe">${rest.map((n) => `${n} <i>(${ord(lv(n)).toLowerCase()}${spell(n)[13] ? ", ritual" : ""})</i>`).join(", ")}.</p>`]]);
   }
   let no = 1,
@@ -530,7 +529,7 @@ function dash(list, a0, groups, U, dice) {
     mod = (a) => md(a) + shift(a),
     own = b ? BSK[b[0]] || {} : {},
     skill = (n, a) => Math.max(skillMod(n) + shift(a), own[n] || -9),
-    save = (a) => Math.max(saveMod(a) + shift(a), own[a] || -9) + (b && ED == 2024 && a == "CON" && moon() && S.lv >= 6 ? least1("WIS") : 0),
+    save = (a) => Math.max(saveMod(a) + shift(a), own[a] || -9) + (b && ED == 2024 && a == "CON" && moon() && any(() => cls() == "Druid" && S.lv >= 6) ? least1("WIS") : 0),
     init = initiative() + shift("DEX"),
     pass = passive(skill("Perception", "WIS")),
     max = maxHP(),
@@ -552,7 +551,7 @@ function dash(list, a0, groups, U, dice) {
     roll = (what, m, html) => `data-roll="${esc(what)}" data-mod="${m}" ${tip(`<b>${what} ${sg(m)}</b>${html}<small>Click to roll</small>`)}`,
     stat = (t, v, html, r) => `<${r == null ? 'div tabindex="0"' : "button"} class="dbx" ${r == null ? tip(`<b>${t}</b>${html}`) : roll(t, r, html)}><strong>${v}</strong><span>${t}</span></${r == null ? "div" : "button"}>`,
     line = (n, v, mark, r) => `<li><button ${r}><u>${mark}</u><span>${n}</span><b>${v}</b></button></li>`,
-    slots = slotList().map(([L, n]) => `<span class="slot">${NTH[L]}${track(`Level ${L} slot`, n)}</span>`).join(""),
+    slots = slotList().map(([L, n, p]) => `<span class="slot">${NTH[L]}${p ? " pact" : ""}${track(slotKey(L, p), n)}</span>`).join(""),
     spellRow = (x) => {
       const [n, a, , free] = x,
         z = info(n),
@@ -575,7 +574,7 @@ function dash(list, a0, groups, U, dice) {
 <div class="dvi">${stat("Armor Class", b ? formAC(b) : acOf(kit), GL["Armor class"])}${stat("Initiative", sg(init), GL.Initiative, init)}${stat("Speed", b ? b[7].split(",")[0] : speed() + " ft", (b ? `<em>${b[7]}</em>` : "") + GL.Speed)}${old3() ? stat("Base attack", bab35(), "Added to every attack you make. It's already in the numbers here.") + stat("Touch / flat-footed", b ? formTouch35(b) : `${acOf(kit, "touch")} / ${acOf(kit, "flat")}`, "Your Armor Class against attacks that only need to touch you, and when you're caught off guard.") : stat("Proficiency", sg(PB), "Added to every roll you're proficient in. It's already in the numbers here.") + stat("Passive Perception", pass, "What you notice without looking for it. Your DM uses this one.")}
 <div class="dbx dhp" ${tip(`<b>Hit points</b>${GL["Hit points"]}`)}><button id="hm" aria-label="Lose a hit point">−</button><div><strong><input id="hp" inputmode="numeric" aria-label="Current hit points" value="${hp}"><i>/ ${max}</i></strong><span>Hit points${S.tp ? ` <b>+${S.tp} ${b && oldForm() ? "beast" : "temp"}</b>` : ""}</span></div><button id="hu" aria-label="Regain a hit point">+</button></div></div>
 <div class="dco"><section class="cbx">${sec("Saving throws", "", `<ul class="dl two3">${SAVES.map(([a, t, name]) => { const on = saveProfs().includes(a); return line(t, sg(save(a)), on ? "●" : "○", roll(`${name || AN2[a][0]} save`, save(a), old3() ? sum(a, save(a), baseSave35(a), "class") : sum(a, save(a), on ? PB : 0, "proficient"))); }).join("")}</ul>`)}${sec("Skills", "", `<ul class="dl">${(old3() ? SKL.filter(usable35) : SKL).map(([n, a, t]) => { const e = ex.has(n), k = known.includes(n); return line(n, sg(skill(n, a)), e ? "◆" : k ? "●" : "○", roll(n, skill(n, a), (old3() ? sum(a, skill(n, a), ranks35(n), "ranks") : sum(a, skill(n, a), k ? PB * (e ? 2 : 1) : 0, e ? "expertise" : "proficient")) + t)); }).join("")}</ul><p class="key">● ${old3() ? "has ranks" : "proficient"}${ex.size ? " &nbsp; ◆ expertise" : ""}</p>`)}</section>
-${arms.length || list.length || b ? `<section class="cbx dsp">${b ? sec(b[0] + " form", "", `<div class="wsf"><p class="key">AC ${formAC(b)} · ${b[7]}${b[8] ? " · " + b[8] : ""}</p>${b[9].split(/ (?=<b>)/).map((t) => `<p>${rolls(t, b[0] + " " + /<b>(.*?)\.?</.exec(t)[1])}</p>`).join("")}<button class="nav" data-act="Wild Shape">Return to normal form</button>${barred && list.length ? `<p class="key">You can't cast spells ${barred}, so they're hidden for now.</p>` : ""}</div>`) : sec("Weapons", arms.length, `<p class="key">${old3() ? attackNote35() : n2 > 1 ? `${n2} attacks each turn` : "One attack each turn"}</p><ul class="dl">${arms.map(armRow).join("")}</ul>`)}${barred && !b && list.length ? `<p class="key">You can't cast spells ${barred}, so they're hidden for now.</p>` : ""}${able.length ? sec(cast() ? "Spells" : "Magic", able.length, `<p class="key">${magic(a0).map(([t, v]) => `${t.replace("Spell a", "a")} <b>${v}</b>`).join(" · ")}</p>${slots ? `<p class="slots">${slots}</p>` : ""}${[0, 1, 2, 3, 4, 5, 6].map((L) => [L, able.filter((x) => info(x[0])[1] == L)]).filter((g) => g[1].length).map(([L, g]) => `<h4>${L ? ord(L) : "Cantrips"}</h4><ul class="dl">${g.map(spellRow).join("")}</ul>`).join("")}`) : ""}</section>` : ""}
+${arms.length || list.length || b ? `<section class="cbx dsp">${b ? sec(b[0] + " form", "", `<div class="wsf"><p class="key">AC ${formAC(b)} · ${b[7]}${b[8] ? " · " + b[8] : ""}</p>${b[9].split(/ (?=<b>)/).map((t) => `<p>${rolls(t, b[0] + " " + /<b>(.*?)\.?</.exec(t)[1])}</p>`).join("")}<button class="nav" data-act="Wild Shape">Return to normal form</button>${barred && list.length ? `<p class="key">You can't cast spells ${barred}, so they're hidden for now.</p>` : ""}</div>`) : sec("Weapons", arms.length, `<p class="key">${old3() ? attackNote35() : n2 > 1 ? `${n2} attacks each turn` : "One attack each turn"}</p><ul class="dl">${arms.map(armRow).join("")}</ul>`)}${barred && !b && list.length ? `<p class="key">You can't cast spells ${barred}, so they're hidden for now.</p>` : ""}${able.length ? sec(casts() ? "Spells" : "Magic", able.length, `<p class="key">${magic(a0).map(([t, v]) => `${t.replace("Spell a", "a")} <b>${v}</b>`).join(" · ")}</p>${slots ? `<p class="slots">${slots}</p>` : ""}${[0, 1, 2, 3, 4, 5, 6].map((L) => [L, able.filter((x) => info(x[0])[1] == L)]).filter((g) => g[1].length).map(([L, g]) => `<h4>${L ? ord(L) : "Cantrips"}</h4><ul class="dl">${g.map(spellRow).join("")}</ul>`).join("")}`) : ""}</section>` : ""}
 <section class="cbx dfe">${sec("Features", "", `${feats.map(([h, r]) => `<h4>${h}</h4><ul class="dl">${r.map(([n, t]) => `<li class="fx"><div class="nor" tabindex="0" ${tip(`<b>${n}</b>${boldDice(t)}`)}><span>${n}</span><small>${rolls(t, n)}</small></div>${track(n, U[n] || 0)}${actBtn(h, n, t, U)}</li>`).join("")}</ul>`).join("")}`)}</section></div>`;
   document.querySelectorAll("[data-sec]").forEach((e) => (e.ontoggle = () => (open[e.dataset.sec] = e.open)));
   const redo = () => {

@@ -7,8 +7,8 @@ const beast = (n) => BEAST.find((b) => b[0] == n),
   moves = (b) => (flies(b) ? FLY : "") + (swims(b) ? SWIM : ""),
   crText = (n) => ({ 0.125: "1/8", 0.25: "1/4", 0.5: "1/2" })[n] || n,
   // how strong a beast is: its hit dice in 3.x
-  power = (n) => (old3() ? n + " HD" : "CR " + crText(n)),
-  moon = () => cls() == "Druid" && S.lv >= subAt() && sub() == "Circle of the Moon",
+  power = (n) => (old3() ? n + " HD" : "CR " + crText(n));
+let moon = () => cls() == "Druid" && S.lv >= subAt() && sub() == "Circle of the Moon",
   // how many forms, how strong, and whether they may fly
   formN = () => old3() ? formN35() : (cls() == "Druid" && S.lv >= 2 ? upTo({ 2: 4, 4: 6, 8: 8 }) : 0),
   formCR = () => (moon() ? Math.max(1, Math.floor(S.lv / 3)) : S.lv >= 8 ? 1 : S.lv >= 4 ? 0.5 : 0.25),
@@ -19,7 +19,7 @@ const beast = (n) => BEAST.find((b) => b[0] == n),
 // those need the DM's word first
 const FORMREC = ["Rat", "Spider", "Riding Horse"],
   FIGHTERS = ["Elephant", "Giant Scorpion", "Ankylosaurus", "Saber-Toothed Tiger", "Allosaurus", "Rhinoceros", "Dire Wolf", "Brown Bear", "Giant Spider", "Lion", "Tiger", "Ape", "Warhorse", "Wolf", "Panther", "Giant Badger"];
-const formRec = () => [...FIGHTERS.filter((n) => canForm(beast(n))).slice(0, formN() - 3), ...FORMREC];
+let formRec = () => [...FIGHTERS.filter((n) => canForm(beast(n))).slice(0, formN() - 3), ...FORMREC];
 function recForms(rand) {
   const land = BEAST.filter((b) => canForm(b) && !flies(b) && !swims(b)).map((b) => b[0]);
   S.forms = [...new Set([...(rand ? shuffle(land) : [...forms(), ...formRec(), ...land])])].slice(0, formN());

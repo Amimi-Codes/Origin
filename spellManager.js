@@ -54,7 +54,7 @@ function always() {
     add = (list, from, a, free) => (list || []).forEach((n) => out.some((x) => x.n == n) || out.push({ n, from, a, free })),
     kin = KIN[lin()] || KIN[SP[S.s].n] || {},
     ca = (cast() || {}).a;
-  for (const l in kin) if (+l <= S.lv) add(kin[l], lin() || SP[S.s].n, SP[S.s].n == "Aasimar" ? "CHA" : O("kin")[0], +l > 1 ? "free once per long rest" : "");
+  for (const l in kin) if (+l <= tot()) add(kin[l], lin() || SP[S.s].n, SP[S.s].n == "Aasimar" ? "CHA" : O("kin")[0], +l > 1 ? "free once per long rest" : "");
   const row = subRow();
   if (row && S.lv >= 3) {
     const m = sub() == "Circle of the Land" ? LAND[O("land")[0]] : row[2];
@@ -115,7 +115,7 @@ function recSpells(rand, only) {
         : [...best, ...spread(pool)];
     S.sel[k] = [];
     for (const x of order)
-      if ((k == "prep" || !got.includes(x[0])) && !S.sel[k].includes(x[0]) && space(a, S.sel[k], x) > 0) {
+      if ((bare(k) == "prep" || !got.includes(x[0])) && !S.sel[k].includes(x[0]) && space(a, S.sel[k], x) > 0) {
         S.sel[k].push(x[0]);
         got.push(x[0]);
       }
@@ -126,15 +126,17 @@ function recSpells(rand, only) {
     if (a.dup) for (const x of order) while (space(a, S.sel[k], x) > 0) S.sel[k].push(x[0]);
   }
 }
-// Everything the character can cast: [name, casting ability, where it's from, free uses]
+// Everything the character can cast: [name, casting ability, where it's from, free uses, which class]
 function known() {
   const m = new Map();
-  for (const x of always()) m.set(x.n, [x.n, x.a, x.from, x.free]);
-  for (const a of srcs())
-    if (a.k != "book" || a.c)
-      if (a.k != "sav")
+  for (const x of always()) m.set(x.n, [x.n, x.a, x.from, x.free, x.j]);
+  for (const a of srcs()) {
+    const k = bare(a.k);
+    if (k != "book" || a.c)
+      if (k != "sav")
         for (const n of S.sel[a.k] || [])
-          if (!(a.k == "book" && lv(n)) && !m.has(n)) m.set(n, [n, a.a, ["cls", "book", "prep"].includes(a.k) ? "" : a.t, a.k.startsWith("mi") && lv(n) ? "free once per long rest" : ""]);
+          if (!(k == "book" && lv(n)) && !m.has(n)) m.set(n, [n, a.a, ["cls", "book", "prep"].includes(k) ? "" : a.t, /^Magic Initiate/.test(a.t) && lv(n) ? "free once per long rest" : "", a.j]);
+  }
   return [...m.values()].sort((x, y) => lv(x[0]) - lv(y[0]) || x[0].localeCompare(y[0]));
 }
 const ord = (n) => ["Cantrip", "Level 1", "Level 2", "Level 3", "Level 4", "Level 5", "Level 6"][n];
@@ -260,7 +262,7 @@ function hoverInfo(key, show, hint) {
   S[key] ? show(S[key]) : idle();
 }
 // Spells have a step of their own; those from a level-up feat are picked with the feat
-const spStep = (k) => (/^a\d/.test(k) ? "Abilities" : "Spells");
+const spStep = (k) => (/^a\d/.test(bare(k)) ? "Abilities" : "Spells");
 const spOf = (n) => spFix().filter((a) => spStep(a.k) == n);
 function spells(n) {
   const L = spOf(n);
