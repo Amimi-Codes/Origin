@@ -329,7 +329,7 @@ function sheet() {
       ].filter(Boolean);
     return `<li><span><b>${n}</b>${z[7] ? " ★" : ""}${z[8] == "Bonus" ? " <i>(bonus action)</i>" : z[8] == "Reaction" ? " <i>(reaction)</i>" : ""}${/^free/.test(free) ? ` <i>(${old3() ? (/day/.test(free) ? "a day" : "") : "free"}${dots(+(/free (\d)/.exec(free) || [0, 1])[1])})</i>` : free && free != "swap" ? ` <i>(${free})</i>` : ""}</span><em>${boldDice(bits.join(" · "))}</em></li>`;
   };
-  const slots = slotList().map(([L, n, p]) => `${NTH[L]}${p ? " pact" : ""}${dots(n)}`).join(" &nbsp; ");
+  const slots = slotList().map(([L, n, p]) => `${NTH[L]}${p ? " " + p.replace("Pact", "pact") : ""}${dots(n)}`).join(" &nbsp; ");
   const names = (g) => `<p class="fe">${g.map((x) => { const z = info(x[0]); return "<span class=\"nb\">" + x[0] + (z[7] ? " ★" : "") + (/^free/.test(x[3]) ? dots(+(/free (\d)/.exec(x[3]) || [0, 1])[1]) : "") + "</span>"; }).join(", ")}</p>`;
   const spellBox = (short) =>
     list.length
@@ -551,7 +551,7 @@ function dash(list, a0, groups, U, dice) {
     roll = (what, m, html) => `data-roll="${esc(what)}" data-mod="${m}" ${tip(`<b>${what} ${sg(m)}</b>${html}<small>Click to roll</small>`)}`,
     stat = (t, v, html, r) => `<${r == null ? 'div tabindex="0"' : "button"} class="dbx" ${r == null ? tip(`<b>${t}</b>${html}`) : roll(t, r, html)}><strong>${v}</strong><span>${t}</span></${r == null ? "div" : "button"}>`,
     line = (n, v, mark, r) => `<li><button ${r}><u>${mark}</u><span>${n}</span><b>${v}</b></button></li>`,
-    slots = slotList().map(([L, n, p]) => `<span class="slot">${NTH[L]}${p ? " pact" : ""}${track(slotKey(L, p), n)}</span>`).join(""),
+    slots = slotList().map(([L, n, p]) => `<span class="slot">${NTH[L]}${p ? " " + p.replace("Pact", "pact") : ""}${track(slotKey(L, p), n)}</span>`).join(""),
     spellRow = (x) => {
       const [n, a, , free] = x,
         z = info(n),

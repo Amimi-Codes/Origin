@@ -149,7 +149,7 @@ const shut = () => $("m2").classList.remove("on"),
   },
   // p: "Pact" for a Warlock's slots, when another class has slots too
   slotKey = (L, p = "Level") => `${p} ${L} slot`,
-  slotName = (L, p) => `${NTH[L]} level ${p ? "pact " : ""}slot`,
+  slotName = (L, p) => `${NTH[L]} level ${p ? p.replace("Pact", "pact") + " " : ""}slot`,
   // [level, how many are left, p] for every slot this character has
   slotsLeft = () => slotList().map(([L, n, p]) => [L, n - Math.min(n, usedUp(slotKey(L, p))), p]);
 // ---- casting ----
@@ -185,9 +185,9 @@ function castPop(x, a0, how, redo) {
     ways = () => [
       ...(/^free/.test(free) ? [[z[1], old3() ? (/day/.test(free) ? "Once a day" : "Prepared") : "Free use", +(/free (\d)/.exec(free) || [0, 1])[1] - usedUp("Free " + n), "Free " + n]] : []),
       // Clerics and Druids can turn a prepared spell into one of these
-      ...(/swap/.test(free) ? swaps35(z[1]) : []),
+      ...(/swap/.test(free) ? swaps35(z[1], x[4]) : []),
       ...(free == "at will" ? [[z[1], "At will", 1]] : []),
-      ...(arcanum ? [[6, "Mystic Arcanum", 1 - usedUp("Mystic Arcanum"), "Mystic Arcanum"]] : slotsLeft().filter(([L]) => L >= z[1]).map(([L, left, p]) => [L, slotName(L, p), left, slotKey(L, p)])),
+      ...(arcanum ? [[6, "Mystic Arcanum", 1 - usedUp("Mystic Arcanum"), "Mystic Arcanum"]] : slotsLeft().filter(([L, , p]) => L >= z[1] && opens35(x[4], p)).map(([L, left, p]) => [L, slotName(L, p), left, slotKey(L, p)])),
       ...(z[13] ? [[z[1], "Ritual, 10 minutes longer", 1]] : []),
     ];
   let sel = Math.max(0, ways().findIndex((w) => (S.cast?.[n] ? w[1] == S.cast[n] : w[2] > 0)));

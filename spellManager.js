@@ -80,9 +80,11 @@ function spFix() {
   const list = srcs(),
     now = {};
   for (const a of list) {
+    eye(a.j, () => {
     const ok = (S.sel[a.k] || []).filter((n) => spell(n) && a.f(spell(n)));
     now[a.k] = [];
     for (const n of [...ok.filter((n) => !lv(n)), ...ok.filter(lv)]) if (space(a, now[a.k], spell(n)) > 0) now[a.k].push(n);
+    });
   }
   S.sel = now;
   return list;
@@ -105,7 +107,9 @@ function recSpells(rand, only) {
   srcs().forEach((a) => S.sel[a.k] || step(a.k));
   function step(k) {
     const a = srcs().find((x) => x.k == k);
-    if (!a) return;
+    if (a) eye(a.j, () => fill(k, a));
+  }
+  function fill(k, a) {
     const pool = SPL.filter(a.f),
       fits = (k == "he" ? ["Prestidigitation"] : []).concat(a.rec || REC[a.w] || []).map((n) => pool.find((x) => x[0] == n)).filter(Boolean),
       // more favourites than room: take some from every level, so the big ones get in
@@ -271,12 +275,12 @@ function spells(n) {
     id: "spells",
     t: "Spells",
     v: [...new Set(L.flatMap((a) => S.sel[a.k]))].join(", "),
-    left: L.flatMap((a) =>
+    left: L.flatMap((a) => eye(a.j, () =>
       [["cantrip", a.c, (x) => !x[1]], ["spell", a.s, (x) => x[1]]]
         .map(([w, k, f]) => [w, Math.min(k, a.dup ? k : SPL.filter((x) => a.f(x) && f(x)).length) - S.sel[a.k].filter((s) => f(spell(s))).length])
         .filter((x) => x[1] > 0)
         .map(([w, k]) => `${many(k, w)} (${a.t})`),
-    ),
+    )),
     draw: () => spl(n),
     // on to the next list (spellbook, then prepared) once this one is full
     next() {
@@ -289,7 +293,11 @@ function spells(n) {
 }
 function spl(n) {
   const A = spOf(n),
-    a = A[Math.min(S.sk, A.length - 1)],
+    a = A[Math.min(S.sk, A.length - 1)];
+  return eye(a.j, () => spl1(A, a));
+}
+function spl1(A, a) {
+  const
     sel = S.sel[a.k],
     rec = a.rec || REC[a.w] || [],
     cnt = (cantrip) => sel.filter((n) => !lv(n) == cantrip).length,
@@ -320,11 +328,11 @@ function spl(n) {
       // desktop cards are short, so the full text shows in the side panel
       hoverInfo(
         "sd",
-        (n) => {
+        (n) => eye(a.j, () => {
           const x = spell(n);
           S.sd = n;
           $("det").innerHTML = `<div class="k">${n}</div><p>${x[11]}</p>${GF[n] ? `<p class="gf"><b>Good for:</b> ${GF[n]}</p>` : ""}<div class="inf">${px("⏱")} ${x[8]} · ${px("🎯")} ${x[9]} · ${px("⌛")} ${x[10]} · ${x[3]}</div>`;
-        },
+        }),
         "Hover over a spell to see its info.",
       );
       document.querySelectorAll(".sc").forEach((e) => {
@@ -334,7 +342,8 @@ function spl(n) {
             i = sel.indexOf(n);
           S.sd = n;
           if (i < 0 && full(spell(n))) return tell(`You already have all your ${lv(n) ? "spells" : "cantrips"} here. Remove one to swap it.`);
-          i < 0 ? sel.push(n) : (S.sel[a.k] = sel.filter((s) => s != n));
+          // (sel can be an old copy by now, so change the real list)
+          S.sel[a.k] = i < 0 ? [...sel, n] : sel.filter((s) => s != n);
           rd();
           sm();
         };
@@ -342,8 +351,8 @@ function spl(n) {
           if (k.target == e && (k.key == "Enter" || k.key == " ")) k.preventDefault(), e.onclick();
         };
       });
-      each("[data-less]", ({ less: n }) => (sel.splice(sel.indexOf(n), 1), sm()));
-      each("[data-more]", ({ more: n }) => (sel.push(n), sm()));
+      each("[data-less]", ({ less: n }) => ((S.sel[a.k] = sel.filter((_, i) => i != sel.indexOf(n))), sm()));
+      each("[data-more]", ({ more: n }) => ((S.sel[a.k] = [...sel, n]), sm()));
       each("[data-sk]", (b) => ((S.sk = +b.sk), (S.sl = "all")));
       each("[data-sl]", (b) => ((S.sl = b.sl == "all" ? "all" : +b.sl), (S.pg = {})));
       each("[data-sf]", (b) => ((S.sf = b.sf), (S.pg = {})));

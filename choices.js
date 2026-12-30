@@ -12,7 +12,7 @@ const cls = () => CL[S.c][0],
   // the level a class picks its subclass at
   subAt = (c = cls()) => old3() ? 0 : (ED == 2014 && { Cleric: 1, Sorcerer: 1, Warlock: 1, Druid: 2, Wizard: 2 }[c]) || 3,
   bgFeat = () => BG[S.b][4].replace(/ \(.*/, ""),
-  spell = (n) => SPL.find((x) => x[0] == n),
+  spell = (n) => SPL.find((x) => x[0] == n) || (old3() ? twin35(n) : undefined),
   SKN = SKL.map((x) => x[0]),
   ALLTOOLS = [...new Set([...ARTISAN, ...MUSIC, ...GAMES, ...KITS])],
   prof2 = () => 2 + Math.floor((tot() - 1) / 4);

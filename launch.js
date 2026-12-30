@@ -67,7 +67,7 @@ async function enter(mode) {
     return location.reload();
   }
   START[edition]?.();
-  if (!old3()) useMulti();
+  useMulti();
   launch.hidden = true;
   document.body.classList.remove("tavern");
   scrollTo(0, 0);

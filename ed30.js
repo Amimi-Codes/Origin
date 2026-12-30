@@ -37,7 +37,7 @@ const sayNow30 = () => ({
   "Damage Reduction": "Take 1 less damage from every weapon or natural attack.",
   Fascinate: "Hold one creature within 90 ft spellbound. Your Perform check is what it has to beat on a Will save.",
   "Inspire Courage": "Allies who hear you get +1 on attacks and weapon damage, and +2 on saves against fear and charms, until 5 rounds after you stop.",
-  "Wild Shape": `Turn into an animal for ${S.lv} hours. You heal ${S.lv} hit points when you do.`,
+  "Wild Shape": `Turn into an animal for ${S.lv} hours. You heal ${tot()} hit points when you do.`,
   "Flurry of Blows": `On a full attack, strike once more, with every attack at −2. Unarmed: ${is35("Monk") ? flurry35() : ""}.`,
   "Stunning Attack": `Say so before you hit unarmed: DC ${10 + Math.floor(S.lv / 2) + md("WIS")} FORT save or stunned for a round.`,
   "Slow Fall": `Beside a wall, a fall counts as ${upTo({ 4: 20, 6: 30, 8: 50 })} ft shorter.`,
@@ -298,7 +298,7 @@ function use30() {
   // friends in the wild: they don't grow, so what counts is how big a one will follow you
   beasts35 = () => keeper35() && ANIMAL35.filter((r) => r[8].length && r[1] <= 2 * keeper35()).map((r) => r[0]);
   pet35 = (n) => alone35(animal35(n));
-  canForm35 = (b) => bigEnough35(b) && (S.lv >= 12 || !/^Dire/.test(b[0]));
+  canForm35 = (b) => bigEnough35(b) && (in35("Druid") >= 12 || !/^Dire/.test(b[0]));
   choices = () => {
     const out = choices35().filter((c) => c.id != "style"),
       comp = out.find((c) => c.id == "comp");
@@ -312,5 +312,5 @@ function use30() {
   const knew = knows35;
   knows35 = (n) => knew(n) || (is35("Bard") && O("barm").includes(n));
   const use1 = uses;
-  uses = () => ({ ...use1(), "Stunning Attack": S.lv, "Animal domain": 1 });
+  uses = () => ({ ...use1(), "Stunning Attack": in35("Monk"), "Animal domain": 1 });
 }

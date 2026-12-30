@@ -348,13 +348,26 @@ const REC35 = {
 // ==== how it works ====
 const race35 = () => SP[S.s].L[S.l[S.s] || 0] || {},
   small35 = () => SP[S.s].z == "Small",
-  base35 = (l = S.lv) => Math.floor(l * BAB35[cls()]),
+  // the classes and their levels once you're level l: [["Fighter", 3], ["Wizard", 2]].
+  // Levels are taken class by class, in the order they were added
+  mix35 = (l = tot()) =>
+    team().flatMap(([c, n]) => {
+      const k = Math.min(n, l);
+      l -= k;
+      return k ? [[CL[c][0], k]] : [];
+    }),
+  // your level in one class (or several together), once you're level l
+  at35 = (l, ...n) => mix35(l).reduce((t, [c, k]) => t + n.includes(c) * k, 0),
+  in35 = (...n) => at35(tot(), ...n),
+  // classes add up their base attack, each rounded down by itself
+  base35 = (l) => mix35(l).reduce((t, [c, k]) => t + Math.floor(k * BAB35[c]), 0),
   // +6/+1: one more attack for every 5 points of base attack
   volley35 = (b, top = base35(), step = 5) => Array.from({ length: Math.max(1, Math.ceil(top / step)) }, (_, i) => sg(b - step * i)).join("/"),
   bab35 = () => volley35(base35()),
-  is35 = (...n) => n.includes(cls()),
+  // is this a…? With more than one class any of them will do, unless you're looking at just one
+  is35 = (...n) => (LENS ? n.includes(cls()) : in35(...n) > 0),
   old30 = () => ED == 30, // the few places where 3.0 differs by a number
-  great35 = () => S.lv >= (old30() ? 15 : 11), // the bigger rage
+  great35 = () => in35("Barbarian") >= (old30() ? 15 : 11), // the bigger rage
   ban35 = () => O("ban").flatMap((n) => n.split(" and ")),
   scoreAt35 = (a, l) => scoreBefore(a, l + 1),
   modAt35 = (a, l) => Math.floor((scoreAt35(a, l) - 10) / 2);
@@ -366,7 +379,7 @@ function bonBox35() {
 const rage35 = () => (S.rage ? (great35() ? 6 : 4) : 0),
   fin35 = (a) => Math.max(3, S.ab.s[a] + bon35()(a) + added(a) + 2 * (old30() && a == "CON" && O("fam")[0] == "Toad")) + (/STR|CON/.test(a) ? rage35() : 0);
 // raging lifts your hit points along with your Constitution, and they go again when it ends
-const rageHP = (d) => S.hp != null && (S.hp += d * S.lv * (great35() ? 3 : 2));
+const rageHP = (d) => S.hp != null && (S.hp += d * tot() * (great35() ? 3 : 2));
 // ---- what's worn ----
 function suit35(o = myKit()) {
   const l = Object.keys(unpack(o[1] || ""));
@@ -377,8 +390,8 @@ const bare35 = (o) => !suit35(o).a && !suit35(o).s;
 function acOf35(o, kind) {
   const [suit, cap, shield] = o[2],
     dex = Math.min(md("DEX"), cap),
-    monk = is35("Monk") && suit == 10 && !shield ? Math.max(0, md("WIS")) + Math.floor(S.lv / 5) : 0,
-    alert = (is35("Barbarian") && S.lv >= 2) || (is35("Rogue") && S.lv >= (old30() ? 3 : 4));
+    monk = in35("Monk") && suit == 10 && !shield ? Math.max(0, md("WIS")) + Math.floor(in35("Monk") / 5) : 0,
+    alert = in35("Barbarian") >= 2 || in35("Rogue") >= (old30() ? 3 : 4);
   return 10 + (kind == "touch" ? 0 : suit - 10 + shield) + (kind == "flat" && !alert ? Math.min(0, dex) : dex) + monk + small35() - 2 * !!S.rage;
 }
 const sure35 = () => SP[S.s].n == "Dwarf" && !old30(); // heavy armor doesn't slow them
@@ -386,46 +399,46 @@ function speed35() {
   const { a } = suit35(),
     base = SP[S.s].sp,
     heavy = a && a[3] == "heavy";
-  return (a && a[3] != "light" && !sure35() ? (base == 30 ? 20 : 15) : base) + 10 * (is35("Barbarian") && !heavy) + (is35("Monk") && bare35() ? 10 * Math.floor(S.lv / 3) : 0);
+  return (a && a[3] != "light" && !sure35() ? (base == 30 ? 20 : 15) : base) + 10 * (in35("Barbarian") > 0 && !heavy) + (bare35() ? 10 * Math.floor(in35("Monk") / 3) : 0);
 }
 function maxHP35() {
-  const die = DIE35[cls()],
-    con = md("CON");
-  return Math.max(1, die + con) + (S.lv - 1) * Math.max(1, die / 2 + 1 + con) + 3 * count35("Toughness") + 3 * (!old30() && O("fam")[0] == "Toad");
+  const con = md("CON");
+  return mix35().reduce((t, [c, k], i) => t + (i ? 0 : Math.max(1, DIE35[c] + con)) + (k - !i) * Math.max(1, DIE35[c] / 2 + 1 + con), 0) + 3 * count35("Toughness") + 3 * (!old30() && O("fam")[0] == "Toad");
 }
-const baseSave35 = (a) => (GOOD35[cls()].includes(a) ? 2 + Math.floor(S.lv / 2) : Math.floor(S.lv / 3)),
+const baseSave35 = (a) => mix35().reduce((t, [c, k]) => t + (GOOD35[c].includes(a) ? 2 + Math.floor(k / 2) : Math.floor(k / 3)), 0),
   saveMod35 = (a) =>
-    md(a) + baseSave35(a) + (SP[S.s].n == "Halfling") + 2 * hasFeat({ CON: "Great Fortitude", DEX: "Lightning Reflexes", WIS: "Iron Will" }[a]) + (is35("Paladin") && (old30() || S.lv >= 2) ? Math.max(0, md("CHA")) : 0) + (a == "WIS" ? rage35() / 2 : 0) + 2 * ((a == "CON" && O("fam")[0] == "Rat") || (a == "DEX" && O("fam")[0] == "Weasel"));
+    md(a) + baseSave35(a) + (SP[S.s].n == "Halfling") + 2 * hasFeat({ CON: "Great Fortitude", DEX: "Lightning Reflexes", WIS: "Iron Will" }[a]) + (in35("Paladin") >= (old30() ? 1 : 2) ? Math.max(0, md("CHA")) : 0) + (a == "WIS" ? rage35() / 2 : 0) + 2 * ((a == "CON" && O("fam")[0] == "Rat") || (a == "DEX" && O("fam")[0] == "Weasel"));
 // ---- feats ----
 // Every feat this character gets to pick: { id, l level, k which feats it can be, t title }
 const slots35 = () => {
   const out = [];
-  for (let l = 1; l <= S.lv; l++) {
+  for (let l = 1; l <= tot(); l++) {
+    // the class this level went to, and which level of it that was
+    const [c, k] = mix35(l).at(-1);
     if (l == 1 && SP[S.s].n == "Human") out.push({ id: "a0", l, t: "Human feat" });
     if (l == 1 || l % 3 == 0) out.push({ id: "a" + l, l, t: `Level ${l} feat` });
-    if (is35("Fighter") && (l == 1 || l % 2 == 0)) out.push({ id: "a" + (20 + l), l, k: "F", t: `Level ${l} Fighter feat` });
-    if (is35("Wizard") && l % 5 == 0) out.push({ id: "a" + (40 + l), l, k: "W", t: `Level ${l} Wizard feat` });
-    if (is35("Monk") && MONK35[l]) out.push({ id: "a" + (60 + l), l, k: MONK35[l], t: `Level ${l} Monk feat` });
+    if (c == "Fighter" && (k == 1 || k % 2 == 0)) out.push({ id: "a" + (20 + k), l, k: "F", t: `Level ${k} Fighter feat` });
+    if (c == "Wizard" && k % 5 == 0) out.push({ id: "a" + (40 + k), l, k: "W", t: `Level ${k} Wizard feat` });
+    if (c == "Monk" && MONK35[k]) out.push({ id: "a" + (60 + k), l, k: MONK35[k], t: `Level ${k} Monk feat` });
   }
   return out;
 };
 const MONK35 = { 1: ["Stunning Fist", "Improved Grapple"], 2: ["Deflect Arrows", "Combat Reflexes"], 6: ["Improved Trip", "Improved Disarm"] },
   STYLE35 = { Archery: { 2: "Rapid Shot", 6: "Manyshot", 11: "Improved Precise Shot" }, "Two-weapon combat": { 2: "Two-Weapon Fighting", 6: "Improved Two-Weapon Fighting", 11: "Greater Two-Weapon Fighting" } };
 // Feats the class simply has
-const given35 = (l = S.lv) =>
-  [GIVEN35[cls()], STYLE35[O("style")[0]]].flatMap((g) => Object.entries(g || {}).filter(([k]) => +k <= l).flatMap(([, n]) => n)).map((n) => SHORT35[n] || n);
+const given35 = (l) =>
+  mix35(l).flatMap(([c, k]) => [GIVEN35[c], c == "Ranger" && STYLE35[O("style")[0]]].flatMap((g) => Object.entries(g || {}).filter(([n]) => +n <= k).flatMap(([, n]) => n))).map((n) => SHORT35[n] || n);
 const feats35 = () => slots35().filter((s) => O(s.id)[0]).map((s) => [s.id, O(s.id)[0]]),
   // [name, what it's for], up to (not including) one of the slots
-  had35 = (stop, l = S.lv) => {
+  had35 = (stop, l) => {
     const all = slots35(),
       i = stop ? all.findIndex((s) => s.id == stop) : 99;
     return [...given35(l).map((n) => [n]), ...(O("dwar")[0] ? [["Weapon Focus", O("dwar")[0]]] : []), ...all.slice(0, i).filter((s) => O(s.id)[0]).map((s) => [O(s.id)[0], O(s.id + "x")[0]])];
   },
   count35 = (n, x) => had35().filter((f) => f[0] == n && (!x || f[1] == x)).length;
-const casts35 = (l = S.lv) => {
-  const t = DAY35[cls()];
-  return t && t[l - 1] ? (is35("Paladin", "Ranger") ? Math.floor(l / 2) : l) : 0;
-};
+const caster35 = ([c, k]) => ((DAY35[c] || [])[k - 1] ? (["Paladin", "Ranger"].includes(c) ? Math.floor(k / 2) : k) : 0),
+  // caster level: classes don't add up, so the best one counts
+  casts35 = (l) => Math.max(0, ...mix35(l).map(caster35));
 // Does it have what a feat needs, at the level it's picked?
 function meets35(need, l, had) {
   if (!need) return true;
@@ -435,11 +448,11 @@ function meets35(need, l, had) {
     if (w == "BAB") return base35(l) >= n;
     if (w == "caster") return casts35(l) >= n;
     if (w == "level") return l >= n;
-    if (w) return cls() == w && l >= n;
+    if (w) return at35(l, w) >= n;
     if (r == "spells") return casts35(l) > 0;
-    if (r == "turning") return is35("Cleric") || (is35("Paladin") && l >= (old30() ? 3 : 4));
-    if (r == "familiar") return is35("Sorcerer", "Wizard");
-    if (r == "wild") return is35("Druid") && l >= 5;
+    if (r == "turning") return at35(l, "Cleric") > 0 || at35(l, "Paladin") >= (old30() ? 3 : 4);
+    if (r == "familiar") return at35(l, "Sorcerer", "Wizard") > 0;
+    if (r == "wild") return at35(l, "Druid") >= 5;
     const [, f, x] = /^(.+) \((\w+)\)$/.exec(r) || [];
     return had.some((h) => h[0] == r || (h[0] == f && h[1] == x));
   });
@@ -449,8 +462,8 @@ const after35 = { "Greater Weapon Focus": "Weapon Focus", "Weapon Specialization
   arms35 = () => [...Object.keys(WPN).filter(wields35), "Unarmed Strike"];
 // ---- the picks ----
 function choices35() {
-  const c = cls(),
-    lv = S.lv,
+  const all1 = mix35().map((m) => m[0]),
+    lv = tot(),
     x = SP[S.s],
     kit = myKit()[3],
     out = [],
@@ -463,30 +476,32 @@ function choices35() {
     clash = (n) => {
       const p = O("dom"),
         i = p.indexOf(SIDE35[n]?.[1]);
-      return i >= 0 && !(p.includes(n) && p.indexOf(n) < i);
+      if (i >= 0 && !(p.includes(n) && p.indexOf(n) < i)) return true;
+      // your other classes can rule an alignment out as well
+      return multi() && SIDE35[n] && !aligns35([...p.slice(0, p.includes(n) ? p.indexOf(n) : 9), n], []).length;
     };
   const own = [...x.lg, ...(race35().lg || [])],
-    more = { Cleric: ["Abyssal", "Celestial", "Infernal"], Druid: ["Sylvan"], Wizard: ["Draconic"] }[c] || [];
+    more = all1.flatMap((c) => ({ Cleric: ["Abyssal", "Celestial", "Infernal"], Druid: ["Sylvan"], Wizard: ["Draconic"] })[c] || []);
   add("blang", "Bonus languages", Math.max(0, modAt35("INT", 1)), TONGUES35.filter((l) => !own.includes(l) && (!x.lb || x.lb.includes(l) || more.includes(l))), [], `You already speak ${["Common", ...own].join(" and ")}. A quick mind picks up more: one for each point of your INT modifier.`);
-  if (c == "Cleric") {
+  if (is35("Cleric")) {
     add("dom", "Domains", 2, Object.keys(DOM35).filter((n) => !clash(n)).map((n) => [n, DOM35[n][0]]), ["Healing", "Protection"], "What your god cares about. Each one gives a power, and an extra spell to prepare at every spell level.");
     if (O("dom").includes("War")) add("dwar", "War domain: your god's weapon", 1, Object.keys(WPN).filter((n) => WPN[n][4][0] != "x"), ["Longsword"], "You're trained with it and hit more easily. Ask your DM which one suits your god.");
-    const side = O("dom").includes("Good") ? 0 : O("dom").includes("Evil") ? 1 : null;
+    const side = O("dom").includes("Good") || is35("Paladin") ? 0 : O("dom").includes("Evil") ? 1 : null;
     add("chan", "The energy you channel", 1, [["Positive energy", "Swap prepared spells for cures, and drive undead away. Good Clerics always have this one."], ["Negative energy", "Swap prepared spells for inflict spells, and command undead. Evil Clerics always have this one."]].filter((_, i) => side == null || i == side), ["Positive energy"]);
   }
   const wild = beasts35();
   if (wild) add("comp", "Animal companion", 1, wild.map((n) => [n, pet35(n).replace(/ Special:.*/, "")]), ["Wolf", "Riding Dog"], "It obeys you, and grows stronger as you do. The numbers are for your level.");
-  if (is35("Sorcerer", "Wizard")) add("fam", "Familiar", 1, Object.entries(FAM35).map(([n, t]) => [n, `You get ${t}.`]), [c == "Wizard" ? "Owl" : "Cat"], "It takes a day and 100 GP to call one.");
-  if (c == "Wizard") {
+  if (is35("Sorcerer", "Wizard")) add("fam", "Familiar", 1, Object.entries(FAM35).map(([n, t]) => [n, `You get ${t}.`]), [is35("Wizard") ? "Owl" : "Cat"], "It takes a day and 100 GP to call one.");
+  if (is35("Wizard")) {
     add("school", "School of magic", 1, [["Every school", "Learn anything you like."], ...Object.entries(SCHOOL35).map(([n, [, t]]) => [n, t])], ["Every school"], "Specialists prepare one more spell of their school at every spell level, but can never learn the schools they give up.");
     const s = O("school")[0];
     if (SCHOOL35[s]) add("ban", "Schools you give up", s == "Divination" || old30() ? 1 : 2, old30() ? banned30(s) : Object.keys(SCHOOL35).filter((n) => n != s && n != "Divination").map((n) => [n, SCHOOL35[n][1]]), old30() ? ["Necromancy", "Enchantment", "Illusion", "Evocation"] : ["Necromancy", "Enchantment", "Illusion"]);
   }
-  if (c == "Ranger") {
-    add("fav", "Favored enemies", upTo({ 1: 1, 5: 2, 10: 3 }), FOES35, ["Undead", "Goblinoids", "Giants"], "Pick what your campaign has plenty of. The first one gets the biggest bonus.");
-    if (lv >= 2) add("style", "Combat style", 1, [["Archery", "Rapid Shot, then Manyshot at level 6 and Improved Precise Shot at 11."], ["Two-weapon combat", "Two-Weapon Fighting, then its two improvements at levels 6 and 11."]], [kit.includes("Longbow") ? "Archery" : "Two-weapon combat"]);
+  if (is35("Ranger")) {
+    add("fav", "Favored enemies", upTo({ 1: 1, 5: 2, 10: 3 }, in35("Ranger")), FOES35, ["Undead", "Goblinoids", "Giants"], "Pick what your campaign has plenty of. The first one gets the biggest bonus.");
+    if (in35("Ranger") >= 2) add("style", "Combat style", 1, [["Archery", "Rapid Shot, then Manyshot at level 6 and Improved Precise Shot at 11."], ["Two-weapon combat", "Two-Weapon Fighting, then its two improvements at levels 6 and 11."]], [kit.includes("Longbow") ? "Archery" : "Two-weapon combat"]);
   }
-  if (c == "Rogue" && lv >= 10) add("rsp", "Special ability", 1, RSP35, ["Improved Evasion"]);
+  if (in35("Rogue") >= 10) add("rsp", "Special ability", 1, RSP35, ["Improved Evasion"]);
   // ---- feats, and the ability raises between them ----
   const all = slots35(),
     raise = (l) => {
@@ -504,7 +519,7 @@ function choices35() {
       fits = ([n, kind, , need]) =>
         Array.isArray(s.k) ? s.k.includes(n) && !times(n) : (!s.k || kind.includes(s.k)) && (kind.includes("+") ? !after35[n] || times(after35[n]) > times(n) : !times(n)) && !(n == "Martial Weapon Proficiency" && times(SHORT35.M)) && meets35(need, s.l, had);
     const opts = FEAT35.filter(fits);
-    add(s.id, s.t, 1, opts.map(([n, , t, need]) => [n, t + (need && !Array.isArray(s.k) ? ` Needs ${need35(need)}.` : "")]), (Array.isArray(s.k) ? s.k : RECF35[c]).filter((n) => !times(n)), s.k == "F" ? "From the list of fighting feats." : s.k == "W" ? "A feat for magic or crafting." : "");
+    add(s.id, s.t, 1, opts.map(([n, , t, need]) => [n, t + (need && !Array.isArray(s.k) ? ` Needs ${need35(need)}.` : "")]), (Array.isArray(s.k) ? s.k : all1.flatMap((c) => RECF35[c])).filter((n) => !times(n)), s.k == "F" ? "From the list of fighting feats." : s.k == "W" ? "A feat for magic or crafting." : "");
     const f = O(s.id)[0],
       [, kind = ""] = opts.find((o) => o[0] == f) || [],
       what = kind.split(":")[1],
@@ -518,7 +533,7 @@ function choices35() {
       `${f}: ${{ s: "skill", c: "school" }[what] || "weapon"}`,
       1,
       (base ? [...new Set(base)] : f == "Weapon Finesse" ? arms35().filter((n) => n == "Unarmed Strike" || WPN[n][2] == "F") : { w: arms35(), m: weapons("m"), x: weapons("x"), s: SKL.map((k) => [k[0], k[2]]), c: Object.entries(SCHOOL35).map(([n, [, t]]) => [n, t]) }[what]).filter((n) => !used([n].flat()[0])),
-      { w: [...(c == "Monk" ? ["Unarmed Strike"] : []), ...kit], s: CSK[c][2], c: ["Evocation", "Conjuration", "Enchantment"] }[what] || ["Longsword", "Longbow", "Bastard Sword"],
+      { w: [...(is35("Monk") ? ["Unarmed Strike"] : []), ...kit], s: all1.flatMap((c) => CSK[c][2]), c: ["Evocation", "Conjuration", "Enchantment"] }[what] || ["Longsword", "Longbow", "Bastard Sword"],
     );
   }
   return out;
@@ -528,15 +543,17 @@ const need35 = (t) => t.replace("BAB ", "base attack +").replace(/caster (\d+)/,
 const HERB35 = ["Knowledge (nature)", "Survival"];
 const class35 = () => {
     const d = O("dom");
-    return [...CSK[cls()][1], ...(d.includes("Knowledge") ? KN35 : []), ...(d.includes("Animal") || d.includes("Plant") ? ["Knowledge (nature)"] : []), ...(d.includes("Travel") ? [old30() ? "Wilderness Lore" : "Survival"] : []), ...(d.includes("Trickery") ? ["Bluff", "Disguise", "Hide"] : [])];
+    return [...mix35().flatMap(([c]) => CSK[c][1]), ...(d.includes("Knowledge") ? KN35 : []), ...(d.includes("Animal") || d.includes("Plant") ? ["Knowledge (nature)"] : []), ...(d.includes("Travel") ? [old30() ? "Wilderness Lore" : "Survival"] : []), ...(d.includes("Trickery") ? ["Bluff", "Disguise", "Hide"] : [])];
   },
   // a rank in another class's skill costs two points, and stops at half as many
+  // ponytail: with a mix, one of your classes having it is enough. By the book that counts for
+  // the points from that class only, which would take a tally of points for every level
   price35 = (n, own = class35()) => (own.includes(n) ? 1 : 2),
-  most35 = (n, own) => Math.floor((S.lv + 3) / price35(n, own)),
+  most35 = (n, own) => Math.floor((tot() + 3) / price35(n, own)),
   ranks35 = (n) => Math.floor(((S.ks.rk || {})[n] || 0) / price35(n)),
   points35 = () => {
     let t = 0;
-    for (let l = 1; l <= S.lv; l++) t += (Math.max(1, CSK[cls()][0] + modAt35("INT", l)) + (SP[S.s].n == "Human")) * (l == 1 ? 4 : 1);
+    for (let l = 1; l <= tot(); l++) t += (Math.max(1, CSK[mix35(l).at(-1)[0]][0] + modAt35("INT", l)) + (SP[S.s].n == "Human")) * (l == 1 ? 4 : 1);
     return t;
   };
 function skFix35() {
@@ -556,7 +573,9 @@ const left35 = () => points35() - Object.values(S.ks.rk || {}).reduce((a, b) => 
 function recSkills35(rand) {
   const own = [...new Set(class35())],
     rest = [...own, ...SKL.map((s) => s[0]).filter((n) => !own.includes(n))],
-    order = [...new Set(rand ? [...shuffle(own), ...rest] : [...CSK[cls()][2], ...rest])],
+    fav = mix35().map(([c]) => CSK[c][2]),
+    // every class's favorites in turn
+    order = [...new Set(rand ? [...shuffle(own), ...rest] : [...fav[0].flatMap((n, i) => fav.map((l) => l[i])).filter(Boolean), ...fav.flat(), ...rest])],
     now = {};
   let left = points35();
   for (const n of order) {
@@ -597,10 +616,10 @@ function rankPage() {
     list = SKL.filter(([n, a, t]) => (all || own.includes(n) || ranks35(n)) && hits(n, a, t)).sort((x, y) => own.includes(y[0]) - own.includes(x[0]) || x[0].localeCompare(y[0])),
     card = ([n, a, t, any]) => {
       const r = ranks35(n);
-      return `<div class="sc rk ${r ? "on" : ""}"><div class="sh"><b>${n}</b><em>${CSK[cls()][2].includes(n) ? "★ " : ""}${sg(skillMod(n))}</em></div><p>${t}</p><div class="inf">${a} · ${own.includes(n) ? "class skill" : "2 points a rank"}${any ? "" : " · needs a rank"}</div><div class="sp"><button data-rk="${esc(n)}" data-by="-1" aria-label="Lower ${esc(n)}" ${r ? "" : "disabled"}>−</button><span>${r}/${most35(n, own)}</span><button data-rk="${esc(n)}" data-by="1" aria-label="Raise ${esc(n)}" ${r < most35(n, own) && price35(n, own) <= left ? "" : "disabled"}>+</button></div></div>`;
+      return `<div class="sc rk ${r ? "on" : ""}"><div class="sh"><b>${n}</b><em>${mix35().some(([c]) => CSK[c][2].includes(n)) ? "★ " : ""}${sg(skillMod(n))}</em></div><p>${t}</p><div class="inf">${a} · ${own.includes(n) ? "class skill" : "2 points a rank"}${any ? "" : " · needs a rank"}</div><div class="sp"><button data-rk="${esc(n)}" data-by="-1" aria-label="Lower ${esc(n)}" ${r ? "" : "disabled"}>−</button><span>${r}/${most35(n, own)}</span><button data-rk="${esc(n)}" data-by="1" aria-label="Raise ${esc(n)}" ${r < most35(n, own) && price35(n, own) <= left ? "" : "disabled"}>+</button></div></div>`;
     };
   return {
-    body: `<div class="tools">${find("skills")}<div class="row"><span class="pill">${left} of ${points35()} points left</span><button class="nav" id="rcr">★ Recommended</button><button class="nav" id="clr">Clear</button></div></div><div class="tools"><div class="chips"><button class="chip ${all ? "" : "on"}" data-rka="" aria-pressed="${!all}">Class skills</button><button class="chip ${all ? "on" : ""}" data-rka="1" aria-pressed="${!!all}">All skills</button></div><p class="note">Every rank is +1. You get more points each level, and INT adds to them.</p></div><div class="sg" data-pages="rk">${list.map(card).join("") || `<p class="note none">No skills match “${esc(S.q)}”.</p>`}</div>`,
+    body: `<div class="tools">${find("skills")}<div class="row"><span class="pill">${left} of ${points35()} points left</span><button class="nav" id="rcr">★ Recommended</button><button class="nav" id="clr">Clear</button></div></div><div class="tools"><div class="chips"><button class="chip ${all ? "" : "on"}" data-rka="" aria-pressed="${!all}">Class skills</button><button class="chip ${all ? "on" : ""}" data-rka="1" aria-pressed="${!!all}">All skills</button></div><p class="note">Every rank is +1. You get more points each level, and INT adds to them.${multi() ? " A skill is a class skill if any of your classes has it." : ""}</p></div><div class="sg" data-pages="rk">${list.map(card).join("") || `<p class="note none">No skills match “${esc(S.q)}”.</p>`}</div>`,
     on() {
       each("[data-rk]", ({ rk: n, by }) => (S.ks = { ...S.ks, rk: { ...S.ks.rk, [n]: (ranks35(n) + +by) * price35(n, own) } }));
       each("[data-rka]", (d) => ((S.rkall = !!d.rka), (S.pg = {})));
@@ -614,7 +633,7 @@ const SMALLER35 = { "1d2": "1", "1d3": "1d2", "1d4": "1d3", "1d6": "1d4", "1d8":
 let knows35 = (n) => {
   const t = WPN[n][4][0],
     f = given35();
-  return (t == "s" && f.includes(SHORT35.S)) || ((t == "m" || (SP[S.s].n == "Dwarf" && !old30() && /^Dwarven/.test(n))) && f.includes(SHORT35.M)) || (ARMS35[cls()] || []).includes(n) || (SP[S.s].wp || []).includes(n);
+  return (t == "s" && f.includes(SHORT35.S)) || ((t == "m" || (SP[S.s].n == "Dwarf" && !old30() && /^Dwarven/.test(n))) && f.includes(SHORT35.M)) || mix35().some(([c]) => (ARMS35[c] || []).includes(n)) || (SP[S.s].wp || []).includes(n);
 };
 const wields35 = (n) => knows35(n) || O("dwar").includes(n) || feats35().some(([id, f]) => /^(Exotic|Martial) Weapon/.test(f) && O(id + "x")[0] == n),
   // (in 3.0 only two-handed weapons need a smaller version)
@@ -622,10 +641,17 @@ const wields35 = (n) => knows35(n) || O("dwar").includes(n) || feats35().some(([
   fine35 = (n) => (old30() ? count35("Weapon Finesse", n) > 0 : hasFeat("Weapon Finesse")),
   // "1d8" and 3 -> "1d8+3"
   dmg35 = (d, plus) => (d == "1" ? String(Math.max(1, 1 + plus)) : d + (plus ? sg(plus) : ""));
+// 3.0: a Monk's bare hands strike again for every 3 points of the base attack that being a
+// Monk gives, or for every 5 of the whole like anyone else, whichever is more
+const punch35 = (b) => {
+  const m = Math.floor(in35("Monk") * 0.75);
+  return old30() && m && Math.ceil(m / 3) >= Math.ceil(base35() / 5) ? volley35(b, m, 3) : volley35(b);
+};
 const flurry35 = () => {
-  const off = S.lv < 5 || old30() ? -2 : S.lv < 9 ? -1 : 0,
+  const L = in35("Monk"),
+    off = L < 5 || old30() ? -2 : L < 9 ? -1 : 0,
     b = base35() + md(fine35("Unarmed Strike") && md("DEX") > md("STR") ? "DEX" : "STR") + small35() + count35("Weapon Focus", "Unarmed Strike") + off;
-  return [...Array(S.lv >= 11 && !old30() ? 2 : 1).fill(sg(b)), volley35(b, base35(), old30() ? 3 : 5)].join("/");
+  return [...Array(L >= 11 && !old30() ? 2 : 1).fill(sg(b)), punch35(b)].join("/");
 };
 function attacks35(o = myKit()) {
   const str = md("STR"),
@@ -639,11 +665,11 @@ function attacks35(o = myKit()) {
         // bows and crossbows don't get stronger with you; two hands on a weapon count half again
         plus = (far && !tag.includes("t") ? (tag.includes("b") ? Math.min(0, str) : 0) : tag.includes("2") && !far && str > 0 ? Math.floor(str * 1.5) : str) + 2 * special("Weapon Specialization") + 2 * special("Greater Weapon Specialization"),
         slow = /Crossbow/.test(n),
-        step = old30() && is35("Monk") && n == "Unarmed Strike" ? 3 : 5;
-      return { n, hit, hits: b > step && !slow ? volley35(hit, b, step) : "", dmg: dmg35(dmg, plus), type, rng: `${range ? (far ? "" : "Melee or ") + range + " ft" : "Melee"}, crit ${crit}`, mas: "", fx: "" };
+        hits = n == "Unarmed Strike" ? punch35(hit) : volley35(hit, b);
+      return { n, hit, hits: hits.includes("/") && !slow ? hits : "", dmg: dmg35(dmg, plus), type, rng: `${range ? (far ? "" : "Melee or ") + range + " ft" : "Melee"}, crit ${crit}`, mas: "", fx: "" };
     },
     list = [...new Set(o[3])].filter((n) => WPN[n]).map((n) => row(n, die35(WPN[n][0], WPN[n][4]), WPN[n][1], WPN[n][2], WPN[n][3], WPN[n][4], RNG[n]));
-  if (is35("Monk")) list.unshift(row("Unarmed Strike", upTo(small35() ? { 1: "1d4", 4: "1d6", 8: "1d8", 12: "1d10" } : { 1: "1d6", 4: "1d8", 8: "1d10", 12: "2d6" }), "bludgeoning", "F", "×2", "l"));
+  if (is35("Monk")) list.unshift(row("Unarmed Strike", upTo(small35() ? { 1: "1d4", 4: "1d6", 8: "1d8", 12: "1d10" } : { 1: "1d6", 4: "1d8", 8: "1d10", 12: "2d6" }, in35("Monk")), "bludgeoning", "F", "×2", "l"));
   else if (hasFeat("Improved Unarmed Strike")) list.push(row("Unarmed Strike", die35("1d3"), "bludgeoning", "F", "×2", "l"));
   return list;
 }
@@ -666,11 +692,21 @@ const daily35 = () => {
   return [...t].flatMap((n, l) => (n == "-" || score < 10 + l ? [] : [[l, +n + (l && md(a) >= l ? Math.floor((md(a) - l) / 4) + 1 : 0)]])).filter((x) => x[1]);
 };
 const open35 = () => is35("Bard", "Sorcerer"), // these cast anything they know, in any mix
+  // Whose spell is it? A spell's level and strength depend on that. The class being looked
+  // at, or else the one that knows it (FROM35: name -> which class, set by known35)
+  whose35 = (r) => {
+    if (r.by) return [r.by, in35(r.by)];
+    if (LENS || !multi()) return [cls(), S.lv];
+    const all = mix35(),
+      has = ([c]) => CAST35[c] && r[17][CAST35[c].w] != null;
+    return all[EYE ?? FROM35[r[0]]] || all.find(has) || all[0];
+  },
   // a spell's level: your domain's, your class's, or the lowest anyone has it at
   level35 = (r) => {
-    const d = r[16] && O("dom").find((n) => r[16][n]);
-    if (d && is35("Cleric")) return r[16][d];
-    const w = (CAST35[cls()] || {}).w;
+    const [c] = whose35(r),
+      d = r[16] && O("dom").find((n) => r[16][n]);
+    if (d && c == "Cleric") return r[16][d];
+    const w = (CAST35[c] || {}).w;
     return r[17][w] ?? Math.min(...Object.values(r[17]), ...Object.values(r[16] || {}));
   },
   // SPL35's columns become SPL's. What depends on your class or level is worked out when read
@@ -678,7 +714,7 @@ const open35 = () => is35("Bard", "Sorcerer"), // these cast anything they know,
     const at = Object.fromEntries([...on.matchAll(/([A-Z])(\d)/g)].map((m) => [m[1], +m[2]])),
       r = [n, 0, Object.keys(at).join(""), range, type, dice, kind, conc, act, how, last, line, school, 0, half, touch, dom, at],
       live = (i, get) => Object.defineProperty(r, i, { get, enumerable: true, configurable: true }),
-      cl = () => Math.max(1, casts35()),
+      cl = () => Math.max(1, caster35(whose35(r))),
       feet = { Close: () => 25 + 5 * Math.floor(cl() / 2), Medium: () => 100 + 10 * cl(), Long: () => 400 + 40 * cl() }[range],
       each1 = /^(\d+) (rounds?|min|hrs?|days?)\/level/.exec(last);
     live(1, () => level35(r));
@@ -686,6 +722,20 @@ const open35 = () => is35("Bard", "Sorcerer"), // these cast anything they know,
     if (feet) live(3, () => feet() + " ft");
     if (each1) live(10, () => last.replace(each1[0], `${each1[1] * cl()} ${each1[2].replace(/s$/, "")}${each1[1] * cl() > 1 && each1[2] != "min" ? "s" : ""}`));
     return r;
+  };
+// The same spell from two classes is two spells: "Bless" and "Bless (Paladin)"
+let FROM35 = {};
+const TWIN35 = {},
+  raw35 = (n) => n.replace(/ \((\w+)\)$/, (m, c) => (CAST35[c] ? "" : m)),
+  twin35 = (n) => {
+    const one = raw35(n);
+    if (one == n) return;
+    if (!TWIN35[n]) {
+      TWIN35[n] = spell35(SPL35.find((r) => r[0] == one));
+      TWIN35[n][0] = n;
+      TWIN35[n].by = / \((\w+)\)$/.exec(n)[1];
+    }
+    return TWIN35[n];
   };
 // Clerics and Druids can turn any prepared spell into one of these
 const swap35 = () => (is35("Cleric") ? (O("chan")[0] == "Negative energy" ? /Inflict .*Wounds/ : /Cure .*Wounds/) : is35("Druid") && !old30() ? /^Summon Nature's Ally/ : null);
@@ -715,7 +765,7 @@ function srcs35() {
       const pool = SPL.filter(f);
       for (const l in per) per[l] = dup ? (pool.some((x) => x[1] == l) ? per[l] : 0) : Math.min(per[l], pool.filter((x) => x[1] == l).length);
       const s = Object.entries(per).reduce((n, [l, v]) => n + (+l && v), 0);
-      if (s || per[0]) out.push({ k, t, w: c.w, f: (x) => per[x[1]] > 0 && f(x), c: per[0] || 0, s, per, dup, lab, a: c.a, note, rec, room: (sel, x) => (per[x[1]] || 0) - sel.filter((n) => lv(n) == x[1]).length });
+      if (s || per[0]) out.push({ k, t, w: c.w, open: open35(), f: (x) => per[x[1]] > 0 && f(x), c: per[0] || 0, s, per, dup, lab, a: c.a, note, rec, room: (sel, x) => (per[x[1]] || 0) - sel.filter((n) => lv(n) == x[1]).length });
     },
     on = (x) => x[17][c.w] != null && !has.has(x[0]) && !(cls() == "Sorcerer" && /^Wizard only/.test(x[11]));
   if (open35()) {
@@ -747,17 +797,21 @@ function srcs35() {
 // Prepared spells are ticked off one by one; Bards and Sorcerers tick off their spells per day
 function known35() {
   const m = new Map();
-  for (const x of always35()) m.set(x.n, [x.n, x.a, x.from, x.free]);
-  for (const a of srcs35())
-    if (a.k != "book")
-      for (const n of S.sel[a.k] || []) {
-        const was = m.get(n) || [n, a.a, a.k == "cls" || a.k == "prep" ? "" : a.t, ""],
+  FROM35 = {};
+  // the name to use for class j's copy of a spell
+  const call = (n, j = 0) => ((FROM35[n] ??= j) == j ? n : `${n} (${mix35()[j][0]})`);
+  for (const x of always()) m.set(call(x.n, x.j), [call(x.n, x.j), x.a, x.from, x.free, x.j]);
+  for (const a of srcs())
+    if (bare(a.k) != "book")
+      for (const n1 of S.sel[a.k] || []) {
+        const n = call(n1, a.j),
+          was = m.get(n) || [n, a.a, ["cls", "prep"].includes(bare(a.k)) ? "" : a.t, ""],
           more = +(/free (\d+) prepared/.exec(was[3]) || [0, 0])[1] + 1;
-        m.set(n, [n, a.a, was[2], open35() ? was[3] : `free ${more} prepared${/swap/.test(was[3]) ? ", or swap" : ""}`]);
+        m.set(n, [n, a.a, was[2], a.open ? was[3] : `free ${more} prepared${/swap/.test(was[3]) ? ", or swap" : ""}`, a.j]);
       }
   return [...m.values()].sort((x, y) => lv(x[0]) - lv(y[0]) || x[0].localeCompare(y[0]));
 }
-const swaps35 = (l) => known35().filter((x) => lv(x[0]) == l && /prepared/.test(x[3]) && !(S.sel.dom || []).includes(x[0])).map((x) => [l, `Swap out ${x[0]}`, +/\d+/.exec(x[3])[0] - usedUp("Free " + x[0]), "Free " + x[0]]);
+const swaps35 = (l, j = 0) => known35().filter((x) => lv(x[0]) == l && (x[4] || 0) == j && /prepared/.test(x[3]) && !as(j, () => S.sel.dom || []).includes(raw35(x[0]))).map((x) => [l, `Swap out ${x[0]}`, +/\d+/.exec(x[3])[0] - usedUp("Free " + x[0]), "Free " + x[0]]);
 const focus35 = (z) => {
     const n = z && Object.keys(SCHOOL35).find((k) => SCHOOL35[k][0] == z[12]);
     return n ? (count35("Spell Focus", n) + count35("Greater Spell Focus", n)) * (old30() ? 2 : 1) + (!old30() && n == "Illusion" && SP[S.s].n == "Gnome") : 0;
@@ -766,7 +820,7 @@ const focus35 = (z) => {
 // The full text on screen. On paper, as much as says what it does
 function tune35(x, a0, short) {
   const z = info(x[0]);
-  let t = STXT[x[0]] || z[11];
+  let t = STXT[raw35(x[0])] || z[11];
   if (short && t.length > 480) {
     const cut = t.slice(0, 480),
       end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf(".\n"));
@@ -798,11 +852,11 @@ const SIZE35 = { Fine: 8, Diminutive: 4, Tiny: 2, Small: 1, Medium: 0, Large: -1
     return `${10 + size + b[5]} / ${b[3] - Math.max(0, b[5])}`;
   };
 let canForm35, beasts35, pet35; // 3.0 has its own
-const formN35 = () => (is35("Druid") && S.lv >= 5 ? upTo({ 5: 4, 8: 6, 10: 8 }) : 0),
-  bigEnough35 = (b) => ({ Small: 5, Medium: 5, Large: 8, Tiny: 11 }[b[2].split(" ")[0]] || 99) <= S.lv;
-canForm35 = (b) => b[1] <= S.lv && bigEnough35(b);
+const formN35 = () => (in35("Druid") >= 5 ? upTo({ 5: 4, 8: 6, 10: 8 }, in35("Druid")) : 0),
+  bigEnough35 = (b) => ({ Small: 5, Medium: 5, Large: 8, Tiny: 11 }[b[2].split(" ")[0]] || 99) <= in35("Druid");
+canForm35 = (b) => b[1] <= in35("Druid") && bigEnough35(b);
 // Rangers count as Druids of half their level
-const keeper35 = () => (is35("Druid") ? S.lv : is35("Ranger") ? Math.floor((S.lv >= 4 && S.lv) / 2) : 0);
+const keeper35 = () => in35("Druid") + (in35("Ranger") >= 4 ? Math.floor(in35("Ranger") / 2) : 0);
 beasts35 = () => keeper35() && Object.entries(COMP35).filter(([l]) => +l < keeper35()).flatMap((x) => x[1]);
 // Someone else's animal: [extra hit dice, natural armor, strength, dexterity]
 const grow35 = (r, [hd, na, st, dx]) => {
@@ -826,34 +880,38 @@ pet35 = (n) => {
 };
 const friend35 = () => {
     const r = animal35(O("fam")[0]);
-    return r ? show35(grow35(r, [0, Math.ceil(S.lv / 2), 0, 0]), Math.floor(maxHP() / 2), base35()) : "";
+    return r ? show35(grow35(r, [0, Math.ceil(in35("Sorcerer", "Wizard") / 2), 0, 0]), Math.floor(maxHP() / 2), base35()) : "";
   },
-  mount35 = () => alone35(grow35(animal35(small35() ? "Warpony" : "Heavy Warhorse"), upTo({ 5: [2, 4, 1, 0], 8: [4, 6, 2, 0], 11: [6, 8, 3, 0] })));
+  mount35 = () => alone35(grow35(animal35(small35() ? "Warpony" : "Heavy Warhorse"), upTo({ 5: [2, 4, 1, 0], 8: [4, 6, 2, 0], 11: [6, 8, 3, 0] }, in35("Paladin"))));
 // ---- the sheet: how often things can be used, and texts with the numbers filled in ----
 function uses35() {
   const cha = md("CHA"),
+    monk = in35("Monk"),
+    pal = in35("Paladin"),
     turn = Math.max(0, 3 + cha),
-    dom = O("dom").flatMap((n) => [[n + " domain", DOMUSE35.includes(n) ? 1 : n == "Travel" ? S.lv : /^(Air|Earth|Fire|Water|Plant)$/.test(n) ? turn : 0]]);
+    dom = O("dom").flatMap((n) => [[n + " domain", DOMUSE35.includes(n) ? 1 : n == "Travel" ? in35("Cleric") : /^(Air|Earth|Fire|Water|Plant)$/.test(n) ? turn : 0]]);
   return {
-    Rage: 1 + Math.floor(S.lv / 4), "Bardic Music": S.lv, "Smite Evil": old30() ? 1 : upTo({ 1: 1, 5: 2, 10: 3 }), "Turn Undead": turn && turn + 4 * count35("Extra Turning"), "Rebuke Undead": turn && turn + 4 * count35("Extra Turning"),
-    "Wild Shape": upTo({ 5: 1, 6: 2, 7: 3, 10: 4 }), "Lay on Hands": Math.max(0, S.lv * cha), "Remove Disease": Math.floor(S.lv / 3) - !old30(), "Wholeness of Body": 2 * S.lv, "Stunning Fist": is35("Monk") ? S.lv : Math.max(1, Math.floor(S.lv / 4)),
+    Rage: 1 + Math.floor(in35("Barbarian") / 4), "Bardic Music": in35("Bard"), "Smite Evil": old30() ? 1 : upTo({ 1: 1, 5: 2, 10: 3 }, pal), "Turn Undead": turn && turn + 4 * count35("Extra Turning"), "Rebuke Undead": turn && turn + 4 * count35("Extra Turning"),
+    "Wild Shape": upTo({ 5: 1, 6: 2, 7: 3, 10: 4 }, in35("Druid")), "Lay on Hands": Math.max(0, pal * cha), "Remove Disease": Math.floor(pal / 3) - !old30(), "Wholeness of Body": 2 * monk, "Stunning Fist": Math.max(1, monk + Math.floor((tot() - monk) / 4)),
     "Abundant Step": 1, "Special Mount": 1, "Defensive Roll": 1, ...Object.fromEntries(dom.filter((d) => d[1])),
   };
 }
 function sayNow35() {
   const L = S.lv,
     cha = md("CHA"),
-    dc = (a) => 10 + Math.floor(L / 2) + md(a),
+    dc = (a, l = L) => 10 + Math.floor(l / 2) + md(a),
     plus = (n) => (n ? ` ${n < 0 ? "−" : "+"} ${Math.abs(n)}` : ""),
     rage = great35() ? 6 : 4,
     con = md("CON") - rage35() / 2 + rage / 2,
     foe = (i) => (old30() ? O("fav").length - i : i ? 2 : 2 * upTo({ 1: 1, 5: 2, 10: 3 })),
+    // Cleric and Paladin levels count together here
+    holy = in35("Cleric") + Math.max(0, in35("Paladin") - (old30() ? 2 : 3)),
     heal = Math.max(0, L * cha),
     turn = (l) => `Roll 1d20${plus(cha)} to see how strong an undead you can reach, then 2d6${plus(l + cha)} for how many hit dice of them.`,
     neg = O("chan")[0] == "Negative energy";
   const out = {
     Rage: `+${rage} Strength and Constitution, +${rage / 2} on Will saves, −2 AC, for ${Math.max(1, 3 + con)} rounds. No spells or careful skills until it ends, and you're tired afterwards.`,
-    "Trap Sense": `+${Math.floor(L / 3)} on Reflex saves and AC against traps.`,
+    "Trap Sense": `+${Math.floor(in35("Barbarian") / 3) + Math.floor(in35("Rogue") / 3)} on Reflex saves and AC against traps.`,
     "Damage Reduction": `Take ${Math.floor((L - 4) / 3)} less damage from every weapon or natural attack.`,
     "Bardic Knowledge": `Roll 1d20${plus(L + md("INT"))} to know a story about almost anything.`,
     "Bardic Music": `${L} song${L == 1 ? "" : "s"} a day, one for each of the powers below.`,
@@ -861,17 +919,17 @@ function sayNow35() {
     "Inspire Courage": `Allies who hear you get +${upTo({ 1: 1, 8: 2 })} on attacks, weapon damage, and saves against fear and charms, until 5 rounds after you stop.`,
     Suggestion: `Plant an idea in the mind of someone you've fascinated: DC ${dc("CHA")} WILL save.`,
     "Inspire Greatness": `${L >= 12 ? "Two allies get" : "One ally gets"} 2d10 temporary hit points, +2 on attacks and +1 on Fortitude saves while you play.`,
-    "Turn Undead": `${turn(is35("Paladin") ? L - (old30() ? 2 : 3) : L)} Those run from you for 10 rounds, and much weaker ones are destroyed.`,
-    "Rebuke Undead": `${turn(L)} Those cower for 10 rounds, and much weaker ones obey you.`,
+    "Turn Undead": `${turn(holy)} Those run from you for 10 rounds, and much weaker ones are destroyed.`,
+    "Rebuke Undead": `${turn(holy)} Those cower for 10 rounds, and much weaker ones obey you.`,
     "Spontaneous Casting": `Swap any prepared spell for ${neg ? "an inflict" : "a cure"} spell of the same level.`,
     "Wild Empathy": `Roll 1d20${plus(L + cha)} to calm or befriend an animal.`,
-    "Wild Shape": `Turn into an animal of up to ${L} hit dice for ${L} hours. You heal ${L} hit points when you do.`,
+    "Wild Shape": `Turn into an animal of up to ${L} hit dice for ${L} hours. You heal ${tot()} hit points when you do.`,
     "Flurry of Blows": `On a full attack, strike ${L >= 11 ? "twice" : "once"} more. Unarmed: ${is35("Monk") ? flurry35() : ""}.`,
     "Greater Flurry": "",
     "Ki Strike": `Your fists count as magic${L >= 10 ? " and lawful" : ""} weapons.`,
     "Slow Fall": `Beside a wall, a fall counts as ${upTo({ 4: 20, 6: 30, 8: 40, 10: 50, 12: 60 })} ft shorter.`,
     "Wholeness of Body": `Heal yourself, up to ${2 * L} hit points a day.`,
-    "Stunning Fist": `Say so before you hit unarmed: DC ${dc("WIS")} FORT save or stunned for a round.`,
+    "Stunning Fist": `Say so before you hit unarmed: DC ${dc("WIS", tot())} FORT save or stunned for a round.`,
     "Abundant Step": "Once a day, step through space like Dimension Door.",
     "Smite Evil": `One attack against an evil creature gets ${sg(Math.max(0, cha))} to hit and +${L} damage.`,
     "Lay on Hands": heal ? `Heal by touch from a pool of ${heal} hit points a day. It also harms undead.` : "",
@@ -885,7 +943,8 @@ function sayNow35() {
 }
 const QUIET35 = new Set("Spellcasting|Domains|Fast Movement|Divine Grace|AC Bonus|Bonus Feats|Bonus Feat|Combat Style|Improved Combat Style|Combat Style Mastery|Weapon Specialization|Unarmed Strike|Nature Sense|Animal Companion|Familiar|Special Mount|Turn Undead|Plant Shape".split("|"));
 function abilities35() {
-  const say = sayNow35(),
+  const told = new Set(),
+    say = sayNow35(),
     x = SP[S.s],
     out = [],
     neg = O("chan")[0] == "Negative energy",
@@ -894,32 +953,52 @@ function abilities35() {
     feat = Object.fromEntries(FEAT35.map((f) => [f[0], f[2]])),
     { a, s } = suit35(),
     fail = (a ? a[7] : 0) + (s ? s[3] : 0),
-    light = is35("Bard") && !old30() && (!a || a[3] == "light") && !s;
-  add(`${cls()} features`, [
-    ...F[cls()].filter((f) => f[0] <= S.lv && !(old30() && SONG30[f[2]] > ranks35("Perform")) && (!QUIET35.has(f[2]) || f[2] == "Plant Shape")).map(([, , n, t]) => [n, say[n] ?? t]),
-    F[cls()].some((f) => f[2] == "Turn Undead" && f[0] <= S.lv) && [neg ? "Rebuke Undead" : "Turn Undead", say[neg ? "Rebuke Undead" : "Turn Undead"]],
-    ...O("rsp").map((n) => [n, RSP35.find((r) => r[0] == n)[1]]),
-    fail && is35("Bard", "Sorcerer", "Wizard") && !light && ["Arcane spell failure", `Your armor spoils a spell ${fail}% of the time.`],
-  ]);
-  add("Domains", O("dom").map((n) => [n + " domain", DOM35[n][0].replace("3 + your CHA modifier times", turn == 1 ? "once" : turn + " times").replace(/(equal to )?your level( in d6s)?/, (_, e, d) => (d ? S.lv + "d6" : (e ? "of +" : "") + S.lv))]));
+    // what two classes both give is listed once
+    fresh = (r) => r.filter((y) => y && !told.has(y[0]) && told.add(y[0]));
+  every(() => {
+    const say = sayNow35(),
+      light = is35("Bard") && !old30() && (!a || a[3] == "light") && !s;
+    add(`${cls()} features`, fresh([
+      ...F[cls()].filter((f) => f[0] <= S.lv && !(old30() && SONG30[f[2]] > ranks35("Perform")) && (!QUIET35.has(f[2]) || f[2] == "Plant Shape")).map(([, , n, t]) => [n, say[n] ?? t]),
+      F[cls()].some((f) => f[2] == "Turn Undead" && f[0] <= S.lv) && [neg ? "Rebuke Undead" : "Turn Undead", say[neg ? "Rebuke Undead" : "Turn Undead"]],
+      ...(is35("Rogue") ? O("rsp") : []).map((n) => [n, RSP35.find((r) => r[0] == n)[1]]),
+      fail && is35("Bard", "Sorcerer", "Wizard") && !light && ["Arcane spell failure", `Your armor spoils a spell ${fail}% of the time.`],
+      // Uncanny Dodge from a second class is the improved kind
+      !old30() && LENS.j && is35("Barbarian", "Rogue") && in35("Barbarian") >= 2 && in35("Rogue") >= 4 && F[cls()].filter((f) => f[2] == "Improved Uncanny Dodge").map(([, , n, t]) => [n, t])[0],
+    ]));
+  });
+  add("Domains", O("dom").map((n) => [n + " domain", DOM35[n][0].replace("3 + your CHA modifier times", turn == 1 ? "once" : turn + " times").replace(/(equal to )?your level( in d6s)?/, (_, e, d) => (d ? in35("Cleric") + "d6" : (e ? "of +" : "") + in35("Cleric")))]));
   if (O("comp")[0]) add("Animal companion", [[O("comp")[0], pet35(O("comp")[0])]]);
   if (O("fam")[0]) add("Familiar", [[O("fam")[0], `You get ${FAM35[O("fam")[0]]}. ${friend35()}`]]);
-  if (is35("Paladin") && S.lv >= 5) add("Special mount", [["Special Mount", `Call it once a day for ${2 * S.lv} hours. ${small35() ? "Warpony" : "Heavy warhorse"}: ${mount35()}`]]);
+  if (in35("Paladin") >= 5) add("Special mount", [["Special Mount", `Call it once a day for ${2 * in35("Paladin")} hours. ${small35() ? "Warpony" : "Heavy warhorse"}: ${mount35()}`]]);
   // left out: feats that only change numbers, because they're in them already
   const calm = /^(Toughness|Improved Initiative|Great Fortitude|Iron Will|Lightning Reflexes|Weapon Focus|Weapon Finesse|Greater Weapon|Weapon Special|Spell Focus|Greater Spell Focus|Skill Focus|Extra Turning|Ambidexterity|.*Proficiency|Improved Unarmed Strike|Track)/;
-  add("Feats", [...new Set(had35().map(([n, w]) => (calm.test(n) || PLUS35[n] ? "" : n + (w ? ` (${w})` : ""))))].filter((n) => n && !F[cls()].some((f) => f[2] == n)).map((n) => [n, say[n] || feat[n.replace(/ \([^)]*\)$/, "")] || feat[n]]));
+  add("Feats", [...new Set(had35().map(([n, w]) => (calm.test(n) || PLUS35[n] ? "" : n + (w ? ` (${w})` : ""))))].filter((n) => n && !mix35().some(([c]) => F[c].some((f) => f[2] == n))).map((n) => [n, say[n] || feat[n.replace(/ \([^)]*\)$/, "")] || feat[n]]));
   const dark = race35().dv ?? x.dv;
   add(`${spName()} traits`, [dark && ["Darkvision", `${dark} ft.`], ...[...x.tr, ...(race35().x || [])].filter(([n]) => !["Ability scores", "Small", "Lucky", "Extra Feat", "Extra Skills", "Elven Weapons", "Keen Ears", "Keen Senses", "Good with People", "Nimble", "Speak with Animals", "Gnome Magic"].includes(n)).map(([n, t]) => [n, t.replace(/([^.])$/, "$1.")])]);
   return out;
 }
 const languages35 = () => ["Common", ...SP[S.s].lg, ...(race35().lg || []), ...O("blang"), ...(is35("Druid") ? ["Druidic"] : [])];
 // ---- alignment: some classes and domains ask for one ----
-const aligns35 = () =>
+const aligns35 = (dom = O("dom"), chan = O("chan")) =>
   ALIGN.filter(
     (a) =>
       !(is35("Barbarian", "Bard") && /Lawful/.test(a)) && !(is35("Druid") && !/Neutral/.test(a)) && !(is35("Monk") && !/Lawful/.test(a)) && !(is35("Paladin") && a != "Lawful Good") &&
-      !O("dom").some((d) => SIDE35[d] && !a.includes(SIDE35[d][0])) && !(is35("Cleric") && a.includes(O("chan")[0] == "Negative energy" ? "Good" : "Evil")),
+      !dom.some((d) => SIDE35[d] && !a.includes(SIDE35[d][0])) && !(is35("Cleric") && a.includes(chan[0] == "Negative energy" ? "Good" : "Evil")),
   );
+// Classes that can't share a hero, because no alignment suits both
+const CLASH35 = { Monk: ["Barbarian", "Bard"], Paladin: ["Barbarian", "Bard", "Druid"] },
+  clash35 = (a, b) => (CLASH35[a] || []).includes(b) || (CLASH35[b] || []).includes(a),
+  // ---- experience: a class that lags behind slows you down, unless it's your race's own ----
+  KINCLASS35 = { Dwarf: "Fighter", Elf: "Wizard", Gnome: "Bard", "Half-Orc": "Barbarian", Halfling: "Rogue", "Wood Elf": "Ranger", "Wild Elf": "Sorcerer" },
+  favored35 = () => (old30() && SP[S.s].n == "Gnome" ? "Wizard" : KINCLASS35[race35().n] || KINCLASS35[SP[S.s].n]), // none: whichever is highest
+  late35 = () => {
+    const all = mix35().sort((x, y) => y[1] - x[1]),
+      own = favored35(),
+      rest = all.filter(([c], i) => (own ? c != own : i)),
+      top = Math.max(0, ...rest.map((x) => x[1]));
+    return rest.filter(([, n]) => n < top - 1).map(([c]) => c);
+  };
 // ---- pages that say something else here ----
 function bg35() {
   const b = BG[S.b];
@@ -950,7 +1029,7 @@ function shopArmor35() {
 // A night's sleep gives back spells and uses, but only a few hit points
 function rests35(max, con, redo) {
   loadDice().catch(() => {});
-  const L = S.lv;
+  const L = tot();
   $("rests").innerHTML = `<div class="rst"><button class="nav" id="srest">${px("⛺")}Night's rest</button><button class="nav" id="lrest">${px("Campfire")}Day in bed</button></div>`;
   const rest = (n, what) => {
     const was = S.hp;
@@ -1048,7 +1127,7 @@ function use35(ed = 35) {
   skFix = skFix35;
   recSkills = recSkills35;
   skillMod = skillMod35;
-  saveProfs = () => GOOD35[cls()];
+  saveProfs = () => mix35().flatMap(([c]) => GOOD35[c]);
   saveMod = saveMod35;
   SAVES = [["CON", "Fort", "Fortitude"], ["DEX", "Ref", "Reflex"], ["WIS", "Will", "Will"]];
   maxHP = maxHP35;
